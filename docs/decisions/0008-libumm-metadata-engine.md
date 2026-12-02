@@ -104,8 +104,8 @@ because Exiv2 reads of those are unavailable or rejected; this bears on §7.
 | --- | --- |
 | Canonical read + write (e.g. JPEG, TIFF, PNG, WebP, GIF*, HEIC*, AVIF*, MP4*, MOV*) | Canonical view and editor; non-canonical entries read-only |
 | Canonical read, write needs a backend that is missing (*: ExifTool not found) | Canonical view; editor disabled with a reason; non-canonical entries read-only |
-| Canonical read, sidecar-only write (RAW: ARW, CR2, NEF, …) | Canonical view; editor disabled until a RAW write policy is decided (see §5); non-canonical entries read-only |
-| No canonical mapping, but readable (BMP, MKV, AVI, WAV, ASF) | Full non-canonical view, read-only. No editing, because libumm writes only canonical properties. If editing is needed for these types, it is an upstream request for canonical mappings. |
+| Canonical read, embedded writer exists but libumm prefers a sidecar (RAW, HEIC*, AVIF*, …) | Canonical view and editor; pimio writes embedded (`embedded_only`) per 0007 approval |
+| Readable, no embedded writer (BMP, MKV, AVI, WAV, ASF) | Non-canonical view read-only; canonical edits (where libumm maps them: AVI, WAV, ASF) go to a libumm-written paired `.xmp` sidecar, approved in 0007. BMP and MKV have no canonical mapping and stay read-only. |
 | Not readable by libumm | No metadata; the file is still a library item (filename, folder, size, fingerprint) |
 
 \* Needs ExifTool at runtime.
@@ -121,8 +121,11 @@ pimio keeps its own fingerprint check, readback through `umm::read`, and
 one-LORE-revision commit. Those belong to pimio's durable-store contract, not
 to metadata handling.
 
-- RAW and other sidecar-default types stay non-editable in v1 unless the
-  maintainer approves a sidecar policy under 0007.
+- Embedded writes are used wherever libumm supports them, including RAW and
+  other types whose default policy is `sidecar`. Where libumm has no embedded
+  writer, the maintainer approved libumm-written sidecars (0007, 2026-12-02);
+  pimio never writes a sidecar itself or as a fallback for a failed embedded
+  write.
 - **Maintainer confirmation:** whether pimio reads adjacent `.xmp` sidecars.
   The candidate setting is `ReadOptions::merge_sidecar = true` for referenced
   scans and `false` for managed checkouts. Managed originals in LORE have no

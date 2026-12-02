@@ -95,8 +95,10 @@ remaining v1 increments 9–12, which depend on them. See
     **required configuration step** for the user (first-run check, see 0008
     §7). Record it in 0008 as confirmed;
   - the sidecar read policy (`merge_sidecar`);
-  - the RAW write policy, and whether sidecar-only editing of BMP, MKV, AVI,
-    WAV, ASF (libumm U6) is allowed given 0007. Default: read-only.
+  - the write policy: **decided 2026-12-02** (0007): embedded wherever libumm
+    supports it (including RAW), libumm-written sidecars only where libumm has
+    no embedded writer (BMP, MKV, AVI, WAV, ASF; libumm U6). Verify RAW
+    embedded writes on fixtures in this spike;
 - Spike on a throwaway branch: link libumm v0.3.0 with FetchContent in a
   scratch target. The documented v0.3.0 behavior is taken as the starting
   point; verify the following on all three CI platforms, with and without
@@ -245,8 +247,11 @@ remaining v1 increments 9–12, which depend on them. See
     absent);
   - checks that non-canonical entries are preserved byte-for-value after a
     canonical write;
-  - checks that a type without an embedded writer (BMP, MKV, AVI, WAV, ASF,
-    and sidecar-only RAW unless approved) is refused with libumm's reason;
+  - RAW and HEIC embedded writes with `embedded_only` where libumm supports
+    them;
+  - types without an embedded writer (AVI, WAV, ASF) write a libumm paired
+    `.xmp` via `StoragePolicy::sidecar_only`, chosen from `propertyAccess`;
+    BMP and MKV (no canonical mapping) are refused with libumm's reason;
   - checks cancellation and `durable` failure behavior (reread decides).
 - **Done when:** Save writes canonical properties for photos and videos
   through libumm only.

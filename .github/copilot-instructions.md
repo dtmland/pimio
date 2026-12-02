@@ -49,7 +49,9 @@
   Do not introduce or default to metadata sidecar files unless their necessity
   is documented and the maintainer gives explicit approval. Follow
   [decision 0007](../docs/decisions/0007-embedded-metadata-writes.md) when
-  implementing metadata writes.
+  implementing metadata writes. The maintainer approved libumm-written
+  sidecars only for types where libumm has no embedded writer; use embedded
+  writes everywhere libumm supports them (decision 0007).
 
 ## Metadata engine: libumm only
 
