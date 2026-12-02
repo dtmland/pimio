@@ -76,16 +76,17 @@ values are always read-only.
   read-only view: photo camera make, model, and lens (`Exif.Image.Make`,
   `Exif.Image.Model`, `Exif.Photo.LensModel`); EXIF orientation; and pixel
   dimensions. libumm deliberately keeps these non-canonical (its C17 rule: no
-  EXIF domain). For video, the canonical `iptc.video.recordingDevice`,
+  EXIF domain) but, since v0.3.0, exposes them as typed values through
+  `Metadata::technical()`. For video, the canonical `iptc.video.recordingDevice`,
   `fileDuration`, `frameSize`, `orientation`, and audio properties are used
   where present.
 - pimio may *display* and *index* (search/filter) non-canonical values. It
   must not offer editing for them.
 - pimio needs these technical fields as typed values, for example to filter
-  by camera or to sort by dimensions. libumm's support for that is a tracked
-  upstream request ("typed technical fields"). Until libumm delivers it, pimio
-  reads the read-only entries as libumm reports them and does not add its own
-  tag parsing.
+  by camera or to sort by dimensions. libumm v0.3.0 delivers them
+  (`Metadata::technical()`, upstream request U2), so pimio reads them there
+  and does not add its own tag parsing. Video technical values come from the
+  `videoTechnical` upcast and need ExifTool.
 
 ### 4. Support follows libumm's per-type capability
 
@@ -94,7 +95,10 @@ level of metadata support for each file. pimio keeps no format list of its
 own and adds no per-type restrictions. A file gets everything libumm can do
 for it. When libumm improves support for a type, pimio picks it up by
 updating the pin, without a pimio code change. The table below describes
-libumm v0.1.2 behavior.
+libumm v0.3.0 behavior (the planned pin; see
+[libumm-upstream-requests.md](../plan/libumm-upstream-requests.md)). In
+v0.3.0 the ExifTool-dependent rows also include reading video and HEIC/HEIF,
+because Exiv2 reads of those are unavailable or rejected; this bears on §7.
 
 | libumm capability for the file | pimio behavior |
 | --- | --- |

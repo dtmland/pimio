@@ -29,7 +29,9 @@ supplies canonical IPTC photo/video properties, cross-media accessors, a
 read-only view of every non-canonical field, Exiv2 and ExifTool backends,
 reconciliation, and atomic writes. pimio must not reimplement any of these.
 Missing capabilities are requested upstream through
-[libumm-upstream-requests.md](libumm-upstream-requests.md).
+[libumm-upstream-requests.md](libumm-upstream-requests.md). The plan targets
+libumm v0.3.0, which delivers the earlier requests U1–U14 except U3 and the
+embedded writes for U6 (see the tracker).
 
 The work runs as migration increments M0–M8 in
 [libumm-migration.md](libumm-migration.md). These come **before** Increments
@@ -587,8 +589,8 @@ contract, and original-media model.
 - Capture time is libumm's canonical `dateCreated`, read and written through
   the same cross-media accessor for photos and videos. pimio respects libumm's
   partial precision and its rule never to invent a UTC offset. It does no
-  date arithmetic on raw tags; shift helpers that libumm lacks are requested
-  upstream (U8).
+  date arithmetic on raw tags; batch shifts use libumm's `umm::shift` and
+  `umm::withOffset` (delivered in v0.3.0, U8).
 - Related-time/location group suggestions that never modify metadata silently.
 
 **Automated acceptance**
@@ -608,8 +610,9 @@ contract, and original-media model.
 - Video metadata (MP4/MOV) is read and written through libumm canonical
   `iptc.video.*` properties and the shared cross-media editor. Writes need
   ExifTool at runtime and degrade visibly without it. Duration, frame size,
-  and audio come from libumm (canonical technical properties or the read-only
-  view; see upstream request U3). Qt Multimedia is used only for playback and
+  and audio come from libumm's `videoTechnical` upcast and
+  `Metadata::technical()`, which need ExifTool (upstream request U3 was not
+  delivered for Exiv2-only builds). Qt Multimedia is used only for playback and
   decoding.
 
 **Automated acceptance**

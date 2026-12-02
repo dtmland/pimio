@@ -5,6 +5,15 @@ This plan moves every metadata read and write in pimio onto
 [0008](../decisions/0008-libumm-metadata-engine.md). Gaps found in libumm are
 tracked in [libumm-upstream-requests.md](libumm-upstream-requests.md).
 
+**Revised 2026-12-02 for libumm v0.3.0.** The feature requests that this plan
+was blocked on (U1, U2, U4, U5, U7–U14) are delivered in
+[v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0), with limits
+recorded in the upstream-requests file; U3 (video technical values without
+ExifTool) and U6's embedded writes are not delivered. The increments below
+now target v0.3.0 instead of v0.1.2. The M0 spike shrinks from "find out
+what libumm does" to "verify the documented v0.3.0 behavior on pimio's
+corpus and platforms".
+
 Each increment below (M0–M8) is sized for one implementation session. Each
 one leaves `main` green and pushable. The increments are inserted before the
 remaining v1 increments 9–12, which depend on them. See
@@ -26,15 +35,24 @@ remaining v1 increments 9–12, which depend on them. See
    read-only.
 4. **Capabilities come from libumm.** pimio keeps no file-extension or format
    tables for metadata. It uses `umm::capabilities` /
-   `capabilitiesForType` and reports libumm's reason when something is
-   unavailable.
+   `capabilitiesForType` for per-type overviews and `umm::propertyAccess` /
+   `propertyAccessAll` for per-property read/write decisions, and reports
+   libumm's `AccessReason` when something is unavailable.
 5. **libumm types stay inside `src/metadata/`.** `pimio::core`, projection,
    editing, app, and QML depend on pimio's own canonical model. Tests above the
    metadata module keep using fakes.
-6. **One pin.** The libumm version, URL, and SHA-256 live only in
-   `cmake/PimioUmm.cmake`. Every build context consumes that file. See the
+6. **One pin.** The libumm version (0.3.0), URL, and SHA-256 live only in
+   `cmake/PimioUmm.cmake`. v0.3.0 is a pre-release and its C++ ABI is not
+   stable (`SOVERSION` 0.3), so each pin bump is a deliberate change that
+   reruns the adapter tests; `AccessReason` strings are stable only within a
+   minor version. Every build context consumes that file. See the
    build rules in `.github/copilot-instructions.md`.
-7. **Alpha data policy.** Projection schemas, LORE record JSON, and backups
+7. **Use delivered libumm APIs, not substitutes.** Read through
+   `umm::readMany` with `ReadOptions::properties`, honor `CancelToken` and
+   deadlines, write with `WriteOptions::durable`, and use `umm::shift`,
+   `umm::payloadDigest`, `umm::diff`, and `importTrack`/`matchTrack` where the
+   feature needs them. Do not write pimio equivalents.
+8. **Alpha data policy.** Projection schemas, LORE record JSON, and backups
    may change format. Note the break in the PR description; do not add
    migration code.
 
@@ -46,6 +64,7 @@ remaining v1 increments 9–12, which depend on them. See
 | `BuiltinMetadataReader` | Implements `core::MetadataReader` | **Replaced** by `UmmMetadataReader` (libumm adapter) |
 | `ExifToolMetadataWriter` | ExifTool JSON import | **Replaced** by `UmmMetadataWriter` (`umm::write`, `embedded_only`) |
 | Sidecar precedence (`UserEdit > Sidecar > Embedded`) | In pimio | **Deleted**; libumm `merge_sidecar` and resolution |
+| libumm `Metadata::technical()` | n/a | **Used** for camera make/model/lens, orientation, and pixel size (typed, with source keys); no pimio tag parsing |
 | `core::MediaMetadata` fixed fields | caption/rating/tags/camera/… | **Retrofitted** into a canonical property model plus a read-only non-canonical entry list; libumm-free |
 | `core::MetadataConflict` | pimio-computed | **Retrofitted** to carry libumm resolution/sources |
 | `core::MetadataReader` / `MetadataWriter` boundaries | Present | **Kept**, with signatures updated to the canonical model and capabilities |
@@ -62,45 +81,69 @@ remaining v1 increments 9–12, which depend on them. See
 
 ## Increments
 
-### M0 — Decisions, licensing, and spike (docs + throwaway branch)
+### M0 — Decisions, licensing, and verification spike (docs + throwaway branch)
 
 - Get maintainer confirmation on the 0008 items:
-  - the pimio source license (GPL-3.0-compatible) and adding `LICENSE`;
-  - ExifTool runtime discovery versus bundling;
+  - the pimio source license (GPL-3.0-compatible) and adding `LICENSE`.
+    libumm's own source is Apache-2.0 (S1d) and combined binaries with Exiv2
+    are GPL-3.0 (P1), confirmed upstream on 2026-12-02;
+  - **ExifTool runtime discovery versus bundling, revisited.** v0.3.0 reads
+    no video (Exiv2 video build is off) and no HEIC/HEIF (Exiv2 reads are
+    rejected) without ExifTool. See "New findings" in
+    [libumm-upstream-requests.md](libumm-upstream-requests.md). Decide
+    between bundling ExifTool again and a documented ExifTool prerequisite
+    with a first-run check;
   - the sidecar read policy (`merge_sidecar`);
-  - the RAW write policy.
-- Spike on a throwaway branch: link libumm v0.1.2 with FetchContent in a
-  scratch target. On all three CI platforms, confirm the following:
+  - the RAW write policy, and whether sidecar-only editing of BMP, MKV, AVI,
+    WAV, ASF (libumm U6) is allowed given 0007. Default: read-only.
+- Spike on a throwaway branch: link libumm v0.3.0 with FetchContent in a
+  scratch target. The documented v0.3.0 behavior is taken as the starting
+  point; verify the following on all three CI platforms, with and without
+  ExifTool:
   1. `umm::read` on each fixture in `tests/fixtures` (canonical and
-     non-canonical types, including BMP, MKV, AVI, and WAV if available);
-  2. what `dumpUnmapped` returns for camera make/model/lens, orientation,
-     dimensions, video duration, and audio, with and without ExifTool;
-  3. build time, binary size, and MSVC/Clang/GCC warnings;
-  4. behavior with concurrent `umm::read` calls;
-  5. full-read cost per file on a large fixture set, to size U10.
-- Record the findings in the upstream-requests file. File the requests using
-  the ready-to-file text in
-  [libumm-feature-requests.md](libumm-feature-requests.md), blocking ones
-  (U1, U4) first.
+     non-canonical types, including BMP, MKV, AVI, and WAV if available), and
+     the HEIC/HEIF `unsupported_capability` behavior without ExifTool;
+  2. `Metadata::technical()` for camera make/model/lens, orientation, and
+     pixel size on JPEG, RAW, HEIC, and MP4/MOV, and the `videoTechnical`
+     upcast for video duration, frame size, and audio;
+  3. build time, binary size, and MSVC/Clang/GCC warnings, including whether
+     libumm's private Exiv2 build needs system zlib/expat;
+  4. concurrent `umm::read` behavior with `ExifToolConfig::max_processes`
+     of 1, 2 and 4, and that Exiv2 reads serialize (U1);
+  5. cost per file of full reads versus `ReadOptions::properties` and
+     `umm::readMany` on a large fixture set (U10);
+  6. cancellation latency with `CancelToken` (U9) and `durable` write cost
+     (U11).
+- Record the findings in the upstream-requests file. Only gaps not already
+  in the tracker are filed upstream (candidates: an Exiv2-only video path,
+  embedded writes for the sidecar-only types, measured `readMany` gains).
+  The ready-to-file text for U1–U14 in
+  [libumm-feature-requests.md](libumm-feature-requests.md) is historical.
 - **Done when:** 0008's confirmation items are resolved, spike results are
-  recorded, and blocking gaps are filed upstream.
+  recorded, and any new gaps are filed upstream.
 
 ### M1 — Build integration of the libumm pin in every context
 
 - Add `cmake/PimioUmm.cmake` to hold the single libumm pin (version, URL,
-  SHA-256) and `pimio_acquire_umm()`. It uses FetchContent with `URL_HASH`,
+  SHA-256) and `pimio_acquire_umm()`. The pin is libumm 0.3.0, source archive
+  `libumm-0.3.0-src.tar.gz` with the SHA-256 from the release `SHA256SUMS`
+  (recorded in the upstream-requests file). It uses FetchContent with `URL_HASH`,
   `BUILD_SHARED_LIBS OFF`, and `UMM_BUILD_TESTS OFF`, and links `umm::umm`.
   Follow umm's `CMakeLists.txt` and its `tools/build/libumm.env` pattern,
   adapted to pimio's rule that pins live in `cmake/`. Use
-  `UMM_REQUIRE_EXIV2=ON`; leave `UMM_REQUIRE_EXIFTOOL` OFF in shipped builds
-  so that ExifTool stays optional at runtime.
+  `UMM_REQUIRE_EXIV2=ON`; leave `UMM_REQUIRE_EXIFTOOL` OFF at configure time
+  (ExifTool is located at runtime, never required to build). Set
+  `UMM_TIER_B` OFF. libumm needs CMake >= 3.24 and C++20.
 - Optionally add `PIMIO_USE_SYSTEM_LIBUMM` (`find_package(umm CONFIG)`), the
   equivalent of umm's `UMM_CLI_USE_SYSTEM_LIBUMM`.
 - Add libumm's build prerequisites to `tools/build/linux-packages.txt`.
-  umm lists `perl`, `zlib1g-dev`, and `libexpat1-dev`. Check whether libumm's
-  static Exiv2 build actually uses the system zlib/expat or fetches them.
-  Confirm Windows needs (Perl is already provisioned by `pinned.ps1`) and
-  macOS needs.
+  libumm's install guide says the static build installs a private Exiv2 and
+  fetches Expat 2.6.4 and zlib 1.3.1 with FetchContent, and that Windows needs
+  Perl separately. Verify whether any system `zlib1g-dev`/`libexpat1-dev`
+  or `perl` is still needed on Linux/macOS, and only add what is proven
+  necessary. Confirm Windows needs (Perl is already provisioned by
+  `pinned.ps1`) and macOS needs. Pin drift: the Exiv2/Expat/zlib/ExifTool
+  pins belong to libumm; pimio must not repeat them.
 - Add a build contract in `tests/build/test_build_contracts.py`. It asserts
   that the pin exists once, that `CMakeLists.txt` includes it, and that no
   workflow or local harness repeats the literal.
@@ -129,12 +172,26 @@ remaining v1 increments 9–12, which depend on them. See
 
 ### M3 — libumm read adapter replaces the built-in reader
 
-- Add `UmmMetadataReader : core::MetadataReader`. It calls `umm::read`,
-  converts canonical values and the unmapped view into the M2 model, and maps
-  `umm::ErrorCode` to `core::ErrorCode`. `supports()` comes from
-  `umm::capabilities` and is true when libumm can read anything at all.
-- Add a single metadata worker (0008 §8) that serializes libumm calls for
-  scan, watch, and Save.
+- Add `UmmMetadataReader : core::MetadataReader`. It calls `umm::read`
+  (`readMany` for scans), converts canonical values, the unmapped view, and
+  `Metadata::technical()` into the M2 model, and maps `umm::ErrorCode`
+  (including `cancelled` and `deadline_exceeded`) to `core::ErrorCode`.
+  `supports()` comes from `umm::capabilities` and is true when libumm can
+  read anything at all.
+- Scans read with `ReadOptions::properties` (the canonical ids plus
+  `technical.*` pseudo-ids) through `umm::readMany`, so first scans avoid
+  full reads. A full read (`dumpAll()`/`dumpUnmapped()`) runs on demand for
+  the "All metadata" panel and for the FTS non-canonical column (M4), which
+  needs full reads. Video duration/size and legacy sources use
+  `ReadOptions::upcast` (`videoTechnical`, and optionally `windowsXP`,
+  `pngText`, `quickTimeUserData`, `hierarchicalKeywords`; `regionsPeople`
+  later), whose values carry `cast:<group>` provenance.
+- Add a metadata worker pool (0008 §8). It bounds libumm calls for scan,
+  watch, and Save, passes a `CancelToken` and a deadline, and sets
+  `ExifToolConfig::max_processes` from the M0 measurements. Exiv2 reads stay
+  serialized inside libumm (U1); pimio must not assume more parallelism than
+  the ExifTool pool provides. `configureExifTool` is called once at startup
+  and again only when the user changes the path (it applies to later calls).
 - Delete `BuiltinMetadataReader`, the parsers, and their private headers. Update
   `library_session.cpp`.
 - Rewrite `metadata.golden` as adapter tests over the fixture corpus. They
@@ -142,8 +199,9 @@ remaining v1 increments 9–12, which depend on them. See
   same canonical getters on JPEG and MP4), non-canonical entries present and
   read-only, non-canonical-only types (for example BMP), and libumm conflicts
   surfaced.
-- ExifTool-dependent assertions are skipped with a visible reason when libumm
-  reports `backend_unavailable`. CI installs ExifTool (see M7) so that they
+- ExifTool-dependent assertions (video, HEIC/HEIF, `videoTechnical`) are
+  skipped with a visible reason when libumm reports `backend_unavailable` or
+  `unsupported_capability`. CI installs ExifTool (see M7) so that they
   run there.
 - **Done when:** scanning a library goes only through libumm, and the
   `metadata.*` tests pass on all platforms.
@@ -151,8 +209,11 @@ remaining v1 increments 9–12, which depend on them. See
 ### M4 — Projection and search on canonical properties
 
 - Projection columns are derived from canonical getters: capture time,
-  rating, `locationCreated` GPS, and keywords. Camera filters use the
-  non-canonical make/model entries (read-only data may still be indexed).
+  rating, `locationCreated` GPS, and keywords. Camera filters and sizing use
+  the typed `Metadata::technical()` values (camera make/model/lens,
+  orientation, pixel size); read-only data may still be indexed. Video
+  duration and frame size come from the `videoTechnical` upcast, and are
+  absent, with libumm's reason, when ExifTool is missing.
 - FTS5 indexes canonical text (title, description, headline, keywords,
   creator) plus a column for non-canonical text values. This lets users find
   files by any metadata they can see.
@@ -163,9 +224,16 @@ remaining v1 increments 9–12, which depend on them. See
 ### M5 — Write path via `umm::write`
 
 - Add `UmmMetadataWriter : core::MetadataWriter`. It calls `umm::write` with
-  `StoragePolicy::embedded_only`. It checks `WriteReport` and rereads with
-  `UmmMetadataReader`. Capability checks come from
-  `umm::capabilities(path)` and replace `supportsEmbeddedWrite`.
+  `StoragePolicy::embedded_only` and `WriteOptions::durable = true`, with a
+  `CancelToken`. It checks `WriteReport` and rereads with
+  `UmmMetadataReader`. Whether a property can be written comes from
+  `umm::propertyAccess(path, id, StoragePolicy::embedded_only)` and replaces
+  `supportsEmbeddedWrite`; `dry_run` previews the keys. A write that has
+  already renamed reports success even if cancelled, and a post-rename flush
+  failure reports `io_write_failed` with the file already replaced, so Save
+  always rereads before deciding. Legacy tags (XP*, UserComment, PNG text,
+  `lr:hierarchicalSubject`) are never rewritten by canonical writes (F12);
+  show that disagreement as a conflict, do not fix it in pimio.
 - Retrofit `MetadataEditService` to stage edits to canonical properties. The
   fingerprint check, the single LORE revision per Save, and reset on failure
   are kept.
@@ -176,8 +244,9 @@ remaining v1 increments 9–12, which depend on them. See
     absent);
   - checks that non-canonical entries are preserved byte-for-value after a
     canonical write;
-  - checks that a type without canonical write is refused with libumm's
-    reason.
+  - checks that a type without an embedded writer (BMP, MKV, AVI, WAV, ASF,
+    and sidecar-only RAW unless approved) is refused with libumm's reason;
+  - checks cancellation and `durable` failure behavior (reread decides).
 - **Done when:** Save writes canonical properties for photos and videos
   through libumm only.
 
@@ -191,9 +260,11 @@ remaining v1 increments 9–12, which depend on them. See
   canonical mapping it is the only metadata panel.
 - Add a conflict display with "choose value" that writes the chosen canonical
   value.
-- When libumm reports a capability as unavailable, controls are disabled
-  and show libumm's reason. "Install ExifTool to edit video metadata" is one
-  such reason.
+- Controls are enabled from `umm::propertyAccessAll(path)` and disabled with
+  libumm's `AccessReason` text when unavailable (`backend_unavailable`,
+  `container_read_only`, `policy_requires_sidecar`, `no_mapping_for_type`,
+  `property_read_only`). "Install ExifTool to read or edit video and HEIC
+  metadata" is one such reason.
 - Add manual-testing entries for these behaviors.
 
 ### M7 — Packaging, ExifTool discovery, notices, corresponding source
@@ -202,11 +273,16 @@ remaining v1 increments 9–12, which depend on them. See
   Perl staging from `release.yml` and the layout verification. Update the
   related build contracts. (Skip this if the maintainer chose bundling in M0;
   in that case configure the bundled path with `configureExifTool`.)
-- Add a pimio setting for the ExifTool path, passed to `configureExifTool`.
+- Follow libumm's "Shipping an application that links libumm" guide
+  (`docs/sysadmin/install.md`) for notices, corresponding source (Exiv2
+  0.28.9, Expat 2.6.4, zlib 1.3.1 tarballs ship with the release), and
+  ExifTool discovery.
+- Add a pimio setting for the ExifTool path, passed to `configureExifTool`;
+  a changed path applies to later calls without a restart.
   `pimio-doctor` reports ExifTool status and libumm capabilities and points
   to libumm's `tools/get-exiftool` helpers.
 - CI installs ExifTool for tests, using the libumm/umm `get-exiftool` script
-  with the pin from libumm's `backends.env`. That way ExifTool-dependent
+  with the ExifTool pin libumm records (13.59 for v0.3.0). That way ExifTool-dependent
   tests run without shipping ExifTool.
 - Ship libumm's `share/doc/libumm/` (LICENSE, NOTICE.md,
   THIRD-PARTY-NOTICES.md, licenses/, corresponding-source.json) in every
@@ -223,14 +299,15 @@ remaining v1 increments 9–12, which depend on them. See
 - Mark 0002 superseded in fact, and the migration increments complete in
   `progress.md`.
 - Check the upstream-requests file: close resolved items and bump the libumm
-  pin for any delivered ones.
+  pin for any delivered ones. (U1–U14 are adopted by M1; the remaining gaps
+  are U3, embedded writes for U6, and any new findings.)
 - Run the repository metrics and refactor if needed.
 
 ## How the remaining v1 increments consume libumm
 
 | v1 increment | Uses |
 | --- | --- |
-| 9 Timestamp repair | Read and write canonical `dateCreated` (photo and video via the same accessor). Keep libumm's partial precision and its no-invented-offset rule (H12). Batch shift writes through `umm::write`. If shift/offset helpers are needed, request them upstream. |
-| 10 Video | MP4/MOV canonical read/write through libumm (needs ExifTool for writes). Duration, frame size, and audio come from canonical `iptc.video.*` technical properties where present, otherwise from the read-only view. Playback/trim stays with Qt Multimedia (media decoding, not metadata). |
-| 11 Location | `locationCreated` (photo) / `locationShot` (video) GPS through the cross-media accessor; `locationShown` for depicted places. GPS-track import uses libumm's track import, not a pimio parser. |
-| 12 Packaging/legal | GPL-3.0 conveyance, libumm notices, corresponding source, ExifTool runtime discovery (M7). |
+| 9 Timestamp repair | Read and write canonical `dateCreated` (photo and video via the same accessor). Batch shifts use `umm::shift` / `umm::withOffset` (U8), which keep partial precision, never invent an offset, and accept only zero shifts at year and year-month precision. Writes go through `umm::write`. |
+| 10 Video | MP4/MOV canonical read/write through libumm (needs ExifTool for reads and writes). Duration, frame size, frame rate, and audio come from the `videoTechnical` upcast and `Metadata::technical()`; they are absent without ExifTool. Playback/trim stays with Qt Multimedia (media decoding, not metadata). |
+| 11 Location | `locationCreated` (photo) / `locationShot` (video) GPS through the cross-media accessor; `locationShown` for depicted places. GPS-track import and capture-time matching use libumm's `importTrack`/`matchTrack`, not a pimio parser. Keys-role GPS and Composite GPS rules are libumm's. |
+| 12 Packaging/legal | GPL-3.0 conveyance, libumm notices, corresponding source, ExifTool discovery or bundling (decided in M0, applied in M7). |

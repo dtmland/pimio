@@ -22,7 +22,7 @@ shows what is and is not available to me directly.
 | Qt 6 (via apt) | ✅ Yes | `qt6-base-dev`, `qt6-declarative-dev` give Qt 6.4.2, which builds and tests the repository. Only the QML runtime modules the app smoke test needs are missing. |
 | Qt 6 (via aqtinstall) | ✅ Yes | Python tool — downloads any Qt version/module without the Qt GUI installer |
 | SQLite | ✅ Yes | `libsqlite3-dev` |
-| libumm (bundles Exiv2) | ✅ Yes | Fetched and built from the pinned source by CMake; needs a C++20 compiler, CMake ≥ 3.24, Perl, and zlib/expat dev headers (confirm in migration M1) |
+| libumm (bundles Exiv2) | ✅ Yes | Fetched and built from the pinned source by CMake; needs a C++20 compiler, CMake ≥ 3.24, and Perl on Windows; libumm fetches Expat and zlib itself per its install guide (confirm in migration M1 whether Linux needs any system packages) |
 | libraw | ✅ Yes | `libraw-dev` |
 | FFmpeg libraries (LGPL build) | ✅ Yes | `libavcodec-dev`, `libavformat-dev`, etc. |
 | OpenCV | ✅ Yes | `libopencv-dev` |

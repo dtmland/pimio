@@ -22,6 +22,15 @@ citations are `include/umm/<file>:<line>` in that tag. Recheck each request
 against the current pin before filing, and record the upstream issue number
 in the tracker once filed.
 
+> **Status update (2026-12-02):** libumm
+> [v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0) delivers
+> every request below except U3, with limits. The "Status in v0.3.0" column
+> summarizes it; the detailed, per-request status and the design constraints
+> for pimio are in [libumm-upstream-requests.md](libumm-upstream-requests.md).
+> The request text below is kept as written against v0.1.2 for the record and
+> must not be re-filed. The "Interim in pimio" notes are superseded by
+> [libumm-migration.md](libumm-migration.md).
+
 ## How pimio's mission drives these requests
 
 pimio is a local-first, time-centric photo and video organizer
@@ -48,22 +57,22 @@ pimio is a local-first, time-centric photo and video organizer
 
 ## Summary
 
-| # | Request | Priority | Verified against v0.1.2 | Blocks |
-| --- | --- | --- | --- | --- |
-| [U1](#u1-concurrent-reads--thread-safety-contract) | Concurrent reads / thread-safety contract | **Blocking** for scan throughput | Confirmed gap | M3, Inc 10 |
-| [U9](#u9-cancellation-and-deadlines-per-call) | Cancellation and deadlines per call | Important | Confirmed gap | M3, M5, jobs |
-| [U10](#u10-selective-and-batch-reads-for-scanning) | Selective and batch reads for scanning | Important | Confirmed gap | M3 |
-| [U4](#u4-per-property-capability-with-a-reason) | Per-property capability with a reason | **Blocking** for M6 | Confirmed gap | M5, M6 |
-| [U8](#u8-datetime-shift-helpers) | `DateTime` shift helpers | Important | Confirmed gap | Inc 9 |
-| [U2](#u2-typed-read-only-technical-fields) | Typed read-only technical fields (photo) | Important | Confirmed gap (by design, C17) | M3, M4 |
-| [U3](#u3-video-technical-properties-without-exiftool) | Video technical properties without ExifTool | Important | Deferred upstream ("later") | M3, Inc 10 |
-| [U11](#u11-durable-write-option) | Durable write option (fsync) | Nice to have | Confirmed gap | In-place writes |
-| [U12](#u12-legacy-and-hierarchical-keyword-sources) | Legacy and hierarchical keyword/title sources | Important | Deferred upstream ("later") | Import of existing libraries |
-| [U13](#u13-people-regions-cross-media) | People regions, cross-media | Nice to have (post-v1) | Deferred upstream ("later") | Face tagging |
-| [U14](#u14-payload-fingerprint-excluding-metadata) | Payload fingerprint excluding metadata | Nice to have | Confirmed gap | Duplicate detection |
-| [U5](#u5-read-from-bytes-or-a-stream) | Read from bytes or a stream | Nice to have | Confirmed gap | Tests only |
-| [U6](#u6-canonical-mappings-for-more-types) | Canonical mappings for BMP, MKV, AVI, WAV, ASF | Nice to have | Confirmed gap | Editing those types |
-| [U7](#u7-application-packaging-and-exiftool-configuration-guidance) | Packaging and ExifTool configuration guidance | Important | Partly documented | M7 |
+| # | Request | Priority | Verified against v0.1.2 | Blocks | Status in v0.3.0 |
+| --- | --- | --- | --- | --- | --- |
+| [U1](#u1-concurrent-reads--thread-safety-contract) | Concurrent reads / thread-safety contract | **Blocking** for scan throughput | Confirmed gap | M3, Inc 10 | Delivered, limits (Exiv2 stays serialized) |
+| [U9](#u9-cancellation-and-deadlines-per-call) | Cancellation and deadlines per call | Important | Confirmed gap | M3, M5, jobs | Delivered, limits |
+| [U10](#u10-selective-and-batch-reads-for-scanning) | Selective and batch reads for scanning | Important | Confirmed gap | M3 | Delivered, limits (`properties`, `readMany`) |
+| [U4](#u4-per-property-capability-with-a-reason) | Per-property capability with a reason | **Blocking** for M6 | Confirmed gap | M5, M6 | Delivered (`propertyAccess`) |
+| [U8](#u8-datetime-shift-helpers) | `DateTime` shift helpers | Important | Confirmed gap | Inc 9 | Delivered (`shift`, `withOffset`) |
+| [U2](#u2-typed-read-only-technical-fields) | Typed read-only technical fields (photo) | Important | Confirmed gap (by design, C17) | M3, M4 | Delivered, limits (`Metadata::technical()`) |
+| [U3](#u3-video-technical-properties-without-exiftool) | Video technical properties without ExifTool | Important | Deferred upstream ("later") | M3, Inc 10 | Not delivered; `videoTechnical` upcast needs ExifTool |
+| [U11](#u11-durable-write-option) | Durable write option (fsync) | Nice to have | Confirmed gap | In-place writes | Delivered (`durable`) |
+| [U12](#u12-legacy-and-hierarchical-keyword-sources) | Legacy and hierarchical keyword/title sources | Important | Deferred upstream ("later") | Import of existing libraries | Delivered, limits (opt-in up groups) |
+| [U13](#u13-people-regions-cross-media) | People regions, cross-media | Nice to have (post-v1) | Deferred upstream ("later") | Face tagging | Delivered, limits (read only) |
+| [U14](#u14-payload-fingerprint-excluding-metadata) | Payload fingerprint excluding metadata | Nice to have | Confirmed gap | Duplicate detection | Delivered, limits (`payloadDigest`) |
+| [U5](#u5-read-from-bytes-or-a-stream) | Read from bytes or a stream | Nice to have | Confirmed gap | Tests only | Delivered (bytes only) |
+| [U6](#u6-canonical-mappings-for-more-types) | Canonical mappings for BMP, MKV, AVI, WAV, ASF | Nice to have | Confirmed gap | Editing those types | Delivered, limits (sidecar-only editing) |
+| [U7](#u7-application-packaging-and-exiftool-configuration-guidance) | Packaging and ExifTool configuration guidance | Important | Partly documented | M7 | Delivered (install guide) |
 
 Already in libumm, so **not** requested (pimio must use these as they are):
 GPS track import and capture-time matching (`importTrack`, `matchTrack` in
