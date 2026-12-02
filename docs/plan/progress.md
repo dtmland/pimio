@@ -127,12 +127,12 @@ The plan was revised on 2026-12-02 for libumm
 upstream requests (concurrency, capability reasons, technical fields,
 cancellation, selective reads, shift helpers, durable writes) are delivered,
 so M0 is now a verification spike and M1 adopts the 0.3.0 pin. Open points
-for M0 are that video and HEIC reads need ExifTool and that BMP/MKV/AVI/WAV/ASF
+for M0 are that video and HEIC reads need ExifTool (resolved: required user configuration step) and that BMP/MKV/AVI/WAV/ASF
 edit only through sidecars. Increments 9–12 build on the migrated model. Maintainer confirmations needed
 in M0:
 
 - pimio's GPL-3.0-compatible source license;
-- ExifTool runtime discovery versus bundling;
+- ExifTool: runtime discovery with a required user configuration step (decided 2026-12-02, 0008 §7);
 - the sidecar read policy;
 - the RAW write policy, including sidecar-only types (0007).
 

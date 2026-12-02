@@ -163,15 +163,24 @@ variable, then `PATH`. When ExifTool is missing, libumm reports
 - Stop fetching and installing ExifTool and Strawberry Perl in release
   archives (`cmake/PimioExifTool.cmake`).
 - `pimio-doctor` and an in-app status show whether ExifTool was found and which
-  capabilities need it: video writes; HEIC, AVIF, CR3, JXL, and GIF writes;
+  capabilities need it: all video reads and writes; all HEIC/HEIF reads (libumm
+  v0.3.0 rejects Exiv2 HEIC reads); HEIC, AVIF, CR3, JXL, and GIF writes;
   extended reads. They link to libumm's `tools/get-exiftool` helpers.
+- **Required configuration step (maintainer direction, 2026-12-02).** Because
+  v0.3.0 has no Exiv2-only read path for video and HEIC/HEIF, pimio treats
+  ExifTool as a required runtime prerequisite that the user supplies. A
+  first-run check verifies it (`configureExifTool` plus a probe) before the
+  first scan, and `pimio-doctor` repeats the check. If it is absent or later
+  breaks, affected files show libumm's reason (`backend_unavailable`) instead
+  of empty metadata; JPEG, PNG, TIFF, WebP, and most RAW still read through
+  Exiv2.
 - A pimio setting may point to an ExifTool executable and is passed to
   `configureExifTool`.
 
-**Maintainer confirmation:** the alternative is to keep bundling ExifTool
-under its own Artistic/GPL terms and configure its path explicitly. Even then,
-pimio must not depend on bundling for correctness: every ExifTool-only feature
-must degrade the same way when ExifTool is missing.
+**Decision:** ExifTool is not bundled; the user supplies it through the
+required configuration step above. Bundling is no longer an open alternative.
+Every ExifTool-only feature must still degrade visibly, with libumm's reason,
+when ExifTool is missing.
 
 ### 8. Threading
 

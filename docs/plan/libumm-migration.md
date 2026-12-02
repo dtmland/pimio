@@ -87,12 +87,13 @@ remaining v1 increments 9–12, which depend on them. See
   - the pimio source license (GPL-3.0-compatible) and adding `LICENSE`.
     libumm's own source is Apache-2.0 (S1d) and combined binaries with Exiv2
     are GPL-3.0 (P1), confirmed upstream on 2026-12-02;
-  - **ExifTool runtime discovery versus bundling, revisited.** v0.3.0 reads
-    no video (Exiv2 video build is off) and no HEIC/HEIF (Exiv2 reads are
-    rejected) without ExifTool. See "New findings" in
-    [libumm-upstream-requests.md](libumm-upstream-requests.md). Decide
-    between bundling ExifTool again and a documented ExifTool prerequisite
-    with a first-run check;
+  - **ExifTool: decided (2026-12-02).** v0.3.0 reads no video (Exiv2 video
+    build is off) and no HEIC/HEIF (Exiv2 reads are rejected) without
+    ExifTool. See "New findings" in
+    [libumm-upstream-requests.md](libumm-upstream-requests.md). The
+    maintainer direction is runtime discovery, no bundling, with ExifTool a
+    **required configuration step** for the user (first-run check, see 0008
+    §7). Record it in 0008 as confirmed;
   - the sidecar read policy (`merge_sidecar`);
   - the RAW write policy, and whether sidecar-only editing of BMP, MKV, AVI,
     WAV, ASF (libumm U6) is allowed given 0007. Default: read-only.
@@ -271,8 +272,11 @@ remaining v1 increments 9–12, which depend on them. See
 
 - Remove `cmake/PimioExifTool.cmake` and its `include`. Remove ExifTool and
   Perl staging from `release.yml` and the layout verification. Update the
-  related build contracts. (Skip this if the maintainer chose bundling in M0;
-  in that case configure the bundled path with `configureExifTool`.)
+  related build contracts. Bundling was rejected (0008 §7).
+- Add the required first-run ExifTool check: probe the configured or
+  discovered ExifTool, block the first scan until it works or the user
+  explicitly continues without it, and show libumm's reason per affected
+  file afterwards.
 - Follow libumm's "Shipping an application that links libumm" guide
   (`docs/sysadmin/install.md`) for notices, corresponding source (Exiv2
   0.28.9, Expat 2.6.4, zlib 1.3.1 tarballs ship with the release), and
@@ -310,4 +314,4 @@ remaining v1 increments 9–12, which depend on them. See
 | 9 Timestamp repair | Read and write canonical `dateCreated` (photo and video via the same accessor). Batch shifts use `umm::shift` / `umm::withOffset` (U8), which keep partial precision, never invent an offset, and accept only zero shifts at year and year-month precision. Writes go through `umm::write`. |
 | 10 Video | MP4/MOV canonical read/write through libumm (needs ExifTool for reads and writes). Duration, frame size, frame rate, and audio come from the `videoTechnical` upcast and `Metadata::technical()`; they are absent without ExifTool. Playback/trim stays with Qt Multimedia (media decoding, not metadata). |
 | 11 Location | `locationCreated` (photo) / `locationShot` (video) GPS through the cross-media accessor; `locationShown` for depicted places. GPS-track import and capture-time matching use libumm's `importTrack`/`matchTrack`, not a pimio parser. Keys-role GPS and Composite GPS rules are libumm's. |
-| 12 Packaging/legal | GPL-3.0 conveyance, libumm notices, corresponding source, ExifTool discovery or bundling (decided in M0, applied in M7). |
+| 12 Packaging/legal | GPL-3.0 conveyance, libumm notices, corresponding source, ExifTool discovery with a required user configuration step (0008 §7, applied in M7). |

@@ -63,9 +63,9 @@ M0 spike check.
    [#2162](https://github.com/Exiv2/exiv2/issues/2162) is open). HEIC
    therefore needs ExifTool for reads as well as writes. Combined with U3,
    a shipped build without ExifTool can read no video and no HEIC. Decision
-   0008 §7 (do not bundle ExifTool) must be revisited with this evidence:
-   either bundle ExifTool again, or make "install ExifTool" a first-run
-   requirement that `pimio-doctor` and the UI explain.
+   0008 §7 was revisited with this evidence. **Decided 2026-12-02:** do not
+   bundle; "install ExifTool" is a required first-run
+   configuration step that `pimio-doctor` and the UI explain.
 2. **Sidecar-only types.** RAW, HEIC/HEIF, AVIF, JXL, CR3, GIF, BMP, MKV,
    AVI, WAV and ASF resolve to `sidecar` under the default
    `StoragePolicy::preferred`. `StoragePolicy::embedded_only` writes the
