@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-03 00:57:27 UTC
+- Generated: 2026-12-03 01:48:42 UTC
 - Repository: pimio
-- Commit: 0264263
+- Commit: b50a480
 
 ## Summary
-- Included files: 300
-- Total lines: 45903
-- Code lines: 35576
-- Blank lines: 6864
-- Comment lines: 3463
+- Included files: 301
+- Total lines: 46225
+- Code lines: 35841
+- Blank lines: 6918
+- Comment lines: 3466
 
 ## By language
 
@@ -22,7 +22,7 @@
 | Shell | 10 |
 | QML | 9 |
 | PowerShell | 8 |
-| Text | 4 |
+| Text | 5 |
 | Batch | 3 |
 | YAML | 3 |
 | JSON | 2 |
@@ -42,6 +42,7 @@
 | cmake | 4 |
 | CMakeLists.txt | 1 |
 | CMakePresets.json | 1 |
+| LICENSE | 1 |
 | README.md | 1 |
 
 ## Largest files
@@ -61,5 +62,5 @@
 | src/metadata/src/tiff_reader.cpp | 473 | 413 | 41 | 19 |
 | src/settings/src/settings.cpp | 470 | 386 | 66 | 18 |
 | README.md | 469 | 320 | 114 | 35 |
+| docs/plan/libumm-feature-requests.md | 466 | 332 | 114 | 20 |
 | src/app/src/library_manager.cpp | 465 | 433 | 32 | 0 |
-| tests/lore/tst_lore_adapter.cpp | 462 | 361 | 77 | 24 |
