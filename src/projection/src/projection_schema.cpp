@@ -110,6 +110,26 @@ const QList<Migration> &projectionMigrations()
                     "DELETE FROM projection_meta WHERE key = 'durableStateToken'"),
             },
         },
+        Migration{
+            4,
+            QStringLiteral("canonical-metadata-full-text-search"),
+            QStringList{
+                QStringLiteral("DROP TABLE media_fts"),
+                QStringLiteral(R"(
+                    CREATE VIRTUAL TABLE media_fts USING fts5(
+                        id UNINDEXED,
+                        canonical_text,
+                        non_canonical_text,
+                        file_name,
+                        tokenize = 'unicode61'
+                    )
+                )"),
+                // The old index omitted several metadata fields, so force a
+                // rebuild from the durable store before trusting the projection.
+                QStringLiteral(
+                    "DELETE FROM projection_meta WHERE key = 'durableStateToken'"),
+            },
+        },
     };
     return migrations;
 }

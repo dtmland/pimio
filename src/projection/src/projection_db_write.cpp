@@ -10,6 +10,29 @@ using core::ErrorCode;
 using core::MediaId;
 using core::MediaRecord;
 
+namespace {
+
+QString canonicalSearchText(const core::MediaMetadata &metadata)
+{
+    QStringList values{metadata.title(), metadata.description(), metadata.headline(),
+                       metadata.keywords().join(QLatin1Char(' ')), metadata.creator()};
+    values.removeAll(QString());
+    return values.join(QLatin1Char(' '));
+}
+
+QString nonCanonicalSearchText(const core::MediaMetadata &metadata)
+{
+    QStringList values;
+    for (const core::NonCanonicalMetadataEntry &entry : metadata.nonCanonicalEntries) {
+        if (entry.value.isString() && !entry.value.toString().isEmpty()) {
+            values.append(entry.value.toString());
+        }
+    }
+    return values.join(QLatin1Char(' '));
+}
+
+} // namespace
+
 bool ProjectionDatabase::Private::insertRecord(QSqlDatabase &db, const MediaRecord &record,
                                                Error *error) const
 {
@@ -96,15 +119,17 @@ bool ProjectionDatabase::Private::insertRecord(QSqlDatabase &db, const MediaReco
         }
     }
 
-    // Populate the full-text index.
+    // Populate the canonical, read-only unmapped, and filename search fields.
     QSqlQuery ftsQuery(db);
     if (!prepared(ftsQuery,
-                  QStringLiteral("INSERT INTO media_fts(id, caption, file_name) VALUES (?, ?, ?)"),
+                  QStringLiteral("INSERT INTO media_fts(id, canonical_text, non_canonical_text, "
+                                 "file_name) VALUES (?, ?, ?, ?)"),
                   error)) {
         return false;
     }
     ftsQuery.addBindValue(record.id.value());
-    ftsQuery.addBindValue(metadata.description());
+    ftsQuery.addBindValue(canonicalSearchText(metadata));
+    ftsQuery.addBindValue(nonCanonicalSearchText(metadata));
     ftsQuery.addBindValue(metadata.fileName);
     if (!ftsQuery.exec()) {
         setError(error, ErrorCode::Internal,

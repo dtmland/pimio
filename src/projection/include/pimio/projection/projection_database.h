@@ -138,8 +138,9 @@ public:
     /// Ids with rating >= \a minRating, ordered chronologically.
     QList<core::MediaId> idsWithMinimumRating(int minRating, core::Error *error) const;
 
-    /// Full-text search over caption and file name. Results are returned in
-    /// relevance order (best match first). An empty query returns an empty list.
+    /// Full-text search over canonical metadata, read-only non-canonical text,
+    /// and file name. Results are returned in relevance order (best match
+    /// first). An empty query returns an empty list.
     ///
     /// The text is treated as literal terms, never as FTS5 syntax, so any
     /// character the user can type is searchable rather than an error. Terms

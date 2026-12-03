@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <algorithm>
 #include <QTest>
@@ -69,6 +70,7 @@ private slots:
     void rebuildReproducesTheDurableStore();
     void deletingTheProjectionReproducesIdenticalQueryResults();
     void aProjectionIsStaleUntilItIsRebuiltForTheCurrentState();
+    void fullTextSchemaMigrationInvalidatesThePreviousStateToken();
     void aFailedRebuildLeavesThePreviousContentsIntact();
     void aCorruptProjectionIsReportedAndIsRecoverableByDeletingIt();
     void queriesMatchTheDurableStore();
@@ -230,6 +232,39 @@ void TestProjectionRebuild::aProjectionIsStaleUntilItIsRebuiltForTheCurrentState
     store.applyExternalChange(makeRecord(QStringLiteral("echo"), QStringLiteral("external"),
                                          QStringLiteral("eee"), 5'000));
     QVERIFY(projection.isStale(store, &error));
+}
+
+void TestProjectionRebuild::fullTextSchemaMigrationInvalidatesThePreviousStateToken()
+{
+    QTemporaryDir temporary;
+    QVERIFY(temporary.isValid());
+    const QString path = temporary.filePath(QStringLiteral("projection-v3.db"));
+    const QString connectionName = QStringLiteral("projection-v3-test");
+
+    {
+        QSqlDatabase database = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
+                                                          connectionName);
+        database.setDatabaseName(path);
+        QVERIFY(database.open());
+
+        Error error;
+        const MigrationRunner migrations(projectionMigrations());
+        QVERIFY2(migrations.migrate(database, 3, &error), qPrintable(error.message()));
+
+        QSqlQuery insert(database);
+        QVERIFY(insert.prepare(QStringLiteral(
+            "INSERT INTO projection_meta (key, value) VALUES ('durableStateToken', 'old-token')")));
+        QVERIFY2(insert.exec(), qPrintable(insert.lastError().text()));
+        database.close();
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+
+    ProjectionDatabase projection;
+    Error error;
+    QVERIFY2(projection.open(path, &error), qPrintable(error.message()));
+    QCOMPARE(projection.schemaVersion(), 4);
+    QVERIFY(projection.projectedStateToken(&error).isEmpty());
+    QVERIFY(!error.isError());
 }
 
 void TestProjectionRebuild::aFailedRebuildLeavesThePreviousContentsIntact()

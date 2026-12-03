@@ -105,4 +105,6 @@ private slots:
     void unsupportedMediaStoredWithUnknownKind();
     void cameraAndDimensionFieldsSurviveRebuild();
     void videoDurationAndAudioFlagSurviveRebuild();
+    void fullTextSearchMatchesCanonicalMetadata();
+    void fullTextSearchMatchesNonCanonicalMetadata();
 };

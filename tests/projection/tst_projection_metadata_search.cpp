@@ -180,3 +180,67 @@ void TestProjectionMetadata::fullTextSearchMatchesAllTerms()
         QCOMPARE(found.size(), 1);
         PIMIO_COMPARE_ID(found[0], target);
     }
+
+void TestProjectionMetadata::fullTextSearchMatchesCanonicalMetadata()
+{
+    auto clock = makeClock();
+    testing::MemoryDurableStore store(clock);
+
+    core::MediaRecord photo = makeRecord("photo.jpg");
+    photo.metadata.setTitle(QStringLiteral("Shared canonical title"));
+    photo.metadata.setHeadline(QStringLiteral("Mountain summit"));
+    photo.metadata.setKeywords({QStringLiteral("alpine"), QStringLiteral("winter")});
+    photo.metadata.setCreator(QStringLiteral("Avery Photographer"));
+    const core::MediaId photoId = addRecord(store, photo);
+
+    core::MediaRecord video = makeRecord("video.mp4", {}, core::MediaKind::Video);
+    video.metadata.setTitle(QStringLiteral("Shared canonical title"));
+    const core::MediaId videoId = addRecord(store, video);
+
+    ProjectionDatabase db;
+    db.openInMemory(nullptr);
+    rebuild(db, store);
+
+    core::Error err;
+    const QList<core::MediaId> shared =
+        db.searchText(QStringLiteral("shared"), &err);
+    QVERIFY(!err.isError());
+    QCOMPARE(shared.size(), 2);
+    QVERIFY(shared.contains(photoId));
+    QVERIFY(shared.contains(videoId));
+
+    const QList<QPair<QString, core::MediaId>> cases{
+        {QStringLiteral("summit"), photoId},
+        {QStringLiteral("alpine"), photoId},
+        {QStringLiteral("avery"), photoId},
+    };
+    for (const QPair<QString, core::MediaId> &testCase : cases) {
+        const QList<core::MediaId> found = db.searchText(testCase.first, &err);
+        QVERIFY2(!err.isError(), qPrintable(err.message()));
+        QCOMPARE(found.size(), 1);
+        PIMIO_COMPARE_ID(found.front(), testCase.second);
+    }
+}
+
+void TestProjectionMetadata::fullTextSearchMatchesNonCanonicalMetadata()
+{
+    auto clock = makeClock();
+    testing::MemoryDurableStore store(clock);
+
+    core::MediaRecord record = makeRecord("camera.jpg");
+    record.metadata.nonCanonicalEntries.append(
+        {QStringLiteral("Exif.Photo"), QStringLiteral("LensModel"),
+         QStringLiteral("Zephyr 35mm prime")});
+    const core::MediaId target = addRecord(store, record);
+    addRecord(store, makeRecord("other.jpg"));
+
+    ProjectionDatabase db;
+    db.openInMemory(nullptr);
+    rebuild(db, store);
+
+    core::Error err;
+    const QList<core::MediaId> found = db.searchText(QStringLiteral("zephyr"), &err);
+    QVERIFY(!err.isError());
+    QCOMPARE(found.size(), 1);
+    PIMIO_COMPARE_ID(found.front(), target);
+}
