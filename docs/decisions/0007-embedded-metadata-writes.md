@@ -32,6 +32,23 @@ conflict-aware embedded writes. If that evaluation replaces the built-in reader
 as well, decision 0002 must be superseded rather than rewritten. Licensing,
 redistribution, and all supported build contexts remain release gates.
 
+## Approval: libumm sidecar fallback (2026-12-02)
+
+The maintainer gives explicit approval, for decision 0007's purposes, to
+sidecar writes **only where libumm has no embedded writer** for the file type
+(for example BMP, MKV, AVI, WAV, ASF). The documented limitation is libumm's:
+`umm::propertyAccess(path, id, StoragePolicy::embedded_only)` reports
+`container_read_only` or `no_mapping_for_type`, and the paired `.xmp` is
+written by libumm (`StoragePolicy::sidecar_only`), not by pimio.
+
+Wherever libumm supports an embedded write, pimio always uses it
+(`StoragePolicy::embedded_only`), following libumm's lead, including for types
+whose default `preferred` policy is `sidecar` (RAW, HEIC/HEIF, AVIF, JXL, CR3,
+GIF). Sidecars are never a default or a fallback for a failed embedded write.
+pimio keeps no type lists: the choice comes from `propertyAccess` per file.
+Sidecar reads follow the read policy in 0008 §5; interoperability and
+conflict handling are libumm's (`merge_sidecar`, resolution).
+
 ## Rejected sidecar-only experiment
 
 An Increment 8 implementation attempted a custom XMP-sidecar-only write path. It

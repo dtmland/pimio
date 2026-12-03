@@ -76,16 +76,17 @@ values are always read-only.
   read-only view: photo camera make, model, and lens (`Exif.Image.Make`,
   `Exif.Image.Model`, `Exif.Photo.LensModel`); EXIF orientation; and pixel
   dimensions. libumm deliberately keeps these non-canonical (its C17 rule: no
-  EXIF domain). For video, the canonical `iptc.video.recordingDevice`,
+  EXIF domain) but, since v0.3.0, exposes them as typed values through
+  `Metadata::technical()`. For video, the canonical `iptc.video.recordingDevice`,
   `fileDuration`, `frameSize`, `orientation`, and audio properties are used
   where present.
 - pimio may *display* and *index* (search/filter) non-canonical values. It
   must not offer editing for them.
 - pimio needs these technical fields as typed values, for example to filter
-  by camera or to sort by dimensions. libumm's support for that is a tracked
-  upstream request ("typed technical fields"). Until libumm delivers it, pimio
-  reads the read-only entries as libumm reports them and does not add its own
-  tag parsing.
+  by camera or to sort by dimensions. libumm v0.3.0 delivers them
+  (`Metadata::technical()`, upstream request U2), so pimio reads them there
+  and does not add its own tag parsing. Video technical values come from the
+  `videoTechnical` upcast and need ExifTool.
 
 ### 4. Support follows libumm's per-type capability
 
@@ -94,14 +95,17 @@ level of metadata support for each file. pimio keeps no format list of its
 own and adds no per-type restrictions. A file gets everything libumm can do
 for it. When libumm improves support for a type, pimio picks it up by
 updating the pin, without a pimio code change. The table below describes
-libumm v0.1.2 behavior.
+libumm v0.3.0 behavior (the planned pin; see
+[libumm-upstream-requests.md](../plan/libumm-upstream-requests.md)). In
+v0.3.0 the ExifTool-dependent rows also include reading video and HEIC/HEIF,
+because Exiv2 reads of those are unavailable or rejected; this bears on §7.
 
 | libumm capability for the file | pimio behavior |
 | --- | --- |
 | Canonical read + write (e.g. JPEG, TIFF, PNG, WebP, GIF*, HEIC*, AVIF*, MP4*, MOV*) | Canonical view and editor; non-canonical entries read-only |
 | Canonical read, write needs a backend that is missing (*: ExifTool not found) | Canonical view; editor disabled with a reason; non-canonical entries read-only |
-| Canonical read, sidecar-only write (RAW: ARW, CR2, NEF, …) | Canonical view; editor disabled until a RAW write policy is decided (see §5); non-canonical entries read-only |
-| No canonical mapping, but readable (BMP, MKV, AVI, WAV, ASF) | Full non-canonical view, read-only. No editing, because libumm writes only canonical properties. If editing is needed for these types, it is an upstream request for canonical mappings. |
+| Canonical read, embedded writer exists but libumm prefers a sidecar (RAW, HEIC*, AVIF*, …) | Canonical view and editor; pimio writes embedded (`embedded_only`) per 0007 approval |
+| Readable, no embedded writer (BMP, MKV, AVI, WAV, ASF) | Non-canonical view read-only; canonical edits (where libumm maps them: AVI, WAV, ASF) go to a libumm-written paired `.xmp` sidecar, approved in 0007. BMP and MKV have no canonical mapping and stay read-only. |
 | Not readable by libumm | No metadata; the file is still a library item (filename, folder, size, fingerprint) |
 
 \* Needs ExifTool at runtime.
@@ -117,12 +121,19 @@ pimio keeps its own fingerprint check, readback through `umm::read`, and
 one-LORE-revision commit. Those belong to pimio's durable-store contract, not
 to metadata handling.
 
-- RAW and other sidecar-default types stay non-editable in v1 unless the
-  maintainer approves a sidecar policy under 0007.
-- **Maintainer confirmation:** whether pimio reads adjacent `.xmp` sidecars.
-  The candidate setting is `ReadOptions::merge_sidecar = true` for referenced
-  scans and `false` for managed checkouts. Managed originals in LORE have no
-  adjacent sidecar, and pimio never writes one.
+- Embedded writes are used wherever libumm supports them, including RAW and
+  other types whose default policy is `sidecar`. Where libumm has no embedded
+  writer, the maintainer approved libumm-written sidecars (0007, 2026-12-02);
+  pimio never writes a sidecar itself or as a fallback for a failed embedded
+  write.
+- **Sidecar policy (maintainer, 2026-12-03):** pimio follows libumm's lead on
+  when to use sidecars.
+  - `ReadOptions::merge_sidecar = true` everywhere (libumm's default), so
+    sidecar edits are read back.
+  - A sidecar libumm writes is committed to LORE in the same revision as its
+    original.
+  - `.xmp` files that are sidecars are library items. Any other `.xmp` case
+    needs a new maintainer decision.
 
 ### 6. Licensing: binaries are conveyed under GPL-3.0
 
@@ -159,15 +170,24 @@ variable, then `PATH`. When ExifTool is missing, libumm reports
 - Stop fetching and installing ExifTool and Strawberry Perl in release
   archives (`cmake/PimioExifTool.cmake`).
 - `pimio-doctor` and an in-app status show whether ExifTool was found and which
-  capabilities need it: video writes; HEIC, AVIF, CR3, JXL, and GIF writes;
+  capabilities need it: all video reads and writes; all HEIC/HEIF reads (libumm
+  v0.3.0 rejects Exiv2 HEIC reads); HEIC, AVIF, CR3, JXL, and GIF writes;
   extended reads. They link to libumm's `tools/get-exiftool` helpers.
+- **Required configuration step (maintainer direction, 2026-12-02).** Because
+  v0.3.0 has no Exiv2-only read path for video and HEIC/HEIF, pimio treats
+  ExifTool as a required runtime prerequisite that the user supplies. A
+  first-run check verifies it (`configureExifTool` plus a probe) before the
+  first scan, and `pimio-doctor` repeats the check. If it is absent or later
+  breaks, affected files show libumm's reason (`backend_unavailable`) instead
+  of empty metadata; JPEG, PNG, TIFF, WebP, and most RAW still read through
+  Exiv2.
 - A pimio setting may point to an ExifTool executable and is passed to
   `configureExifTool`.
 
-**Maintainer confirmation:** the alternative is to keep bundling ExifTool
-under its own Artistic/GPL terms and configure its path explicitly. Even then,
-pimio must not depend on bundling for correctness: every ExifTool-only feature
-must degrade the same way when ExifTool is missing.
+**Decision:** ExifTool is not bundled; the user supplies it through the
+required configuration step above. Bundling is no longer an open alternative.
+Every ExifTool-only feature must still degrade visibly, with libumm's reason,
+when ExifTool is missing.
 
 ### 8. Threading
 

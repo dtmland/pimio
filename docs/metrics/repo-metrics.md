@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-11-26 18:19:11 UTC
+- Generated: 2026-12-03 00:57:27 UTC
 - Repository: pimio
-- Commit: 59957cc
+- Commit: 0264263
 
 ## Summary
 - Included files: 300
-- Total lines: 45667
-- Code lines: 35360
-- Blank lines: 6848
-- Comment lines: 3459
+- Total lines: 45903
+- Code lines: 35576
+- Blank lines: 6864
+- Comment lines: 3463
 
 ## By language
 
@@ -49,7 +49,7 @@
 | Path | Total lines | Code lines | Blank lines | Comment lines |
 | --- | ---: | ---: | ---: | ---: |
 | src/app/src/library_session.cpp | 931 | 787 | 89 | 55 |
-| docs/plan/pimio-v1-implementation.md | 726 | 543 | 152 | 31 |
+| docs/plan/pimio-v1-implementation.md | 729 | 546 | 152 | 31 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
 | tests/metadata/tst_metadata_golden.cpp | 543 | 428 | 80 | 35 |
