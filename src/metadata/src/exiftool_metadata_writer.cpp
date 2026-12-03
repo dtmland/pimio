@@ -1,6 +1,6 @@
 #include "pimio/metadata/exiftool_metadata_writer.h"
 
-#include "pimio/metadata/builtin_metadata_reader.h"
+#include "pimio/metadata/umm_metadata_reader.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -56,7 +56,8 @@ bool metadataMatches(const core::MediaMetadata &expected, const core::MediaMetad
     QStringList actualTags = actual.keywords();
     expectedTags.removeDuplicates();
     actualTags.removeDuplicates();
-    return actual.rating() == qBound(0, expected.rating(), 5)
+    return actual.conflicts.isEmpty()
+           && actual.rating() == qBound(0, expected.rating(), 5)
            && actual.description() == expected.description() && actualTags == expectedTags;
 }
 
@@ -182,7 +183,7 @@ bool ExifToolMetadataWriter::writeBatch(
         return false;
     }
 
-    BuiltinMetadataReader reader;
+    UmmMetadataReader reader;
     for (const core::MetadataWriteRequest &request : requests) {
         core::Error readError;
         const auto result = reader.read(request.absolutePath, &readError);

@@ -2,6 +2,7 @@ add_library(pimio_metadata STATIC
     include/pimio/metadata/builtin_metadata_reader.h
     include/pimio/metadata/exiftool_metadata_writer.h
     include/pimio/metadata/umm_runtime.h
+    include/pimio/metadata/umm_metadata_reader.h
     src/builtin_metadata_reader.cpp
     src/exiftool_metadata_writer.cpp
     src/field_set.h
@@ -10,6 +11,7 @@ add_library(pimio_metadata STATIC
     src/tiff_reader.cpp
     src/tiff_reader_private.h
     src/umm_runtime.cpp
+    src/umm_metadata_reader.cpp
     src/iso_bmff_reader.cpp
     src/iso_bmff_reader.h
     src/media_signature.cpp
