@@ -41,6 +41,7 @@ private slots:
     void videoTechnicalValuesComeFromLibumm();
     void sidecarMergeUsesLibummResolution();
     void selectiveBatchReadsPreserveInputOrder();
+    void selectiveBatchReadHonorsCancellation();
     void unsupportedAndMissingFilesHaveStableErrors();
 };
 
@@ -132,8 +133,23 @@ void TestMetadataUmmReader::selectiveBatchReadsPreserveInputOrder()
                  qPrintable(outcomes.at(i).error.message()));
         QVERIFY(outcomes.at(i).result->metadata
                         .canonicalProperty(QStringLiteral("iptc.photo.dateCreated")));
+        QCOMPARE(outcomes.at(i).result->metadata.technical.cameraMake, QStringLiteral("pimio"));
         QVERIFY(outcomes.at(i).result->metadata.nonCanonicalEntries.isEmpty());
     }
+}
+
+void TestMetadataUmmReader::selectiveBatchReadHonorsCancellation()
+{
+    metadata::UmmMetadataReader reader;
+    const QString path = fixture(QStringLiteral("images/jpeg-exif-offset.jpg"));
+    std::atomic<bool> cancelled{true};
+    core::Error error;
+
+    const QList<core::MetadataReadOutcome> outcomes =
+            reader.readMany({path}, cancelled, &error);
+
+    QVERIFY(outcomes.isEmpty());
+    QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::Cancelled));
 }
 
 void TestMetadataUmmReader::unsupportedAndMissingFilesHaveStableErrors()
