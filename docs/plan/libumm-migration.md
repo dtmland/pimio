@@ -341,8 +341,14 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   creator) plus a column for non-canonical text values. This lets users find
   files by any metadata they can see.
 - Filters behave the same for photos and videos.
-- **Done when:** `projection.metadata` and the search tests pass using the new
-  model, and a mixed photo/video query returns both.
+- **Done (2026-12-03):** the projection derives its browse fields from the
+  canonical accessors and libumm technical values. FTS5 now covers title,
+  description, headline, keywords, creator, read-only non-canonical text
+  values, and file names. A projection migration recreates the FTS index and
+  clears its state token so startup rebuilds it from durable records. Tests
+  verify the canonical search fields, the same canonical title query matching
+  both a photo and a video, and read-only non-canonical text search. All
+  projection tests pass.
 
 ### M5 — Write path via `umm::write`
 
