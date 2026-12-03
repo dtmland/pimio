@@ -522,6 +522,16 @@ UmmMetadataReader::readMany(const QStringList &absolutePaths,
         options.properties->emplace_back(property);
     }
 
+    std::vector<std::filesystem::path> paths;
+    paths.reserve(static_cast<std::size_t>(absolutePaths.size()));
+    for (const QString &path : absolutePaths) {
+        paths.push_back(filePath(path));
+    }
+    if (isCancelled.load()) {
+        *error = core::Error::cancelled();
+        return {};
+    }
+
     umm::CancelToken cancel = umm::CancelToken::create();
     options.cancel = cancel;
     std::atomic<bool> finished{false};
@@ -534,16 +544,6 @@ UmmMetadataReader::readMany(const QStringList &absolutePaths,
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
     });
-
-    std::vector<std::filesystem::path> paths;
-    paths.reserve(static_cast<std::size_t>(absolutePaths.size()));
-    for (const QString &path : absolutePaths) {
-        paths.push_back(filePath(path));
-    }
-    if (isCancelled.load()) {
-        *error = core::Error::cancelled();
-        return {};
-    }
 
     std::size_t nextOutcome = 0;
     const auto batchResult = umm::readMany(
