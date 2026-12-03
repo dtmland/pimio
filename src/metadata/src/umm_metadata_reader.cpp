@@ -525,7 +525,7 @@ UmmMetadataReader::readMany(const QStringList &absolutePaths,
     umm::CancelToken cancel = umm::CancelToken::create();
     options.cancel = cancel;
     std::atomic<bool> finished{false};
-    std::jthread cancellationMonitor([&isCancelled, &finished, &cancel] {
+    std::thread cancellationMonitor([&isCancelled, &finished, &cancel] {
         while (!finished.load()) {
             if (isCancelled.load()) {
                 cancel.cancel();
