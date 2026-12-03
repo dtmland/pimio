@@ -4,7 +4,9 @@
 #include "pimio/core/metadata.h"
 
 #include <QString>
+#include <QStringList>
 
+#include <atomic>
 #include <optional>
 
 namespace pimio::core {
@@ -20,6 +22,14 @@ struct MetadataReadResult
     /// Non-fatal problems, such as an unreadable EXIF block in an otherwise
     /// usable file. The item is still indexed.
     QList<Error> warnings;
+};
+
+/// One per-file outcome from a batched metadata read.
+struct MetadataReadOutcome
+{
+    QString absolutePath;
+    std::optional<MetadataReadResult> result;
+    Error error;
 };
 
 /// Metadata boundary.
@@ -41,6 +51,13 @@ public:
     /// rather than a crash, so the scan can record it and continue.
     virtual std::optional<MetadataReadResult> read(const QString &absolutePath,
                                                    Error *error) const = 0;
+
+    /// Reads multiple files, preserving input order. Per-file failures are
+    /// returned as outcomes; the returned Error represents a batch-level
+    /// failure such as cancellation.
+    virtual QList<MetadataReadOutcome> readMany(const QStringList &absolutePaths,
+                                                const std::atomic<bool> &isCancelled,
+                                                Error *error) const;
 };
 
 struct MetadataWriteRequest

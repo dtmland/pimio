@@ -9,14 +9,16 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
-#include <QMutexLocker>
 #include <QTime>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <type_traits>
 #include <variant>
 
@@ -322,6 +324,77 @@ core::Error makeError(const umm::Error &error, const QString &path)
 
 std::optional<umm::Error> addConflicts(core::MediaMetadata *metadata,
                                        const umm::Metadata &source,
+                                       const std::filesystem::path &path);
+
+std::optional<core::MetadataReadResult> convertReadResult(const QString &absolutePath,
+                                                          const umm::Metadata &source,
+                                                          core::Error *error)
+{
+    core::MetadataReadResult readResult;
+    core::MediaMetadata &metadata = readResult.metadata;
+    switch (source.mediaDomain()) {
+    case umm::MediaDomain::photo:
+        metadata.domain = core::MetadataDomain::Photo;
+        break;
+    case umm::MediaDomain::video:
+        metadata.domain = core::MetadataDomain::Video;
+        break;
+    case umm::MediaDomain::unknown:
+        metadata.domain = core::MetadataDomain::Unknown;
+        break;
+    }
+    const QFileInfo fileInfo(absolutePath);
+    metadata.fileName = fileInfo.fileName();
+    metadata.folderPath = fileInfo.path();
+
+    for (const std::string &id : source.propertyIds()) {
+        const auto property = source.get(id);
+        if (!property) {
+            continue;
+        }
+        const QJsonValue value = canonicalJson(id, property->value);
+        core::CanonicalPropertyValue converted;
+        converted.value = value;
+        converted.resolution = resolutionName(property->resolution);
+        for (const umm::SourceRef &sourceRef : property->sources) {
+            converted.sources.append({originFor(sourceRef), value});
+            if (sourceRef.container == "sidecar") {
+                readResult.usedSidecar = true;
+            }
+        }
+        metadata.setCanonicalProperty(fromUtf8(id), std::move(converted));
+    }
+
+    for (const umm::BaseEntry &entry : source.dumpUnmapped()) {
+        metadata.nonCanonicalEntries.append(
+                {fromUtf8(entry.key.family), fromUtf8(entry.key.key), fromUtf8(entry.value)});
+    }
+
+    setTechnical(&metadata, source);
+    if (metadata.domain == core::MetadataDomain::Video) {
+        setVideoTechnical(&metadata, source);
+    }
+    if (const auto conflictError =
+                addConflicts(&metadata, source, filePath(absolutePath))) {
+        *error = makeError(*conflictError, absolutePath);
+        return std::nullopt;
+    }
+
+    if (!metadata.canonicalProperty(QStringLiteral("iptc.photo.dateCreated"))
+        && !metadata.canonicalProperty(QStringLiteral("iptc.video.dateCreated"))) {
+        const QDateTime modified = fileInfo.lastModified();
+        if (modified.isValid()) {
+            metadata.setDateCreated(core::CaptureTime::fromLocalWallClock(modified),
+                                    core::MetadataOrigin::FileSystem);
+        }
+    }
+    metadata.normalize();
+    *error = {};
+    return readResult;
+}
+
+std::optional<umm::Error> addConflicts(core::MediaMetadata *metadata,
+                                       const umm::Metadata &source,
                                        const std::filesystem::path &path)
 {
     if (source.conflictedPropertyIds().empty()) {
@@ -393,7 +466,6 @@ UmmMetadataReader::~UmmMetadataReader() = default;
 
 bool UmmMetadataReader::supports(const QString &absolutePath) const
 {
-    QMutexLocker lock(&m_mutex);
     const auto capabilities = umm::capabilities(filePath(absolutePath));
     if (!capabilities) {
         return false;
@@ -413,7 +485,6 @@ UmmMetadataReader::read(const QString &absolutePath, core::Error *error) const
         error = &localError;
     }
 
-    QMutexLocker lock(&m_mutex);
     umm::ReadOptions options;
     options.upcast = std::vector<std::string>{"videoTechnical"};
     auto result = umm::read(filePath(absolutePath), std::move(options));
@@ -422,68 +493,86 @@ UmmMetadataReader::read(const QString &absolutePath, core::Error *error) const
         return std::nullopt;
     }
 
-    const umm::Metadata &source = result.value();
-    core::MetadataReadResult readResult;
-    core::MediaMetadata &metadata = readResult.metadata;
-    switch (source.mediaDomain()) {
-    case umm::MediaDomain::photo:
-        metadata.domain = core::MetadataDomain::Photo;
-        break;
-    case umm::MediaDomain::video:
-        metadata.domain = core::MetadataDomain::Video;
-        break;
-    case umm::MediaDomain::unknown:
-        metadata.domain = core::MetadataDomain::Unknown;
-        break;
-    }
-    const QFileInfo fileInfo(absolutePath);
-    metadata.fileName = fileInfo.fileName();
-    metadata.folderPath = fileInfo.path();
+    return convertReadResult(absolutePath, result.value(), error);
+}
 
-    for (const std::string &id : source.propertyIds()) {
-        const auto property = source.get(id);
-        if (!property) {
-            continue;
-        }
-        const QJsonValue value = canonicalJson(id, property->value);
-        core::CanonicalPropertyValue converted;
-        converted.value = value;
-        converted.resolution = resolutionName(property->resolution);
-        for (const umm::SourceRef &sourceRef : property->sources) {
-            converted.sources.append({originFor(sourceRef), value});
-            if (sourceRef.container == "sidecar") {
-                readResult.usedSidecar = true;
-            }
-        }
-        metadata.setCanonicalProperty(fromUtf8(id), std::move(converted));
+QList<core::MetadataReadOutcome>
+UmmMetadataReader::readMany(const QStringList &absolutePaths,
+                            const std::atomic<bool> &isCancelled, core::Error *error) const
+{
+    core::Error localError;
+    if (error == nullptr) {
+        error = &localError;
     }
-
-    for (const umm::BaseEntry &entry : source.dumpUnmapped()) {
-        metadata.nonCanonicalEntries.append(
-                {fromUtf8(entry.key.family), fromUtf8(entry.key.key), fromUtf8(entry.value)});
-    }
-
-    setTechnical(&metadata, source);
-    if (metadata.domain == core::MetadataDomain::Video) {
-        setVideoTechnical(&metadata, source);
-    }
-    if (const auto conflictError =
-                addConflicts(&metadata, source, filePath(absolutePath))) {
-        *error = makeError(*conflictError, absolutePath);
-        return std::nullopt;
-    }
-
-    if (!metadata.canonicalProperty(QStringLiteral("iptc.photo.dateCreated"))
-        && !metadata.canonicalProperty(QStringLiteral("iptc.video.dateCreated"))) {
-        const QDateTime modified = fileInfo.lastModified();
-        if (modified.isValid()) {
-            metadata.setDateCreated(core::CaptureTime::fromLocalWallClock(modified),
-                                    core::MetadataOrigin::FileSystem);
-        }
-    }
-    metadata.normalize();
     *error = {};
-    return readResult;
+
+    QList<core::MetadataReadOutcome> outcomes;
+    outcomes.reserve(absolutePaths.size());
+    if (absolutePaths.isEmpty()) {
+        return outcomes;
+    }
+
+    umm::ReadOptions options;
+    options.upcast = std::vector<std::string>{"videoTechnical"};
+    options.properties.emplace();
+    for (const umm::PropertyDef &property : umm::registry().all()) {
+        options.properties->emplace_back(property.id);
+    }
+    for (const std::string_view property : umm::kTechnicalPropertyIds) {
+        options.properties->emplace_back(property);
+    }
+
+    std::vector<std::filesystem::path> paths;
+    paths.reserve(static_cast<std::size_t>(absolutePaths.size()));
+    for (const QString &path : absolutePaths) {
+        paths.push_back(filePath(path));
+    }
+    if (isCancelled.load()) {
+        *error = core::Error::cancelled();
+        return {};
+    }
+
+    umm::CancelToken cancel = umm::CancelToken::create();
+    options.cancel = cancel;
+    std::atomic<bool> finished{false};
+    std::thread cancellationMonitor([&isCancelled, &finished, &cancel] {
+        while (!finished.load()) {
+            if (isCancelled.load()) {
+                cancel.cancel();
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+    });
+
+    std::size_t nextOutcome = 0;
+    const auto batchResult = umm::readMany(
+            paths, std::move(options),
+            [&outcomes, &absolutePaths, &nextOutcome](const std::filesystem::path &,
+                                                       umm::Result<umm::Metadata> result) {
+                if (nextOutcome >= static_cast<std::size_t>(absolutePaths.size())) {
+                    return;
+                }
+                const QString &absolutePath =
+                        absolutePaths.at(static_cast<qsizetype>(nextOutcome++));
+                if (!result) {
+                    outcomes.append({absolutePath, std::nullopt,
+                                     makeError(result.error(), absolutePath)});
+                    return;
+                }
+                core::Error conversionError;
+                auto converted = convertReadResult(absolutePath, result.value(), &conversionError);
+                outcomes.append(
+                        {absolutePath, std::move(converted), std::move(conversionError)});
+            });
+    finished.store(true);
+    cancellationMonitor.join();
+
+    if (!batchResult) {
+        *error = makeError(batchResult.error(), absolutePaths.constFirst());
+        return {};
+    }
+    return outcomes;
 }
 
 } // namespace pimio::metadata

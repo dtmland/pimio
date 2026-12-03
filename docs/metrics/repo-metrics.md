@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-03 15:11:09 UTC
+- Generated: 2026-12-03 16:13:30 UTC
 - Repository: pimio
-- Commit: 1c035ab
+- Commit: 6ccd107
 
 ## Summary
 - Included files: 295
-- Total lines: 45535
-- Code lines: 35426
-- Blank lines: 6825
-- Comment lines: 3284
+- Total lines: 45737
+- Code lines: 35605
+- Blank lines: 6846
+- Comment lines: 3286
 
 ## By language
 
@@ -52,6 +52,7 @@
 | src/app/src/library_session.cpp | 931 | 787 | 89 | 55 |
 | docs/plan/pimio-v1-implementation.md | 729 | 546 | 152 | 31 |
 | src/core/src/metadata.cpp | 634 | 558 | 76 | 0 |
+| src/metadata/src/umm_metadata_reader.cpp | 578 | 529 | 49 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
 | .github/workflows/release.yml | 536 | 465 | 38 | 33 |
@@ -59,8 +60,7 @@
 | src/app/qml/Main.qml | 499 | 396 | 55 | 48 |
 | src/lore/src/lore_durable_store_commit.cpp | 497 | 459 | 36 | 2 |
 | tests/lore/tst_lore_binary_content.cpp | 494 | 433 | 57 | 4 |
-| src/metadata/src/umm_metadata_reader.cpp | 489 | 449 | 40 | 0 |
 | tests/core/tst_core_serialization.cpp | 487 | 409 | 66 | 12 |
+| src/scan/src/scanner.cpp | 475 | 377 | 57 | 41 |
 | src/settings/src/settings.cpp | 470 | 386 | 66 | 18 |
 | README.md | 469 | 320 | 114 | 35 |
-| docs/plan/libumm-feature-requests.md | 466 | 332 | 114 | 20 |
