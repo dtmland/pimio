@@ -100,7 +100,8 @@ bool MetadataEditService::cancel(core::Error *error)
 }
 
 std::optional<core::Checkpoint> MetadataEditService::save(const QString &message,
-                                                          core::Error *error)
+                                                          core::Error *error,
+                                                          const std::atomic<bool> *cancellation)
 {
     if (m_edits.isEmpty()) {
         assignError(error, core::ErrorCode::Conflict,
@@ -142,15 +143,9 @@ std::optional<core::Checkpoint> MetadataEditService::save(const QString &message
             }
             continue;
         }
-        if (!m_writer.supportsEmbeddedWrite(sourcePath)) {
-            assignError(error, core::ErrorCode::UnsupportedMedia,
-                        QStringLiteral("This original does not support embedded metadata."));
-            m_store.discardStaged(nullptr);
-            return std::nullopt;
-        }
-
         editedPaths.insert(edit.key(), sourcePath);
-        writes.append({sourcePath, edit->edited.metadata, edit->original.fingerprint});
+        writes.append({sourcePath, edit->edited.metadata, edit->original.fingerprint,
+                       edit->original.metadata, cancellation});
     }
     if (!m_writer.writeBatch(writes, error)) {
         restoreAfterFailedSave(m_store, error);

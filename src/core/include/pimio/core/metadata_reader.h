@@ -65,6 +65,8 @@ struct MetadataWriteRequest
     QString absolutePath;
     MediaMetadata metadata;
     ContentFingerprint expectedFingerprint;
+    std::optional<MediaMetadata> originalMetadata;
+    const std::atomic<bool> *cancellation = nullptr;
 };
 
 /// Portable metadata write boundary.
@@ -76,10 +78,6 @@ class MetadataWriter
 {
 public:
     virtual ~MetadataWriter();
-
-    /// True when the target can accept embedded writes. RAW files normally
-    /// cannot, and must use a sidecar instead.
-    virtual bool supportsEmbeddedWrite(const QString &absolutePath) const = 0;
 
     bool write(const QString &absolutePath, const MediaMetadata &metadata,
                const ContentFingerprint &expectedFingerprint, Error *error);

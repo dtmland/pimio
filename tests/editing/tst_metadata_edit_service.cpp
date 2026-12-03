@@ -1,6 +1,6 @@
 #include "pimio/editing/metadata_edit_service.h"
 
-#include "pimio/metadata/exiftool_metadata_writer.h"
+#include "pimio/metadata/umm_metadata_writer.h"
 #include "pimio/testing/fake_clock.h"
 #include "pimio/testing/memory_durable_store.h"
 
@@ -37,8 +37,6 @@ public:
         BeforeWrite,
         AfterWrite,
     };
-
-    bool supportsEmbeddedWrite(const QString &) const override { return supported; }
 
     bool writeBatch(const QList<core::MetadataWriteRequest> &requests,
                     core::Error *error) override
@@ -77,7 +75,6 @@ public:
         return true;
     }
 
-    bool supported = true;
     Failure failure = Failure::None;
     core::ErrorCode failureCode = core::ErrorCode::OutOfSpace;
     int calls = 0;
@@ -288,8 +285,7 @@ void TestMetadataEditService::concurrentSidecarConflictRestoresOriginal()
     QVERIFY(store.stage(record, &error));
     QVERIFY(store.commit(QStringLiteral("Import"), &error).has_value());
     store.setOriginalPath(record.id, path);
-    metadata::ExifToolMetadataWriter writer;
-    QVERIFY(writer.isAvailable());
+    metadata::UmmMetadataWriter writer;
     editing::MetadataEditService edits(store, writer);
     core::MediaMetadata edited = record.metadata;
     edited.setDescription(QStringLiteral("embedded edit"));
