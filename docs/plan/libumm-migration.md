@@ -5,14 +5,15 @@ This plan moves every metadata read and write in pimio onto
 [0008](../decisions/0008-libumm-metadata-engine.md). Gaps found in libumm are
 tracked in [libumm-upstream-requests.md](libumm-upstream-requests.md).
 
-**Revised 2026-12-02 for libumm v0.3.0.** The feature requests that this plan
+**Revised 2026-12-03 for libumm v0.3.1.** The feature requests that this plan
 was blocked on (U1, U2, U4, U5, U7–U14) are delivered in
 [v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0), with limits
-recorded in the upstream-requests file; U3 (video technical values without
-ExifTool) and U6's embedded writes are not delivered. The increments below
-now target v0.3.0 instead of v0.1.2. The M0 spike shrinks from "find out
-what libumm does" to "verify the documented v0.3.0 behavior on pimio's
-corpus and platforms".
+recorded in the upstream-requests file; U15's cross-platform zero-byte error
+was fixed in [v0.3.1](https://github.com/dtmland/libumm/releases/tag/v0.3.1).
+U3 (video technical values without ExifTool) and U6's embedded writes are not
+delivered. The current Pimio pin and implementation target is v0.3.1. The M0
+spike verified v0.3.0 behavior; follow-up CI on v0.3.1 passes on Linux,
+Windows, and macOS.
 
 Each increment below (M0–M8) is sized for one implementation session. Each
 one leaves `main` green and pushable. The increments are inserted before the
@@ -62,8 +63,8 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
 5. **libumm types stay inside `src/metadata/`.** `pimio::core`, projection,
    editing, app, and QML depend on pimio's own canonical model. Tests above the
    metadata module keep using fakes.
-6. **One pin.** The libumm version (0.3.0), URL, and SHA-256 live only in
-   `cmake/PimioUmm.cmake`. v0.3.0 is a pre-release and its C++ ABI is not
+6. **One pin.** The current libumm version (0.3.1), URL, and SHA-256 live only
+   in `cmake/PimioUmm.cmake`. v0.3.x is a pre-release and its C++ ABI is not
    stable (`SOVERSION` 0.3), so each pin bump is a deliberate change that
    reruns the adapter tests; `AccessReason` strings are stable only within a
    minor version. Every build context consumes that file. See the
@@ -150,12 +151,12 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
   embedded writes for the sidecar-only types, measured `readMany` gains).
   The ready-to-file text for U1–U14 in
   [libumm-feature-requests.md](libumm-feature-requests.md) is historical; U15
-  has been filed.
+  was filed and resolved by v0.3.1.
 - **Done:** the decisions above are recorded, the spike results are recorded,
-  and the newly found zero-byte behavior is filed as
+  and the newly found zero-byte behavior was filed as
   [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138). M0 is
-  complete; M3 must retain the empty-media regression expectation and must not
-  add a Pimio-side workaround.
+  complete; M3 retains the empty-media regression expectation without a
+  Pimio-side workaround.
 
 #### M0 spike results
 
@@ -193,13 +194,20 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   on Linux, 4.5–6.7 ms on macOS, and 12.0–12.4 ms on Windows; these small-fixture
   timings are not product performance estimates.
 
+- **v0.3.1 regression verification:** after upstream resolved U15, the Pimio
+  CI run on v0.3.1 passed on Windows, Linux, and macOS, including
+  `metadata.golden`'s empty-JPEG `corruptData` assertion
+  ([run 47132511102](https://github.com/dtmland/pimio/actions/runs/47132511102)).
+
 ### M1 — Build integration of the libumm pin in every context
 
 - Add `cmake/PimioUmm.cmake` to hold the single libumm pin (version, URL,
-  SHA-256) and `pimio_acquire_umm()`. The pin is libumm 0.3.0, source archive
-  `libumm-0.3.0-src.tar.gz` with the SHA-256 from the release `SHA256SUMS`
-  (recorded in the upstream-requests file). It uses FetchContent with `URL_HASH`,
-  `BUILD_SHARED_LIBS OFF`, and `UMM_BUILD_TESTS OFF`, and links `umm::umm`.
+  SHA-256) and `pimio_acquire_umm()`. The current pin is libumm 0.3.1, source
+  archive `libumm-0.3.1-src.tar.gz` with the SHA-256 from the release
+  `SHA256SUMS` (recorded in the upstream-requests file). It uses FetchContent
+  with `URL_HASH`, `BUILD_SHARED_LIBS OFF`, and `UMM_BUILD_TESTS OFF`, and
+  links `umm::umm`. The original M1 pin was 0.3.0; it was updated after the
+  U15 fix was released and verified in Pimio CI.
   Follow umm's `CMakeLists.txt` and its `tools/build/libumm.env` pattern,
   adapted to pimio's rule that pins live in `cmake/`. Use
   `UMM_REQUIRE_EXIV2=ON`; leave `UMM_REQUIRE_EXIFTOOL` OFF at configure time
@@ -389,8 +397,8 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   `pimio-doctor` reports ExifTool status and libumm capabilities and points
   to libumm's `tools/get-exiftool` helpers.
 - CI installs ExifTool for tests, using the libumm/umm `get-exiftool` script
-  with the ExifTool pin libumm records (13.59 for v0.3.0). That way ExifTool-dependent
-  tests run without shipping ExifTool.
+  with the ExifTool pin libumm records (13.59 for v0.3.1). That way
+  ExifTool-dependent tests run without shipping ExifTool.
 - Ship libumm's `share/doc/libumm/` (LICENSE, NOTICE.md,
   THIRD-PARTY-NOTICES.md, licenses/, corresponding-source.json) in every
   archive. Add pimio's `LICENSE` and a GPL-3.0 source offer, or a source

@@ -7,16 +7,16 @@ something libumm does not provide, it is recorded here, filed with
 the libumm pin in `cmake/PimioUmm.cmake`. Workarounds are allowed only with
 maintainer approval and a removal condition recorded here.
 
-Pinned libumm version: **0.3.0** (pinned in
+Pinned libumm version: **0.3.1** (pinned in
 `cmake/PimioUmm.cmake` by [libumm-migration.md](libumm-migration.md) M1). This
 is a GitHub pre-release,
-[v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0), source
-archive `libumm-0.3.0-src.tar.gz`, SHA-256
-`048b62d9540e08f02269af0346442a1c27bda6dab960991df993d5ac079b743c`
-(from the release `SHA256SUMS`; re-verified against the downloaded archive when the pin was written). It replaces
-the earlier planned v0.1.2 and was reviewed on 2026-12-02 against the libumm
-tag sources: `docs/feature-request-1.md` (the owner's U1–U14 status table),
-`docs/developer/release-notes.md`, and `docs/supported-types.md`.
+[v0.3.1](https://github.com/dtmland/libumm/releases/tag/v0.3.1), source
+archive `libumm-0.3.1-src.tar.gz`, SHA-256
+`5e972bf0facf3cdd70eba27ca12ed794be70309fd1a6af49fe8ad61ff35abed6`
+(from the release `SHA256SUMS`). v0.3.1 fixes U15; U1–U14 were delivered in
+v0.3.0. The v0.3.0 behavior review below was recorded on 2026-12-02 against
+the libumm tag sources: `docs/feature-request-1.md` (the owner's U1–U14 status
+table), `docs/developer/release-notes.md`, and `docs/supported-types.md`.
 
 The text to send upstream — use case, evidence from the libumm source,
 proposed API, and acceptance criteria, with no pimio references — is in
@@ -26,8 +26,9 @@ The internal copy, including interim notes, is in
 status tracker.
 
 Status words: **Delivered** (in v0.3.0, request closed once the pin is
-adopted at M1), **Delivered, limits** (in v0.3.0 with recorded limitations
-that pimio must design around), **Open** (not delivered; follow-up needed).
+adopted at M1; U15 was delivered in v0.3.1), **Delivered, limits** (in
+v0.3.0 with recorded limitations that pimio must design around), **Open** (not
+delivered; follow-up needed).
 libumm's own wording is "Partial" for several rows; that is quoted where it
 changes what pimio can rely on. The libumm owner accepted shipping v0.3.0
 with those disclosed limitations, so they are not defects to re-file unless
@@ -49,7 +50,7 @@ pimio hits them.
 | U12 | Legacy and hierarchical keywords | **Delivered, limits.** Opt-in read-time up groups: `windowsXP`, `exifUserComment`, `pngText`, `quickTimeUserData`, `hierarchicalKeywords` (`castCandidates()`; provenance `cast:<group>`). Writes never rewrite legacy tags (F12). | Offer as an import-time option on `ReadOptions::upcast`. | Exiv2 reads only PNG Description; other PNG text and QuickTime user data need ExifTool. Fixtures are synthetic. |
 | U13 | People regions | **Delivered, limits.** `regionsPeople` up group reads MWG and Microsoft names into photo `personShown` (union). | Post-v1 face tagging can start from this. | No MWG write mirroring and no video regions (F13). |
 | U14 | Payload fingerprint | **Delivered, limits.** `umm::payloadDigest(path)` (SHA-256 of media essence, scheme `exiftool-imagedatahash-sha256`) for JPEG, PNG, WebP, MP4/MOV; plus `umm::diff` and `umm::compareFiles`. | Duplicate detection across metadata edits. | Other types return `unsupported_capability`; truncated JPEG scans can still produce a digest. |
-| U15 | Consistent errors for zero-byte media | **Open** (filed as [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138)). | M3 adapter must preserve the existing empty-media failure contract; no Pimio workaround. | With ExifTool disabled, v0.3.0's Exiv2 backend succeeds on a zero-byte `.jpg` on Windows but reports corrupt/truncated media on Linux and macOS. |
+| U15 | Consistent errors for zero-byte media | **Delivered in v0.3.1** ([dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138), fixed by [PR #139](https://github.com/dtmland/libumm/pull/139)). Pimio's v0.3.1 CI confirms the empty-JPEG error on Windows, Linux, and macOS. | M3 adapter preserves the empty-media failure contract without a Pimio workaround. | Fixed upstream by rejecting zero-byte media before backend parsing. |
 
 ## New findings from the v0.3.0 review
 
@@ -88,24 +89,28 @@ Items 1–5 record decisions and build constraints. Item 6 is tracked as U15.
    needs Perl separately. Confirm in M1 whether the system `zlib1g-dev` and
    `libexpat1-dev` packages in `tools/build/linux-packages.txt` are still
    needed. CMake >= 3.24 and C++20 are required.
-6. **Cross-platform zero-byte behavior (U15).** In the Exiv2-only run, the
-   zero-byte `malformed/empty.jpg` fixture fails with `corrupt or truncated
-   media` on Linux and macOS but is accepted as readable on Windows. The
-   with-ExifTool run shows the same extra Windows success. This is the sole
-   fixture-readability difference in the 23-file corpus. The upstream report
-   is [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138).
-   Do not add a Pimio-side workaround; keep the regression expectation in
-   M3 and adopt an upstream release that fixes the behavior.
+6. **Cross-platform zero-byte behavior (U15, resolved in v0.3.1).** In the
+   Exiv2-only run, the zero-byte `malformed/empty.jpg` fixture fails with
+   `corrupt or truncated media` on Linux and macOS but is accepted as readable
+   on Windows. The with-ExifTool run shows the same extra Windows success.
+   This is the sole fixture-readability difference in the 23-file corpus.
+   The upstream report is
+   [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138).
+   libumm v0.3.1 fixed the behavior in
+   [PR #139](https://github.com/dtmland/libumm/pull/139); Pimio CI on that pin
+   now passes the empty-media regression test on all three platforms. No
+   Pimio-side workaround was added.
 
 ## Withdrawn, deferred, and new requests
 
-U15 is filed as
-[dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138). Add new
-rows to the table above as they are found. Candidates to watch from the M0
-spike: an Exiv2-only video read path (U3), embedded writes for the sidecar-only
-types (U6), and measured `readMany` gains (U10).
+U15 was filed as
+[dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138) and resolved
+in v0.3.1. Add new rows to the table above as they are found. Candidates to
+watch from the M0 spike: an Exiv2-only video read path (U3), embedded writes
+for the sidecar-only types (U6), and measured `readMany` gains (U10).
 
 Never close a row without a libumm release that pimio has adopted, or a
-recorded decision that the need was withdrawn. U1–U14 are closed for pimio
-**when M1 adopts the 0.3.0 pin**, with the "remaining gap" column carried as
-design constraints in [libumm-migration.md](libumm-migration.md).
+recorded decision that the need was withdrawn. U1–U14 were delivered in
+v0.3.0 and U15 in v0.3.1; all are adopted by Pimio's current M1 pin. The
+"remaining gap" column is carried as design constraints in
+[libumm-migration.md](libumm-migration.md).
