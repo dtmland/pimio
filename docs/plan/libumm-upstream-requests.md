@@ -49,11 +49,11 @@ pimio hits them.
 | U12 | Legacy and hierarchical keywords | **Delivered, limits.** Opt-in read-time up groups: `windowsXP`, `exifUserComment`, `pngText`, `quickTimeUserData`, `hierarchicalKeywords` (`castCandidates()`; provenance `cast:<group>`). Writes never rewrite legacy tags (F12). | Offer as an import-time option on `ReadOptions::upcast`. | Exiv2 reads only PNG Description; other PNG text and QuickTime user data need ExifTool. Fixtures are synthetic. |
 | U13 | People regions | **Delivered, limits.** `regionsPeople` up group reads MWG and Microsoft names into photo `personShown` (union). | Post-v1 face tagging can start from this. | No MWG write mirroring and no video regions (F13). |
 | U14 | Payload fingerprint | **Delivered, limits.** `umm::payloadDigest(path)` (SHA-256 of media essence, scheme `exiftool-imagedatahash-sha256`) for JPEG, PNG, WebP, MP4/MOV; plus `umm::diff` and `umm::compareFiles`. | Duplicate detection across metadata edits. | Other types return `unsupported_capability`; truncated JPEG scans can still produce a digest. |
+| U15 | Consistent errors for zero-byte media | **Open** (filed as [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138)). | M3 adapter must preserve the existing empty-media failure contract; no Pimio workaround. | With ExifTool disabled, v0.3.0's Exiv2 backend succeeds on a zero-byte `.jpg` on Windows but reports corrupt/truncated media on Linux and macOS. |
 
 ## New findings from the v0.3.0 review
 
-These are not feature requests yet. Each needs a maintainer decision or an
-M0 spike check.
+Items 1–5 record decisions and build constraints. Item 6 is tracked as U15.
 
 1. **Exiv2-only builds are narrow.** `docs/supported-types.md` lists Exiv2
    as identify-only for HEIC/HEIF, GIF, BMP and TGA, and its video build is
@@ -88,12 +88,22 @@ M0 spike check.
    needs Perl separately. Confirm in M1 whether the system `zlib1g-dev` and
    `libexpat1-dev` packages in `tools/build/linux-packages.txt` are still
    needed. CMake >= 3.24 and C++20 are required.
+6. **Cross-platform zero-byte behavior (U15).** In the Exiv2-only run, the
+   zero-byte `malformed/empty.jpg` fixture fails with `corrupt or truncated
+   media` on Linux and macOS but is accepted as readable on Windows. The
+   with-ExifTool run shows the same extra Windows success. This is the sole
+   fixture-readability difference in the 23-file corpus. The upstream report
+   is [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138).
+   Do not add a Pimio-side workaround; keep the regression expectation in
+   M3 and adopt an upstream release that fixes the behavior.
 
 ## Withdrawn, deferred, and new requests
 
-None are filed. Add new rows to the table above as they are found. Candidates
-to watch from the M0 spike: an Exiv2-only video read path (U3), embedded
-writes for the sidecar-only types (U6), and measured `readMany` gains (U10).
+U15 is filed as
+[dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138). Add new
+rows to the table above as they are found. Candidates to watch from the M0
+spike: an Exiv2-only video read path (U3), embedded writes for the sidecar-only
+types (U6), and measured `readMany` gains (U10).
 
 Never close a row without a libumm release that pimio has adopted, or a
 recorded decision that the need was withdrawn. U1–U14 are closed for pimio

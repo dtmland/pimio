@@ -1,9 +1,7 @@
 # 0008 — libumm is pimio's only metadata engine
 
 Status: **accepted (direction); implementation pending.** The migration is
-scheduled in [libumm-migration.md](../plan/libumm-migration.md). Items marked
-**Maintainer confirmation** below must be confirmed before the increment that
-depends on them starts.
+scheduled in [libumm-migration.md](../plan/libumm-migration.md).
 
 Decision owner: repository maintainer.
 
@@ -155,9 +153,10 @@ Consequences for pimio distribution:
   qt-heic plugin LGPL-2.0+, libavif/libaom/qt-avif BSD-2-Clause, LORE MIT.
   All of these are compatible. Each new dependency is checked against this
   rule in [dependency-bom.md](../dependency-bom.md).
-- **Maintainer confirmation:** pimio's own source license. Any GPL-3.0-compatible
-  license works; GPL-3.0-or-later is simplest. Add a top-level `LICENSE`
-  before the first archive built with libumm is published.
+- **Maintainer decision (2026-12-03):** license pimio source under
+  **Apache-2.0**, following libumm's source-license pattern. The source
+  license is distinct from the **GPL-3.0** conveyance of binaries containing
+  Exiv2. A top-level `LICENSE` is added in M0.
 - HEVC patent review remains a separate release gate.
 
 ### 7. ExifTool is located at runtime, not bundled (recommended)

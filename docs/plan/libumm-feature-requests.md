@@ -398,6 +398,32 @@ changes when pixel or sample data changes.
 
 **Interim in pimio.** Whole-file fingerprints, as today.
 
+## U15. Consistent errors for zero-byte media
+
+**Priority:** Important for M3, where the reader adapter replaces the current
+metadata reader.
+
+**pimio use case.** The existing metadata contract rejects an empty media file
+instead of returning apparently successful empty metadata. Preserve that
+behavior consistently on every platform without adding a Pimio parser or
+validation workaround.
+
+**Current libumm behavior.** In v0.3.0 with ExifTool disabled, Exiv2 accepts a
+zero-byte `.jpg` on Windows but returns `corrupt or truncated media` on Linux
+and macOS. The same platform discrepancy remained in the ExifTool-enabled
+spike configuration.
+
+**Requested.** Reject zero-byte media consistently across supported platforms
+and backends, with a non-success result.
+
+**Acceptance criteria.** A regression test proves that `umm::read()` does not
+return successful empty metadata for a zero-byte `.jpg` on Windows, Linux, or
+macOS. The error classification is consistent between available backends.
+
+**Interim in pimio.** None. Keep the existing empty-media reader test and do
+not add a Pimio-side workaround; track upstream issue
+[dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138).
+
 ## U5. Read from bytes or a stream
 
 **Priority:** Nice to have. libumm reads by path, and pimio tests above the
