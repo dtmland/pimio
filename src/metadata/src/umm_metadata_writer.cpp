@@ -12,15 +12,16 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QSet>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <limits>
 #include <optional>
-#include <stop_token>
 #include <string>
 #include <thread>
 #include <variant>
@@ -784,13 +785,20 @@ bool UmmMetadataWriter::writeBatch(
     return UmmWorker::instance().run([&requests, cancellation, error] {
         umm::CancelToken cancel = cancellation ? umm::CancelToken::create()
                                                : umm::CancelToken{};
-        std::jthread watcher;
+        std::atomic<bool> finished{false};
+        std::thread watcher;
+        const auto stopWatcher = qScopeGuard([&] {
+            finished.store(true);
+            if (watcher.joinable()) {
+                watcher.join();
+            }
+        });
         if (cancellation) {
             if (cancellation->load()) {
                 cancel.cancel();
             }
-            watcher = std::jthread([cancellation, &cancel](std::stop_token stop) {
-                while (!stop.stop_requested()) {
+            watcher = std::thread([cancellation, &cancel, &finished] {
+                while (!finished.load()) {
                     if (cancellation->load()) {
                         cancel.cancel();
                         return;

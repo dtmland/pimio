@@ -170,6 +170,22 @@ void TestMetadataWrite::conflictsAndCancellationPreserveBytes()
     QVERIFY(!writer.writeBatch({request}, &error));
     QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::Cancelled));
     QCOMPARE(contents(target), original);
+
+    const std::atomic<bool> notCancelled{false};
+    const core::MetadataWriteRequest conflictRequest{
+            target, edited, core::ContentFingerprint(QStringLiteral("sha256"),
+                                                      QStringLiteral("wrong")),
+            std::nullopt, &notCancelled};
+    QVERIFY(!writer.writeBatch({conflictRequest}, &error));
+    QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::Conflict));
+    QCOMPARE(contents(target), original);
+
+    const core::MetadataWriteRequest validRequest{target, edited, fingerprint(target),
+                                                  std::nullopt, &notCancelled};
+    QVERIFY2(writer.writeBatch({validRequest}, &error), qPrintable(error.message()));
+    const auto after = reader.read(target, &error);
+    QVERIFY2(after.has_value(), qPrintable(error.message()));
+    QCOMPARE(after->metadata.rating(), 5);
 }
 
 void TestMetadataWrite::writesSidecarWhenLibummRequiresIt()
