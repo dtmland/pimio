@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <memory>
 #include <optional>
 
 using namespace pimio;
@@ -37,6 +38,13 @@ core::ContentFingerprint fingerprint(const QString &path)
                                         .toHex()));
 }
 
+bool backendUnavailable(const core::Error &error)
+{
+    return error.code() == core::ErrorCode::UnsupportedMedia
+           && (error.message().contains(QStringLiteral("backend"), Qt::CaseInsensitive)
+               || error.message().contains(QStringLiteral("ExifTool"), Qt::CaseInsensitive));
+}
+
 } // namespace
 
 class TestMetadataWrite : public QObject
@@ -44,21 +52,22 @@ class TestMetadataWrite : public QObject
     Q_OBJECT
 
 private slots:
-    void writesAndRereadsEmbeddedMetadata_data();
-    void writesAndRereadsEmbeddedMetadata();
+    void writesAndRereadsMetadata_data();
+    void writesAndRereadsMetadata();
     void conflictsAndCancellationPreserveBytes();
-    void refusesTypesWithoutEmbeddedPropertyAccess();
+    void writesSidecarWhenLibummRequiresIt();
 };
 
-void TestMetadataWrite::writesAndRereadsEmbeddedMetadata_data()
+void TestMetadataWrite::writesAndRereadsMetadata_data()
 {
     QTest::addColumn<QString>("format");
     QTest::newRow("JPEG") << QStringLiteral("jpg");
     QTest::newRow("PNG") << QStringLiteral("png");
     QTest::newRow("TIFF") << QStringLiteral("tiff");
+    QTest::newRow("MP4") << QStringLiteral("mp4");
 }
 
-void TestMetadataWrite::writesAndRereadsEmbeddedMetadata()
+void TestMetadataWrite::writesAndRereadsMetadata()
 {
     QFETCH(QString, format);
     QTemporaryDir directory;
@@ -68,32 +77,51 @@ void TestMetadataWrite::writesAndRereadsEmbeddedMetadata()
         QVERIFY(QFile::copy(fixture(QStringLiteral("images/jpeg-exif-offset.jpg")), target));
     } else if (format == QLatin1String("png")) {
         QVERIFY(QFile::copy(fixture(QStringLiteral("images/png-solid.png")), target));
-    } else {
+    } else if (format == QLatin1String("tiff")) {
         QImage image(2, 2, QImage::Format_RGB32);
         image.fill(Qt::red);
         QVERIFY2(image.save(target, "TIFF"), "The pinned Qt image formats must write TIFF.");
+    } else {
+        const QString source = fixture(QStringLiteral("video/audio-video.mp4"));
+        QVERIFY(QFile::copy(source, target));
     }
 
     metadata::UmmMetadataReader reader;
     core::Error error;
     const auto before = reader.read(target, &error);
+    if (!before && backendUnavailable(error)) {
+        QSKIP(qPrintable(error.message()));
+    }
     QVERIFY2(before.has_value(), qPrintable(error.message()));
 
     core::MediaMetadata edited = before->metadata;
     edited.setRating(4);
     edited.setDescription(QStringLiteral("A canonical edit"));
-    edited.setKeywords({QStringLiteral("alpha"), QStringLiteral("beta")});
+    const QStringList keywords = format == QLatin1String("mp4")
+                                         ? QStringList{QStringLiteral("alpha")}
+                                         : QStringList{QStringLiteral("alpha"),
+                                                       QStringLiteral("beta")};
+    edited.setKeywords(keywords);
+    if (format != QLatin1String("heic")) {
+        edited.setCreator(QStringLiteral("A canonical creator"));
+    }
 
     metadata::UmmMetadataWriter writer;
-    QVERIFY2(writer.write(target, edited, fingerprint(target), &error),
-             qPrintable(error.message()));
+    const bool written = writer.write(target, edited, fingerprint(target), &error);
+    if (!written && backendUnavailable(error)) {
+        QSKIP(qPrintable(error.message()));
+    }
+    QVERIFY2(written, qPrintable(error.message()));
 
     const auto after = reader.read(target, &error);
     QVERIFY2(after.has_value(), qPrintable(error.message()));
     QCOMPARE(after->metadata.rating(), 4);
     QCOMPARE(after->metadata.description(), QStringLiteral("A canonical edit"));
-    QCOMPARE(after->metadata.keywords(),
-             QStringList({QStringLiteral("alpha"), QStringLiteral("beta")}));
+    QCOMPARE(after->metadata.keywords(), keywords);
+    if (format == QLatin1String("jpg") || format == QLatin1String("png")
+        || format == QLatin1String("tiff")) {
+        QCOMPARE(after->metadata.creator(), QStringLiteral("A canonical creator"));
+    }
     QCOMPARE(after->metadata.technical, before->metadata.technical);
     for (const core::NonCanonicalMetadataEntry &entry
          : before->metadata.nonCanonicalEntries) {
@@ -106,8 +134,11 @@ void TestMetadataWrite::writesAndRereadsEmbeddedMetadata()
                                          after->metadata.nonCanonicalEntries.cend(), entry);
         QVERIFY(preserved != after->metadata.nonCanonicalEntries.cend());
     }
-    QVERIFY(!QFileInfo::exists(target + QStringLiteral(".xmp")));
-    QVERIFY(contents(target).contains("A canonical edit"));
+    if (format == QLatin1String("jpg") || format == QLatin1String("png")
+        || format == QLatin1String("tiff")) {
+        QVERIFY(!QFileInfo::exists(target + QStringLiteral(".xmp")));
+        QVERIFY(contents(target).contains("A canonical edit"));
+    }
 }
 
 void TestMetadataWrite::conflictsAndCancellationPreserveBytes()
@@ -141,7 +172,7 @@ void TestMetadataWrite::conflictsAndCancellationPreserveBytes()
     QCOMPARE(contents(target), original);
 }
 
-void TestMetadataWrite::refusesTypesWithoutEmbeddedPropertyAccess()
+void TestMetadataWrite::writesSidecarWhenLibummRequiresIt()
 {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -159,9 +190,16 @@ void TestMetadataWrite::refusesTypesWithoutEmbeddedPropertyAccess()
     edited.setRating(3);
 
     metadata::UmmMetadataWriter writer;
-    QVERIFY(!writer.write(target, edited, fingerprint(target), &error));
-    QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::UnsupportedMedia));
-    QVERIFY(!error.message().isEmpty());
+    auto sidecarOutput =
+            std::make_shared<std::optional<core::MetadataWriteSidecar>>();
+    const core::MetadataWriteRequest request{target, edited, fingerprint(target),
+                                             before->metadata, nullptr, sidecarOutput};
+    QVERIFY2(writer.writeBatch({request}, &error), qPrintable(error.message()));
+    QVERIFY(sidecarOutput->has_value());
+    QCOMPARE(QFileInfo((*sidecarOutput)->absolutePath).fileName(),
+             QStringLiteral("image.xmp"));
+    QVERIFY(QFileInfo::exists((*sidecarOutput)->absolutePath));
+    QCOMPARE((*sidecarOutput)->metadata.rating(), 3);
     QCOMPARE(contents(target), original);
 }
 

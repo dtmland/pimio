@@ -51,6 +51,7 @@ pimio hits them.
 | U13 | People regions | **Delivered, limits.** `regionsPeople` up group reads MWG and Microsoft names into photo `personShown` (union). | Post-v1 face tagging can start from this. | No MWG write mirroring and no video regions (F13). |
 | U14 | Payload fingerprint | **Delivered, limits.** `umm::payloadDigest(path)` (SHA-256 of media essence, scheme `exiftool-imagedatahash-sha256`) for JPEG, PNG, WebP, MP4/MOV; plus `umm::diff` and `umm::compareFiles`. | Duplicate detection across metadata edits. | Other types return `unsupported_capability`; truncated JPEG scans can still produce a digest. |
 | U15 | Consistent errors for zero-byte media | **Delivered in v0.3.1** ([dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138), fixed by [PR #139](https://github.com/dtmland/libumm/pull/139)). Pimio's v0.3.1 CI confirms the empty-JPEG error on Windows, Linux, and macOS. | M3 adapter preserves the empty-media failure contract without a Pimio workaround. | Fixed upstream by rejecting zero-byte media before backend parsing. |
+| U16 | Cross-media accessor getter transpositions | **Open in v0.3.1** ([dtmland/libumm#140](https://github.com/dtmland/libumm/issues/140)). | M5 uses `setKeywords` and `setCreator` so libumm performs domain-specific writes. | `Metadata::keywords()` exposes video's joined XMP `LangAlt` instead of reversing it to a keyword list; `Metadata::creator()` exposes video `EntityWRole` structures instead of creator names. Do not normalize these values in Pimio; block on the inverse cross-media accessor behavior. |
 
 ## New findings from the v0.3.0 review
 
@@ -111,6 +112,17 @@ for the sidecar-only types (U6), and measured `readMany` gains (U10).
 
 Never close a row without a libumm release that pimio has adopted, or a
 recorded decision that the need was withdrawn. U1–U14 were delivered in
-v0.3.0 and U15 in v0.3.1; all are adopted by Pimio's current M1 pin. The
+v0.3.0 and U15 in v0.3.1; all are adopted by Pimio's current M1 pin. U16 is
+open against the adopted v0.3.1 pin. The
 "remaining gap" column is carried as design constraints in
 [libumm-migration.md](libumm-migration.md).
+
+## New finding from M5
+
+The v0.3.1 `Metadata::setKeywords` setter transposes video keyword lists to a
+joined `x-default` value, and `setCreator` transposes names to `EntityWRole`
+structures. The inverse helpers exist in libumm, but `Metadata::getConcept`
+returns those stored video values without applying the inverse transposition.
+Pimio must use libumm's setters and retain the library's stored representation;
+splitting the keyword string or extracting creator names in Pimio would
+duplicate libumm's mapping behavior.

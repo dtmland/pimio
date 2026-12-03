@@ -88,8 +88,8 @@ bool stageSidecar(core::DurableStore &store, const core::MediaRecord &mediaRecor
     const QString digest = sha256(sidecar.absolutePath);
     if (digest.isEmpty()) {
         assignError(error, core::ErrorCode::CorruptData,
-                    QStringLiteral("Could not fingerprint the written sidecar."),
-                    sidecar.absolutePath);
+                    QStringLiteral("Could not fingerprint the written sidecar: %1")
+                            .arg(sidecar.absolutePath));
         return false;
     }
     sidecarRecord.originalStorage = core::MediaRecord::OriginalStorage::Managed;

@@ -84,7 +84,7 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
 | --- | --- | --- |
 | `src/metadata/src/{image_reader,tiff_reader,iso_bmff_reader,xmp_reader,media_signature,field_set}` | Built-in parsers | **Deleted** |
 | `BuiltinMetadataReader` | Implements `core::MetadataReader` | **Replaced** by `UmmMetadataReader` (libumm adapter) |
-| `ExifToolMetadataWriter` | ExifTool JSON import | **Replaced** by `UmmMetadataWriter` (`umm::write`, `embedded_only`) |
+| `ExifToolMetadataWriter` | ExifTool JSON import | **Replaced** by `UmmMetadataWriter` (`umm::write`, libumm-selected embedded/sidecar policy) |
 | Sidecar precedence (`UserEdit > Sidecar > Embedded`) | In pimio | **Deleted**; libumm `merge_sidecar` and resolution |
 | libumm `Metadata::technical()` | n/a | **Used** for camera make/model/lens, orientation, and pixel size (typed, with source keys); no pimio tag parsing |
 | `core::MediaMetadata` fixed fields | caption/rating/tags/camera/… | **Retrofitted** into a canonical property model plus a read-only non-canonical entry list; libumm-free |
@@ -352,12 +352,14 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
 
 ### M5 — Write path via `umm::write`
 
-- Add `UmmMetadataWriter : core::MetadataWriter`. It calls `umm::write` with
-  `StoragePolicy::embedded_only` and `WriteOptions::durable = true`, with a
-  `CancelToken`. It checks `WriteReport` and rereads with
+- Add `UmmMetadataWriter : core::MetadataWriter`. It checks each changed
+  canonical property with `propertyAccess`: use `embedded_only` when writable,
+  otherwise use `sidecar_only` only when libumm reports it writable. It never
+  retries a failed embedded write as a sidecar. Call `umm::write` with
+  `WriteOptions::durable = true` and a `CancelToken`. Check `WriteReport` and reread with
   `UmmMetadataReader`. Whether a property can be written comes from
-  `umm::propertyAccess(path, id, StoragePolicy::embedded_only)` and replaces
-  `supportsEmbeddedWrite`; `dry_run` previews the keys. A write that has
+  `umm::propertyAccess(path, id, policy)` and replaces `supportsEmbeddedWrite`;
+  `dry_run` previews the keys. A write that has
   already renamed reports success even if cancelled, and a post-rename flush
   failure reports `io_write_failed` with the file already replaced, so Save
   always rereads before deciding. Legacy tags (XP*, UserComment, PNG text,
@@ -369,18 +371,28 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
 - Delete `ExifToolMetadataWriter`.
 - Rewrite `metadata.embedded_write` and `editing.metadata_save`:
   - round trips on JPEG, PNG, and TIFF (Exiv2 path);
-  - MP4/MOV and HEIC (ExifTool path, skipped with a reason if ExifTool is
-    absent);
+  - MP4 (ExifTool path, skipped with a reason if ExifTool is absent);
   - checks that non-canonical entries are preserved byte-for-value after a
     canonical write;
   - RAW and HEIC embedded writes with `embedded_only` where libumm supports
     them;
-  - types without an embedded writer (AVI, WAV, ASF) write a libumm paired
-    `.xmp` via `StoragePolicy::sidecar_only`, chosen from `propertyAccess`;
-    BMP and MKV (no canonical mapping) are refused with libumm's reason;
+  - types without an embedded writer use a libumm paired `.xmp` via
+    `StoragePolicy::sidecar_only` only when `propertyAccess` reports the
+    changed property writable; BMP confirms this can be property-specific
+    (for example, `iptc.photo.imageRating` is sidecar-writable);
   - checks cancellation and `durable` failure behavior (reread decides).
 - **Done when:** Save writes canonical properties for photos and videos
   through libumm only.
+- **Implemented:** Save now uses libumm's property-level embedded/sidecar
+  capability, writes canonical values with libumm's cross-media keyword and
+  creator setters, verifies the reported write and readback, and stages a
+  returned `.xmp` sidecar as a managed item in the same LORE revision as its
+  original. Focused write tests cover JPEG, PNG, TIFF, MP4, and BMP sidecar
+  writes; a Save test confirms the sidecar and original commit together. The
+  committed HEIC sample has no media payload, so it cannot validate an HEIC
+  write; no real RAW/HEIC write sample is currently in the fixture corpus.
+  Cross-media video keyword/creator getter normalization remains tracked as
+  upstream request U16; Pimio does not add its own cast.
 
 ### M6 — UI: canonical editor, read-only "All metadata", capability gating
 

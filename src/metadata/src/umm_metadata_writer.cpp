@@ -394,6 +394,24 @@ std::optional<umm::Value> valueFromJson(const QJsonValue &json, umm::Datatype da
     return result;
 }
 
+std::optional<std::vector<std::string>> textListFromJson(const QJsonValue &json)
+{
+    if (json.isString()) {
+        return std::vector<std::string>{toUtf8(json.toString())};
+    }
+    if (!json.isArray()) {
+        return std::nullopt;
+    }
+    std::vector<std::string> values;
+    for (const QJsonValue &item : json.toArray()) {
+        if (!item.isString()) {
+            return std::nullopt;
+        }
+        values.push_back(toUtf8(item.toString()));
+    }
+    return values;
+}
+
 bool sameValue(const core::CanonicalPropertyValue *left,
                const core::CanonicalPropertyValue *right)
 {
@@ -554,6 +572,60 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
             continue;
         }
 
+        if (id == QLatin1String("iptc.photo.creator")
+            || id == QLatin1String("iptc.video.creator")) {
+            const auto names = textListFromJson(desired->value);
+            if (!names) {
+                assignError(error, core::ErrorCode::Internal,
+                            QStringLiteral("Could not convert canonical creator to libumm."),
+                            request.absolutePath);
+                return false;
+            }
+            const auto updated = metadataResult.setCreator(*names);
+            if (!updated) {
+                assignError(error, updated.error(), request.absolutePath);
+                return false;
+            }
+            const auto stored = metadataResult.get(
+                    std::string_view(propertyId.constData(),
+                                     static_cast<std::size_t>(propertyId.size())));
+            if (!stored) {
+                assignError(error, core::ErrorCode::Internal,
+                            QStringLiteral("libumm did not set the canonical creator."),
+                            request.absolutePath);
+                return false;
+            }
+            expected.insert(id, stored->value);
+            continue;
+        }
+
+        if (id == QLatin1String("iptc.photo.keywords")
+            || id == QLatin1String("iptc.video.keywords")) {
+            const auto keywords = textListFromJson(desired->value);
+            if (!keywords) {
+                assignError(error, core::ErrorCode::Internal,
+                            QStringLiteral("Could not convert canonical keywords to libumm."),
+                            request.absolutePath);
+                return false;
+            }
+            const auto updated = metadataResult.setKeywords(*keywords);
+            if (!updated) {
+                assignError(error, updated.error(), request.absolutePath);
+                return false;
+            }
+            const auto stored = metadataResult.get(
+                    std::string_view(propertyId.constData(),
+                                     static_cast<std::size_t>(propertyId.size())));
+            if (!stored) {
+                assignError(error, core::ErrorCode::Internal,
+                            QStringLiteral("libumm did not set the canonical keywords."),
+                            request.absolutePath);
+                return false;
+            }
+            expected.insert(id, stored->value);
+            continue;
+        }
+
         const auto value = valueFromJson(desired->value, definition->datatype,
                                          std::string(propertyId.constData(),
                                                      static_cast<std::size_t>(
@@ -602,6 +674,12 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
         assignError(error, written.error(), request.absolutePath);
         return false;
     }
+    if (written.value().written.empty()) {
+        assignError(error, core::ErrorCode::UnsupportedMedia,
+                    QStringLiteral("libumm reported success without writing metadata."),
+                    request.absolutePath);
+        return false;
+    }
     const umm::StorageDecision::Method expectedMethod =
             options.policy == umm::StoragePolicy::sidecar_only
                     ? umm::StorageDecision::Method::sidecar
@@ -644,7 +722,8 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
                                              : std::nullopt;
             if (!actualValue || *actualValue != *it.value()) {
                 assignError(error, core::ErrorCode::CorruptData,
-                            QStringLiteral("The written canonical property failed verification."),
+                            QStringLiteral("The written canonical property failed verification: %1")
+                                    .arg(it.key()),
                             request.absolutePath);
                 return false;
             }

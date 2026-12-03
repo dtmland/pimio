@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-03 22:15:25 UTC
+- Generated: 2026-12-03 23:10:51 UTC
 - Repository: pimio
-- Commit: 8ee6d42
+- Commit: 0025f8a
 
 ## Summary
 - Included files: 297
-- Total lines: 46046
-- Code lines: 35872
-- Blank lines: 6885
-- Comment lines: 3289
+- Total lines: 46876
+- Code lines: 36660
+- Blank lines: 6931
+- Comment lines: 3285
 
 ## By language
 
@@ -50,6 +50,7 @@
 | Path | Total lines | Code lines | Blank lines | Comment lines |
 | --- | ---: | ---: | ---: | ---: |
 | src/app/src/library_session.cpp | 931 | 787 | 89 | 55 |
+| src/metadata/src/umm_metadata_writer.cpp | 812 | 769 | 43 | 0 |
 | docs/plan/pimio-v1-implementation.md | 729 | 546 | 152 | 31 |
 | src/core/src/metadata.cpp | 634 | 558 | 76 | 0 |
 | src/metadata/src/umm_metadata_reader.cpp | 588 | 537 | 51 | 0 |
@@ -60,7 +61,6 @@
 | src/app/qml/Main.qml | 499 | 396 | 55 | 48 |
 | src/lore/src/lore_durable_store_commit.cpp | 497 | 459 | 36 | 2 |
 | tests/lore/tst_lore_binary_content.cpp | 494 | 433 | 57 | 4 |
+| docs/plan/libumm-feature-requests.md | 489 | 349 | 119 | 21 |
 | tests/core/tst_core_serialization.cpp | 487 | 409 | 66 | 12 |
 | src/scan/src/scanner.cpp | 475 | 377 | 57 | 41 |
-| src/settings/src/settings.cpp | 470 | 386 | 66 | 18 |
-| README.md | 469 | 320 | 114 | 35 |
