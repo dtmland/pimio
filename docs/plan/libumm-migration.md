@@ -299,8 +299,12 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   scanning and reads canonical values, unmapped entries, technical metadata,
   video technical upcasts, and libumm conflict reports. `metadata.umm_reader`
   covers JPEG/video reads, sidecar merging, and stable error mapping. Direct
-  reads are full reads; scan refreshes now use selective `umm::readMany` batches.
-  A conflict report adds a second libumm read only when a property is conflicted.
+  reads are full reads; scan refreshes now use selective `umm::readMany`
+  batches. A conflict report adds a second libumm read only when a property
+  is conflicted. All Pimio-side libumm entry points now dispatch synchronously
+  through one metadata-module worker thread, shared by scan, watch-reconcile,
+  and Save readback calls; concurrent adapter entry is covered by
+  `metadata.umm_reader`.
 - **Done (2026-12-04):** `BuiltinMetadataReader` and the built-in parsers are
   deleted, and `metadata.golden` is rewritten as adapter tests over the
   fixture corpus (ExifTool-dependent cases skip with libumm's reason). The
@@ -311,16 +315,19 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   unrecognized media instead of read with a warning, and a sidecar that
   records the same instant as the embedded block yields no conflict. The
   scanner still indexes unreadable files with a warning. `readMany`/selective
-  scan reads and a shared metadata worker remain.
+  scan reads and a shared metadata worker are now in place.
 - **M3 follow-up (2026-12-03):** the scan boundary now batches metadata reads
   for supported files whose identities require refresh. The libumm adapter
   uses `umm::readMany` with the registry's canonical ids and all
   `technical.*` pseudo-ids, preserves per-file outcomes and input order, and
   maps scan cancellation to libumm's `CancelToken`. The single-file `read()`
   remains a full read for the on-demand metadata view. A shared metadata
-  worker/lifecycle integration for scan, watch, and Save is still outstanding.
+  worker serializes all Pimio-side libumm entry points; scan and watch use it
+  through `UmmMetadataReader`, and Save readback uses the same adapter.
 - **Done when:** scanning a library goes only through libumm, and the
-  `metadata.*` tests pass on all platforms.
+  `metadata.*` tests pass on all platforms. The dedicated worker and local
+  concurrent-entry test are implemented; multi-platform CI confirmation
+  remains.
 
 ### M4 — Projection and search on canonical properties
 

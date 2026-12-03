@@ -5,6 +5,8 @@ add_library(pimio_metadata STATIC
     src/exiftool_metadata_writer.cpp
     src/umm_runtime.cpp
     src/umm_metadata_reader.cpp
+    src/umm_worker.cpp
+    src/umm_worker.h
 )
 
 add_library(pimio::metadata ALIAS pimio_metadata)

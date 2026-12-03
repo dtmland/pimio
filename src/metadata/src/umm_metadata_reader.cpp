@@ -1,5 +1,7 @@
 #include "pimio/metadata/umm_metadata_reader.h"
 
+#include "umm_worker.h"
+
 #include <umm/umm.hpp>
 
 #include <QCoreApplication>
@@ -459,22 +461,24 @@ void configureExifTool()
 
 UmmMetadataReader::UmmMetadataReader()
 {
-    configureExifTool();
+    UmmWorker::instance().run([] { configureExifTool(); });
 }
 
 UmmMetadataReader::~UmmMetadataReader() = default;
 
 bool UmmMetadataReader::supports(const QString &absolutePath) const
 {
-    const auto capabilities = umm::capabilities(filePath(absolutePath));
-    if (!capabilities) {
-        return false;
-    }
-    return std::any_of(capabilities.value().backends.cbegin(),
-                       capabilities.value().backends.cend(),
-                       [](const umm::BackendCapability &backend) {
-                           return hasReadableCategory(backend.categories);
-                       });
+    return UmmWorker::instance().run([&absolutePath] {
+        const auto capabilities = umm::capabilities(filePath(absolutePath));
+        if (!capabilities) {
+            return false;
+        }
+        return std::any_of(capabilities.value().backends.cbegin(),
+                           capabilities.value().backends.cend(),
+                           [](const umm::BackendCapability &backend) {
+                               return hasReadableCategory(backend.categories);
+                           });
+    });
 }
 
 std::optional<core::MetadataReadResult>
@@ -485,15 +489,17 @@ UmmMetadataReader::read(const QString &absolutePath, core::Error *error) const
         error = &localError;
     }
 
-    umm::ReadOptions options;
-    options.upcast = std::vector<std::string>{"videoTechnical"};
-    auto result = umm::read(filePath(absolutePath), std::move(options));
-    if (!result) {
-        *error = makeError(result.error(), absolutePath);
-        return std::nullopt;
-    }
+    return UmmWorker::instance().run([&absolutePath, error] {
+        umm::ReadOptions options;
+        options.upcast = std::vector<std::string>{"videoTechnical"};
+        auto result = umm::read(filePath(absolutePath), std::move(options));
+        if (!result) {
+            *error = makeError(result.error(), absolutePath);
+            return std::optional<core::MetadataReadResult>();
+        }
 
-    return convertReadResult(absolutePath, result.value(), error);
+        return convertReadResult(absolutePath, result.value(), error);
+    });
 }
 
 QList<core::MetadataReadOutcome>
@@ -504,75 +510,79 @@ UmmMetadataReader::readMany(const QStringList &absolutePaths,
     if (error == nullptr) {
         error = &localError;
     }
-    *error = {};
 
-    QList<core::MetadataReadOutcome> outcomes;
-    outcomes.reserve(absolutePaths.size());
-    if (absolutePaths.isEmpty()) {
-        return outcomes;
-    }
+    return UmmWorker::instance().run([&absolutePaths, &isCancelled, error] {
+        *error = {};
 
-    umm::ReadOptions options;
-    options.upcast = std::vector<std::string>{"videoTechnical"};
-    options.properties.emplace();
-    for (const umm::PropertyDef &property : umm::registry().all()) {
-        options.properties->emplace_back(property.id);
-    }
-    for (const std::string_view property : umm::kTechnicalPropertyIds) {
-        options.properties->emplace_back(property);
-    }
-
-    std::vector<std::filesystem::path> paths;
-    paths.reserve(static_cast<std::size_t>(absolutePaths.size()));
-    for (const QString &path : absolutePaths) {
-        paths.push_back(filePath(path));
-    }
-    if (isCancelled.load()) {
-        *error = core::Error::cancelled();
-        return {};
-    }
-
-    umm::CancelToken cancel = umm::CancelToken::create();
-    options.cancel = cancel;
-    std::atomic<bool> finished{false};
-    std::thread cancellationMonitor([&isCancelled, &finished, &cancel] {
-        while (!finished.load()) {
-            if (isCancelled.load()) {
-                cancel.cancel();
-                return;
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        QList<core::MetadataReadOutcome> outcomes;
+        outcomes.reserve(absolutePaths.size());
+        if (absolutePaths.isEmpty()) {
+            return outcomes;
         }
+
+        umm::ReadOptions options;
+        options.upcast = std::vector<std::string>{"videoTechnical"};
+        options.properties.emplace();
+        for (const umm::PropertyDef &property : umm::registry().all()) {
+            options.properties->emplace_back(property.id);
+        }
+        for (const std::string_view property : umm::kTechnicalPropertyIds) {
+            options.properties->emplace_back(property);
+        }
+
+        std::vector<std::filesystem::path> paths;
+        paths.reserve(static_cast<std::size_t>(absolutePaths.size()));
+        for (const QString &path : absolutePaths) {
+            paths.push_back(filePath(path));
+        }
+        if (isCancelled.load()) {
+            *error = core::Error::cancelled();
+            return outcomes;
+        }
+
+        umm::CancelToken cancel = umm::CancelToken::create();
+        options.cancel = cancel;
+        std::atomic<bool> finished{false};
+        std::thread cancellationMonitor([&isCancelled, &finished, &cancel] {
+            while (!finished.load()) {
+                if (isCancelled.load()) {
+                    cancel.cancel();
+                    return;
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+        });
+
+        std::size_t nextOutcome = 0;
+        const auto batchResult = umm::readMany(
+                paths, std::move(options),
+                [&outcomes, &absolutePaths, &nextOutcome](const std::filesystem::path &,
+                                                           umm::Result<umm::Metadata> result) {
+                    if (nextOutcome >= static_cast<std::size_t>(absolutePaths.size())) {
+                        return;
+                    }
+                    const QString &absolutePath =
+                            absolutePaths.at(static_cast<qsizetype>(nextOutcome++));
+                    if (!result) {
+                        outcomes.append({absolutePath, std::nullopt,
+                                         makeError(result.error(), absolutePath)});
+                        return;
+                    }
+                    core::Error conversionError;
+                    auto converted =
+                            convertReadResult(absolutePath, result.value(), &conversionError);
+                    outcomes.append(
+                            {absolutePath, std::move(converted), std::move(conversionError)});
+                });
+        finished.store(true);
+        cancellationMonitor.join();
+
+        if (!batchResult) {
+            *error = makeError(batchResult.error(), absolutePaths.constFirst());
+            return QList<core::MetadataReadOutcome>();
+        }
+        return outcomes;
     });
-
-    std::size_t nextOutcome = 0;
-    const auto batchResult = umm::readMany(
-            paths, std::move(options),
-            [&outcomes, &absolutePaths, &nextOutcome](const std::filesystem::path &,
-                                                       umm::Result<umm::Metadata> result) {
-                if (nextOutcome >= static_cast<std::size_t>(absolutePaths.size())) {
-                    return;
-                }
-                const QString &absolutePath =
-                        absolutePaths.at(static_cast<qsizetype>(nextOutcome++));
-                if (!result) {
-                    outcomes.append({absolutePath, std::nullopt,
-                                     makeError(result.error(), absolutePath)});
-                    return;
-                }
-                core::Error conversionError;
-                auto converted = convertReadResult(absolutePath, result.value(), &conversionError);
-                outcomes.append(
-                        {absolutePath, std::move(converted), std::move(conversionError)});
-            });
-    finished.store(true);
-    cancellationMonitor.join();
-
-    if (!batchResult) {
-        *error = makeError(batchResult.error(), absolutePaths.constFirst());
-        return {};
-    }
-    return outcomes;
 }
 
 } // namespace pimio::metadata

@@ -1,22 +1,22 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-03 16:13:30 UTC
+- Generated: 2026-12-03 17:44:23 UTC
 - Repository: pimio
-- Commit: 6ccd107
+- Commit: fec2c13
 
 ## Summary
-- Included files: 295
-- Total lines: 45737
-- Code lines: 35605
-- Blank lines: 6846
+- Included files: 297
+- Total lines: 45886
+- Code lines: 35734
+- Blank lines: 6866
 - Comment lines: 3286
 
 ## By language
 
 | Language | Files |
 | --- | ---: |
-| C++ | 112 |
-| C/C++ Header | 72 |
+| C++ | 113 |
+| C/C++ Header | 73 |
 | Markdown | 35 |
 | CMake | 34 |
 | Shell | 10 |
@@ -33,7 +33,7 @@
 
 | Directory | Files |
 | --- | ---: |
-| src | 132 |
+| src | 134 |
 | tests | 85 |
 | docs | 30 |
 | tools | 28 |
@@ -52,7 +52,7 @@
 | src/app/src/library_session.cpp | 931 | 787 | 89 | 55 |
 | docs/plan/pimio-v1-implementation.md | 729 | 546 | 152 | 31 |
 | src/core/src/metadata.cpp | 634 | 558 | 76 | 0 |
-| src/metadata/src/umm_metadata_reader.cpp | 578 | 529 | 49 | 0 |
+| src/metadata/src/umm_metadata_reader.cpp | 588 | 537 | 51 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
 | .github/workflows/release.yml | 536 | 465 | 38 | 33 |

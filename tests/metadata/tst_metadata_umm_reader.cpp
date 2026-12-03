@@ -9,6 +9,8 @@
 #include <QTest>
 
 #include <algorithm>
+#include <future>
+#include <vector>
 
 #ifndef PIMIO_FIXTURES_DIR
 #error "PIMIO_FIXTURES_DIR must be defined by the build system"
@@ -42,6 +44,7 @@ private slots:
     void sidecarMergeUsesLibummResolution();
     void selectiveBatchReadsPreserveInputOrder();
     void selectiveBatchReadHonorsCancellation();
+    void concurrentCallsShareTheLibummWorker();
     void unsupportedAndMissingFilesHaveStableErrors();
 };
 
@@ -150,6 +153,27 @@ void TestMetadataUmmReader::selectiveBatchReadHonorsCancellation()
 
     QVERIFY(outcomes.isEmpty());
     QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::Cancelled));
+}
+
+void TestMetadataUmmReader::concurrentCallsShareTheLibummWorker()
+{
+    metadata::UmmMetadataReader reader;
+    const QString path = fixture(QStringLiteral("images/jpeg-exif-offset.jpg"));
+    std::vector<std::future<bool>> calls;
+    calls.reserve(8);
+    for (int i = 0; i < 8; ++i) {
+        calls.push_back(std::async(std::launch::async, [&reader, &path, i] {
+            if (i % 2 == 0) {
+                return reader.supports(path);
+            }
+            core::Error error;
+            return reader.read(path, &error).has_value() && !error.isError();
+        }));
+    }
+
+    for (auto &call : calls) {
+        QVERIFY(call.get());
+    }
 }
 
 void TestMetadataUmmReader::unsupportedAndMissingFilesHaveStableErrors()
