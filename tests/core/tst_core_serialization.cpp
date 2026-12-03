@@ -90,6 +90,7 @@ private slots:
     void metadataRoundTripPreservesValues();
     void metadataRoundTripPreservesUnknownFields();
     void metadataNormalizeClampsValues();
+    void canonicalAccessorsSelectDomainPropertyIds();
     void captureTimeDistinguishesMissingOffset();
     void captureTimeOrderingIsDeterministic();
     void geoLocationRejectsOutOfRangeValues();
@@ -109,7 +110,7 @@ void TestCoreSerialization::metadataRoundTripPreservesValues()
     const MediaMetadata original = sampleMetadata();
     const MediaMetadata restored = MediaMetadata::fromJson(reparse(original.toJson()));
 
-    PIMIO_COMPARE_ENUM(restored.kind, original.kind);
+    PIMIO_COMPARE_ENUM(restored.domain, original.domain);
     QCOMPARE(restored.fileName, original.fileName);
     QCOMPARE(restored.folderPath, original.folderPath);
     QCOMPARE(restored.dateCreated(), original.dateCreated());
@@ -173,6 +174,35 @@ void TestCoreSerialization::metadataNormalizeClampsValues()
     metadata.normalize();
     QCOMPARE(metadata.technical.rotationDegrees, 90);
     QCOMPARE(metadata.rating(), 0);
+}
+
+void TestCoreSerialization::canonicalAccessorsSelectDomainPropertyIds()
+{
+    MediaMetadata photo;
+    photo.domain = MetadataDomain::Photo;
+    photo.setRating(4);
+    photo.setLocationShown(GeoLocation::create(48.8584, 2.2945));
+    QVERIFY(photo.canonicalProperty(QStringLiteral("iptc.photo.imageRating")) != nullptr);
+    QVERIFY(photo.canonicalProperty(
+                    QStringLiteral("iptc.photo.locationShownInTheImage"))
+                    != nullptr);
+    QCOMPARE(photo.rating(), 4);
+    QVERIFY(photo.locationShown().has_value());
+
+    MediaMetadata video;
+    video.domain = MetadataDomain::Video;
+    video.setTitle(QStringLiteral("Clip"));
+    video.setRating(3);
+    video.setLocationCreated(GeoLocation::create(40.7128, -74.0060));
+    video.setLocationShown(GeoLocation::create(40.7128, -74.0060));
+    QVERIFY(video.canonicalProperty(QStringLiteral("iptc.video.title")) != nullptr);
+    QVERIFY(video.canonicalProperty(QStringLiteral("iptc.video.workflowRating")) != nullptr);
+    QVERIFY(video.canonicalProperty(QStringLiteral("iptc.video.locationShot")) != nullptr);
+    QVERIFY(video.canonicalProperty(QStringLiteral("iptc.video.locationShown")) != nullptr);
+    QCOMPARE(video.title(), QStringLiteral("Clip"));
+    QCOMPARE(video.rating(), 3);
+    QVERIFY(video.locationCreated().has_value());
+    QVERIFY(video.locationShown().has_value());
 }
 
 void TestCoreSerialization::captureTimeDistinguishesMissingOffset()

@@ -56,7 +56,7 @@ bool metadataMatches(const core::MediaMetadata &expected, const core::MediaMetad
     QStringList actualTags = actual.keywords();
     expectedTags.removeDuplicates();
     actualTags.removeDuplicates();
-    return actual.rating() == qBound(0, expected.rating, 5)
+    return actual.rating() == qBound(0, expected.rating(), 5)
            && actual.description() == expected.description() && actualTags == expectedTags;
 }
 

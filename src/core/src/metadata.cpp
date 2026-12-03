@@ -444,6 +444,9 @@ void MediaMetadata::setCreator(QString value)
 
 void MediaMetadata::setLocationCreated(std::optional<GeoLocation> value)
 {
+    if (value && !value->isValid()) {
+        value.reset();
+    }
     setValue(*this, QStringLiteral("iptc.photo.locationCreated"),
              QStringLiteral("iptc.video.locationShot"),
              value ? QJsonValue(value->toJson()) : QJsonValue(QJsonValue::Null));
@@ -451,7 +454,10 @@ void MediaMetadata::setLocationCreated(std::optional<GeoLocation> value)
 
 void MediaMetadata::setLocationShown(std::optional<GeoLocation> value)
 {
-    setValue(*this, QStringLiteral("iptc.photo.locationShown"),
+    if (value && !value->isValid()) {
+        value.reset();
+    }
+    setValue(*this, QStringLiteral("iptc.photo.locationShownInTheImage"),
              QStringLiteral("iptc.video.locationShown"),
              value ? QJsonValue(value->toJson()) : QJsonValue(QJsonValue::Null));
 }
