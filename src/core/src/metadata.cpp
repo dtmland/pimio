@@ -68,7 +68,66 @@ QJsonValue canonicalValue(const MediaMetadata &metadata, const QString &photoId,
 QString stringProperty(const MediaMetadata &metadata, const QString &photoId,
                        const QString &videoId)
 {
-    return canonicalValue(metadata, photoId, videoId).toString();
+    const QJsonValue value = canonicalValue(metadata, photoId, videoId);
+    if (value.isString()) {
+        return value.toString();
+    }
+    if (value.isObject()) {
+        const QJsonObject object = value.toObject();
+        const QJsonValue defaultText = object.value(QStringLiteral("x-default"));
+        if (defaultText.isString()) {
+            return defaultText.toString();
+        }
+        for (const QJsonValue &item : object) {
+            if (item.isString()) {
+                return item.toString();
+            }
+        }
+    }
+    if (value.isArray()) {
+        const QJsonArray array = value.toArray();
+        if (!array.isEmpty() && array.first().isString()) {
+            return array.first().toString();
+        }
+    }
+    return {};
+}
+
+std::optional<GeoLocation> locationProperty(const QJsonValue &value)
+{
+    QJsonObject object;
+    if (value.isObject()) {
+        object = value.toObject();
+    } else if (value.isArray() && !value.toArray().isEmpty()) {
+        object = value.toArray().first().toObject();
+    } else {
+        return std::nullopt;
+    }
+
+    QJsonValue latitude = object.value(QStringLiteral("latitude"));
+    QJsonValue longitude = object.value(QStringLiteral("longitude"));
+    if (!latitude.isDouble()) {
+        latitude = object.value(QStringLiteral("gpsLatitude"));
+    }
+    if (!longitude.isDouble()) {
+        longitude = object.value(QStringLiteral("gpsLongitude"));
+    }
+    if (!latitude.isDouble() || !longitude.isDouble()) {
+        return std::nullopt;
+    }
+
+    auto location = GeoLocation::create(latitude.toDouble(), longitude.toDouble());
+    if (!location) {
+        return std::nullopt;
+    }
+    QJsonValue altitude = object.value(QStringLiteral("altitudeMetres"));
+    if (!altitude.isDouble()) {
+        altitude = object.value(QStringLiteral("gpsAltitude"));
+    }
+    if (altitude.isDouble()) {
+        location->setAltitudeMetres(altitude.toDouble());
+    }
+    return location;
 }
 
 void setValue(MediaMetadata &metadata, const QString &photoId, const QString &videoId,
@@ -348,10 +407,15 @@ QString MediaMetadata::headline() const
 
 QStringList MediaMetadata::keywords() const
 {
-    const QJsonArray values =
-            canonicalValue(*this, QStringLiteral("iptc.photo.keywords"),
-                           QStringLiteral("iptc.video.keywords"))
-                    .toArray();
+    const QJsonValue value = canonicalValue(*this, QStringLiteral("iptc.photo.keywords"),
+                                            QStringLiteral("iptc.video.keywords"));
+    QJsonArray values = value.toArray();
+    if (value.isObject()) {
+        const QJsonValue defaultText = value.toObject().value(QStringLiteral("x-default"));
+        if (defaultText.isString()) {
+            values.append(defaultText);
+        }
+    }
     QStringList result;
     result.reserve(values.size());
     for (const QJsonValue &value : values) {
@@ -378,10 +442,7 @@ std::optional<GeoLocation> MediaMetadata::locationCreated() const
     const QJsonValue value =
             canonicalValue(*this, QStringLiteral("iptc.photo.locationCreated"),
                            QStringLiteral("iptc.video.locationShot"));
-    if (!value.isObject()) {
-        return std::nullopt;
-    }
-    return GeoLocation::fromJson(value.toObject());
+    return locationProperty(value);
 }
 
 std::optional<GeoLocation> MediaMetadata::locationShown() const
@@ -389,10 +450,7 @@ std::optional<GeoLocation> MediaMetadata::locationShown() const
     const QJsonValue value =
             canonicalValue(*this, QStringLiteral("iptc.photo.locationShownInTheImage"),
                            QStringLiteral("iptc.video.locationShown"));
-    if (!value.isObject()) {
-        return std::nullopt;
-    }
-    return GeoLocation::fromJson(value.toObject());
+    return locationProperty(value);
 }
 
 void MediaMetadata::setDateCreated(const CaptureTime &value, MetadataOrigin origin)

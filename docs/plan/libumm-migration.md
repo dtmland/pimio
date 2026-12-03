@@ -287,6 +287,14 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   skipped with a visible reason when libumm reports `backend_unavailable` or
   `unsupported_capability`. CI installs ExifTool (see M7) so that they
   run there.
+- **In progress (2026-12-03):** `UmmMetadataReader` is wired into production
+  scanning and reads canonical values, unmapped entries, technical metadata,
+  video technical upcasts, and libumm conflict reports. `metadata.umm_reader`
+  covers JPEG/video reads, sidecar merging, and stable error mapping. The scan
+  path still uses one full `umm::read` per file; a conflict report adds a
+  second libumm read only when a property is conflicted. `readMany`/selective
+  scan reads, a shared metadata worker, parser removal, and the complete
+  adapter golden suite remain.
 - **Done when:** scanning a library goes only through libumm, and the
   `metadata.*` tests pass on all platforms.
 

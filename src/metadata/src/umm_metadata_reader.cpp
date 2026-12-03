@@ -29,7 +29,8 @@ std::filesystem::path filePath(const QString &path)
     return std::filesystem::path(path.toStdWString());
 #else
     const QByteArray utf8 = path.toUtf8();
-    return std::filesystem::u8path(utf8.constData(), utf8.constData() + utf8.size());
+    const auto *first = reinterpret_cast<const char8_t *>(utf8.constData());
+    return std::filesystem::path(std::u8string(first, first + utf8.size()));
 #endif
 }
 
@@ -319,14 +320,16 @@ core::Error makeError(const umm::Error &error, const QString &path)
             .withContext(QJsonObject{{QStringLiteral("path"), path}});
 }
 
-void addConflicts(core::MediaMetadata *metadata, const std::filesystem::path &path)
+std::optional<umm::Error> addConflicts(core::MediaMetadata *metadata,
+                                       const umm::Metadata &source,
+                                       const std::filesystem::path &path)
 {
-    if (metadata->canonicalProperties.isEmpty()) {
-        return;
+    if (source.conflictedPropertyIds().empty()) {
+        return std::nullopt;
     }
     const auto report = umm::detectConflict(path);
     if (!report) {
-        return;
+        return report.error();
     }
     for (const umm::ConflictEntry &entry : report.value().entries) {
         core::MetadataConflict conflict;
@@ -340,6 +343,7 @@ void addConflicts(core::MediaMetadata *metadata, const std::filesystem::path &pa
         }
         metadata->conflicts.append(std::move(conflict));
     }
+    return std::nullopt;
 }
 
 bool hasReadableCategory(const umm::CategoryAccess &categories)
@@ -463,7 +467,11 @@ UmmMetadataReader::read(const QString &absolutePath, core::Error *error) const
     if (metadata.domain == core::MetadataDomain::Video) {
         setVideoTechnical(&metadata, source);
     }
-    addConflicts(&metadata, filePath(absolutePath));
+    if (const auto conflictError =
+                addConflicts(&metadata, source, filePath(absolutePath))) {
+        *error = makeError(*conflictError, absolutePath);
+        return std::nullopt;
+    }
 
     if (!metadata.canonicalProperty(QStringLiteral("iptc.photo.dateCreated"))
         && !metadata.canonicalProperty(QStringLiteral("iptc.video.dateCreated"))) {
