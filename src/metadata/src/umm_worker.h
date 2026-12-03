@@ -1,12 +1,13 @@
 #pragma once
 
-#include <QMetaObject>
-#include <QObject>
-#include <QThread>
-
+#include <condition_variable>
+#include <deque>
+#include <functional>
 #include <future>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
+#include <thread>
 #include <type_traits>
 #include <utility>
 
@@ -24,27 +25,34 @@ public:
     auto run(Function &&function) -> std::invoke_result_t<Function>
     {
         using Result = std::invoke_result_t<Function>;
-        if (QThread::currentThread() == &m_thread) {
+        if (std::this_thread::get_id() == m_thread.get_id()) {
             return std::forward<Function>(function)();
         }
 
         auto task = std::make_shared<std::packaged_task<Result()>>(
                 std::forward<Function>(function));
         std::future<Result> result = task->get_future();
-        const bool invoked = QMetaObject::invokeMethod(
-                m_context, [task] { (*task)(); }, Qt::BlockingQueuedConnection);
-        if (!invoked) {
-            throw std::runtime_error("Could not dispatch work to the libumm worker.");
+        {
+            std::lock_guard lock(m_mutex);
+            if (m_stopping) {
+                throw std::runtime_error("The libumm worker is stopping.");
+            }
+            m_tasks.emplace_back([task] { (*task)(); });
         }
+        m_ready.notify_one();
         return result.get();
     }
 
 private:
     UmmWorker();
     ~UmmWorker();
+    void runLoop();
 
-    QThread m_thread;
-    QObject *m_context = nullptr;
+    std::mutex m_mutex;
+    std::condition_variable m_ready;
+    std::deque<std::function<void()>> m_tasks;
+    bool m_stopping = false;
+    std::thread m_thread;
 };
 
 } // namespace pimio::metadata
