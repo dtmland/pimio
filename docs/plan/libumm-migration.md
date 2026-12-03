@@ -20,6 +20,27 @@ remaining v1 increments 9–12, which depend on them. See
 [pimio-v1-implementation.md](pimio-v1-implementation.md) and
 [progress.md](progress.md).
 
+## Implementation complexity ranking
+
+Rank 1 is the lightest session, 5 the heaviest. Risk notes show what can
+make a session overrun; split it if it does.
+
+| Inc | Rank | Why | Main risk |
+| --- | --- | --- | --- |
+| M8 | 1 | Cleanup and docs | Hidden references to removed code |
+| M0 | 2 | Docs plus a throwaway spike | Measurements on three platforms; ExifTool-less behavior |
+| M2 | 3 | Pure model and JSON rewrite, no libumm calls | Wide ripple through core, fakes and contracts |
+| M4 | 3 | Projection columns and FTS from the new model | Schema change, rebuild tests, non-canonical FTS needs full reads |
+| M7 | 4 | Packaging in all contexts, notices, first-run ExifTool check | Four build contexts, Windows Sandbox, GPL source offer |
+| M1 | 4 | Pin in all four build contexts with contracts | Static Exiv2/Expat/zlib prerequisites; local container rebuild |
+| M6 | 4 | Canonical editor, "All metadata" panel, conflict UI, gating | QML and accessibility work; many reason states |
+| M3 | 5 | Reader adapter, worker pool, `readMany`/selective reads, upcasts; deletes the built-in reader | Concurrency and cancellation; rewriting the golden tests |
+| M5 | 5 | Writer adapter, sidecar writes committed with the original in one LORE revision, durable and cancel semantics | Save/rollback rules, library-item handling of sidecars, ExifTool-dependent tests |
+
+Suggested order stays M0 to M8. M3 and M5 are the sessions most likely to
+need splitting (for example M3a adapter and tests, M3b worker pool and
+`readMany`).
+
 ## Ground rules (apply to every increment)
 
 1. **No reinvention.** If a step would need pimio to parse a container, map a
