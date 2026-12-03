@@ -579,7 +579,7 @@ UmmMetadataReader::readMany(const QStringList &absolutePaths,
 
         if (!batchResult) {
             *error = makeError(batchResult.error(), absolutePaths.constFirst());
-            return {};
+            return QList<core::MetadataReadOutcome>();
         }
         return outcomes;
     });
