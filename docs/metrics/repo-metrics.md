@@ -1,22 +1,22 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-03 04:14:57 UTC
+- Generated: 2026-12-03 15:11:09 UTC
 - Repository: pimio
-- Commit: fb39a4a
+- Commit: 1c035ab
 
 ## Summary
-- Included files: 308
-- Total lines: 47538
-- Code lines: 36990
-- Blank lines: 7062
-- Comment lines: 3486
+- Included files: 295
+- Total lines: 45535
+- Code lines: 35426
+- Blank lines: 6825
+- Comment lines: 3284
 
 ## By language
 
 | Language | Files |
 | --- | ---: |
-| C++ | 118 |
-| C/C++ Header | 79 |
+| C++ | 112 |
+| C/C++ Header | 72 |
 | Markdown | 35 |
 | CMake | 34 |
 | Shell | 10 |
@@ -33,7 +33,7 @@
 
 | Directory | Files |
 | --- | ---: |
-| src | 145 |
+| src | 132 |
 | tests | 85 |
 | docs | 30 |
 | tools | 28 |
@@ -53,7 +53,6 @@
 | docs/plan/pimio-v1-implementation.md | 729 | 546 | 152 | 31 |
 | src/core/src/metadata.cpp | 634 | 558 | 76 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
-| tests/metadata/tst_metadata_golden.cpp | 558 | 442 | 81 | 35 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
 | .github/workflows/release.yml | 536 | 465 | 38 | 33 |
 | docs/plan/pimio-v1-tools-environment.md | 516 | 380 | 102 | 34 |
@@ -62,5 +61,6 @@
 | tests/lore/tst_lore_binary_content.cpp | 494 | 433 | 57 | 4 |
 | src/metadata/src/umm_metadata_reader.cpp | 489 | 449 | 40 | 0 |
 | tests/core/tst_core_serialization.cpp | 487 | 409 | 66 | 12 |
-| src/metadata/src/tiff_reader.cpp | 473 | 413 | 41 | 19 |
 | src/settings/src/settings.cpp | 470 | 386 | 66 | 18 |
+| README.md | 469 | 320 | 114 | 35 |
+| docs/plan/libumm-feature-requests.md | 466 | 332 | 114 | 20 |

@@ -1,4 +1,4 @@
-#include "pimio/metadata/builtin_metadata_reader.h"
+#include "pimio/metadata/umm_metadata_reader.h"
 #include "pimio/metadata/exiftool_metadata_writer.h"
 
 #include <QCryptographicHash>
@@ -96,7 +96,7 @@ void TestMetadataWrite::writesAndRereadsEmbeddedMetadata()
     }
     const QByteArray sourceBytes = contents(target);
 
-    metadata::BuiltinMetadataReader reader;
+    metadata::UmmMetadataReader reader;
     core::Error error;
     const auto before = reader.read(target, &error);
     QVERIFY2(before.has_value(), qPrintable(error.message()));
