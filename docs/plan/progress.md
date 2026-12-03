@@ -32,7 +32,7 @@ deliverable narrative. Older detail is available in git history.
 | 7.8c | Storage-model decision revisit | Complete (managed originals for v1) |
 | 7.9 | Library manager and lifecycle | Complete |
 | 8 | Save, portable metadata, and image recipes | Complete |
-| M0 | libumm: decisions, licensing, spike ([plan](libumm-migration.md)) | In progress (Apache-2.0 source license decided; spike pending) |
+| M0 | libumm: decisions, licensing, spike ([plan](libumm-migration.md)) | Complete (Apache-2.0 source license; three-platform spike; U15 filed upstream) |
 | M1 | libumm: build integration of the pin in every context | Not started |
 | M2 | libumm: canonical metadata model in core | Not started |
 | M3 | libumm: read adapter replaces built-in reader | Not started |
@@ -101,6 +101,7 @@ Release.
 | 7.9 | `LibraryService`/`LibraryManager` lifecycle, checksummed `.pimio-backup`, restore rebuilds caches, Library Manager dialog | `app.library_manager` | [library-service-api.md](../library-service-api.md) |
 | LORE 0.14 | Pin moved 0.9.0 → 0.14.0 (portable arm64 Linux build); 0.9.0 fan-out and killed-commit allowances removed; #190/#191 allowances re-gated; LORE user config isolated in CTest; migration fixture retired under the alpha policy | `lore.faults`, `lore.server_promotion`, `lore.binary_content` | [lore-0.14-upgrade.md](lore-0.14-upgrade.md) |
 | 8 | Staged edits with Save/Cancel; ExifTool embedded XMP writes (no sidecars) verified on readback; one-revision commit with rollback; crop/rotation recipes and derivative export | `metadata.embedded_write`, `editing.metadata_save`, `editing.image_recipes`, `lore.binary_content` | [0007](../decisions/0007-embedded-metadata-writes.md) |
+| M0 | Apache-2.0 source-license decision; libumm v0.3.0 verification spike; U15 zero-byte behavior filed upstream | CI run [47013286956](https://github.com/dtmland/pimio/actions/runs/47013286956), [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138) | [0008](../decisions/0008-libumm-metadata-engine.md) |
 
 Increment 8 CI evidence: run
 [`34595938015`](https://github.com/dtmland/pimio/actions/runs/34595938015)
@@ -132,8 +133,8 @@ resolved: pimio source is Apache-2.0 (2026-12-03), ExifTool is located at
 runtime with a required user configuration step (0008 §7), sidecar merging
 follows libumm and sidecars are library items (0008 §5), and writes use
 embedded storage wherever available with libumm-written sidecars only where
-there is no embedded writer (0007). The M0 verification spike remains in
-progress.
+there is no embedded writer (0007). M0 is complete; its results and the U15
+upstream request are recorded in [libumm-migration.md](libumm-migration.md).
 
 ### Increment 9 — Timestamp repair and organization — Not started
 

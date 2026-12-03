@@ -125,7 +125,8 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
   - the write policy: **decided 2026-12-02** (0007): embedded wherever libumm
     supports it (including RAW), libumm-written sidecars only where libumm has
     no embedded writer (BMP, MKV, AVI, WAV, ASF; libumm U6). Verify RAW
-    embedded writes on fixtures in this spike;
+    embedded writes with real RAW samples in M5; M0's synthetic RAW fixture
+    was not recognized by libumm;
 - Spike on a throwaway branch: link libumm v0.3.0 with FetchContent in a
   scratch target. The documented v0.3.0 behavior is taken as the starting
   point; verify the following on all three CI platforms, with and without
@@ -148,10 +149,49 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
   in the tracker are filed upstream (candidates: an Exiv2-only video path,
   embedded writes for the sidecar-only types, measured `readMany` gains).
   The ready-to-file text for U1–U14 in
-  [libumm-feature-requests.md](libumm-feature-requests.md) is historical.
-- **Done when:** the decisions above are recorded, spike results are recorded,
-  and any new gaps are filed upstream. The licensing decision and source
-  `LICENSE` are complete; the spike findings still need to be recorded.
+  [libumm-feature-requests.md](libumm-feature-requests.md) is historical; U15
+  has been filed.
+- **Done:** the decisions above are recorded, the spike results are recorded,
+  and the newly found zero-byte behavior is filed as
+  [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138). M0 is
+  complete; M3 must retain the empty-media regression expectation and must not
+  add a Pimio-side workaround.
+
+#### M0 spike results
+
+The temporary spike passed on Linux, Windows, and macOS in CI
+([run 47013286956](https://github.com/dtmland/pimio/actions/runs/47013286956)),
+with and without ExifTool. The fixture corpus contains 23 files; it has no
+BMP, MKV, AVI, WAV, ASF, or real RAW samples.
+
+- **Fixture reads:** with ExifTool, Linux/macOS read 18/23 and Windows 19/23;
+  without ExifTool, Linux/macOS read 15/23 and Windows 16/23. The only extra
+  Windows success is the zero-byte JPEG, now tracked as U15. HEIC/HEIF reads
+  without ExifTool returned the documented `unsupported_capability`.
+- **Technical metadata:** the synthetic MP4 `videoTechnical` upcast returned
+  duration 5 seconds, frame size 1920x1080, and orientation 1 on all three
+  platforms with ExifTool. Without ExifTool, the upcast returned no properties.
+  The selected JPEG had make, model, orientation, and pixel size; its lens
+  model was absent.
+- **Build:** clean scratch builds took about 77 seconds on Linux, 87 seconds
+  on macOS, and 179 seconds on Windows. Probe binaries were 6,177,368,
+  4,297,608, and 3,286,528 bytes respectively; these are not product-size
+  estimates. The Linux build also passed with system Expat/zlib discovery
+  hidden, exercising libumm's FetchContent copies. Nonfatal dependency
+  warnings appeared on Linux and macOS.
+- **Concurrency and selective reads:** 16 concurrent reads completed without
+  failures for Exiv2 and ExifTool at process counts 1, 2, and 4. ExifTool
+  timings showed no consistent gain from increasing its process count, so
+  retain the default `max_processes = 1`. Selective `readMany` results varied
+  across platforms and backends on this small corpus; they do not justify a
+  general speedup claim.
+- **Cancellation and durable writes:** cancellation after the first
+  `readMany` callback returned `cancelled` for both backends on all platforms.
+  ExifTool cancellation took 81–237 ms in these runs; Exiv2 completed in under
+  1 ms. Five durable embedded title writes per platform succeeded and
+  readback verified the saved value. Average write times were about 1.1–1.3 ms
+  on Linux, 4.5–6.7 ms on macOS, and 12.0–12.4 ms on Windows; these small-fixture
+  timings are not product performance estimates.
 
 ### M1 — Build integration of the libumm pin in every context
 

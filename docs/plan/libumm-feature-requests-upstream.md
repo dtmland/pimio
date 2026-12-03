@@ -381,6 +381,29 @@ read-only unmapped view. Add mappings when users need to edit these types.
   more than once, or after reads have started (for example when the user
   changes the ExifTool path in settings)?
 
+## U15. Consistent errors for zero-byte media
+
+**Priority:** Important. A successful empty metadata result is
+indistinguishable from a valid file containing no tags, and platform-specific
+results make callers' error handling unreliable.
+
+**Use case.** Applications need malformed media to fail consistently instead
+of being treated as successfully read on only some platforms.
+
+**Current behavior.** With libumm v0.3.0 and ExifTool disabled, reading a
+zero-byte file named `empty.jpg` through the Exiv2 backend succeeds on Windows
+with empty metadata, but fails on Linux and macOS with `corrupt or truncated
+media`. The same platform discrepancy is also present in the ExifTool-enabled
+configuration.
+
+**Requested.** Reject zero-byte media consistently across supported platforms
+and backends, returning an error rather than successful empty metadata.
+
+**Acceptance criteria.** Add a zero-byte `.jpg` regression test and confirm it
+fails with a consistent malformed/unsupported-media error on Windows, Linux,
+and macOS in an Exiv2-only configuration. Exercise ExifTool as well where
+available, and keep the result consistent between backends.
+
 ## Considered and not requested
 
 - **GPS track geotagging.** Already in libumm (`importTrack`, `matchTrack`,
