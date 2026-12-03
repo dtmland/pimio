@@ -72,10 +72,14 @@ archives must:
 - ship libumm's installed `share/doc/libumm/` contents (`LICENSE`,
   `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, `licenses/`,
   `corresponding-source.json`);
-- ship pimio's own `LICENSE`, which must be GPL-3.0-compatible and has
-  pending maintainer confirmation;
+- ship pimio's own `LICENSE` (Apache-2.0; source-license decision recorded
+  in 0008 §6);
 - provide the complete corresponding source for pimio, libumm, Exiv2, Expat,
   and zlib.
+
+Pimio's own source is licensed under Apache-2.0, following libumm's source
+license. This does not change the GPL-3.0 terms applicable to binary
+distributions that contain Exiv2.
 
 Every other redistributed dependency must be GPL-3.0-compatible. All current
 rows qualify: LGPL-3.0, LGPL-2.0-or-later, BSD-2-Clause, and MIT.

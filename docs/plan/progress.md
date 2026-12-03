@@ -32,7 +32,7 @@ deliverable narrative. Older detail is available in git history.
 | 7.8c | Storage-model decision revisit | Complete (managed originals for v1) |
 | 7.9 | Library manager and lifecycle | Complete |
 | 8 | Save, portable metadata, and image recipes | Complete |
-| M0 | libumm: decisions, licensing, spike ([plan](libumm-migration.md)) | Not started |
+| M0 | libumm: decisions, licensing, spike ([plan](libumm-migration.md)) | In progress (Apache-2.0 source license decided; spike pending) |
 | M1 | libumm: build integration of the pin in every context | Not started |
 | M2 | libumm: canonical metadata model in core | Not started |
 | M3 | libumm: read adapter replaces built-in reader | Not started |
@@ -114,7 +114,7 @@ dedicated dialog; manual field-notes entries for Save are not yet in
 
 ## Remaining work
 
-### libumm metadata migration (M0–M8) — Not started
+### libumm metadata migration (M0–M8) — In progress
 
 [Decision 0008](../decisions/0008-libumm-metadata-engine.md) replaces the
 built-in reader (Increment 5) and the ExifTool writer (Increment 8) with
@@ -126,15 +126,14 @@ The plan was revised on 2026-12-02 for libumm
 [v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0): the blocking
 upstream requests (concurrency, capability reasons, technical fields,
 cancellation, selective reads, shift helpers, durable writes) are delivered,
-so M0 is now a verification spike and M1 adopts the 0.3.0 pin. Open points
-for M0 are that video and HEIC reads need ExifTool (resolved: required user configuration step) and that BMP/MKV/AVI/WAV/ASF
-edit only through sidecars (approved for types with no embedded writer, 0007). Increments 9–12 build on the migrated model. Maintainer confirmations needed
-in M0:
-
-- pimio's GPL-3.0-compatible source license;
-- ExifTool: runtime discovery with a required user configuration step (decided 2026-12-02, 0008 §7);
-- the sidecar policy: decided 2026-12-03 (0008 §5);
-- the write policy: decided 2026-12-02 (embedded wherever libumm supports it; libumm sidecars only where it has no embedded writer, 0007).
+so M0 is now a verification spike and M1 adopts the 0.3.0 pin. Increments
+9–12 build on the migrated model. The M0 maintainer decisions are
+resolved: pimio source is Apache-2.0 (2026-12-03), ExifTool is located at
+runtime with a required user configuration step (0008 §7), sidecar merging
+follows libumm and sidecars are library items (0008 §5), and writes use
+embedded storage wherever available with libumm-written sidecars only where
+there is no embedded writer (0007). The M0 verification spike remains in
+progress.
 
 ### Increment 9 — Timestamp repair and organization — Not started
 

@@ -104,10 +104,13 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
 
 ### M0 — Decisions, licensing, and verification spike (docs + throwaway branch)
 
-- Get maintainer confirmation on the 0008 items:
-  - the pimio source license (GPL-3.0-compatible) and adding `LICENSE`.
-    libumm's own source is Apache-2.0 (S1d) and combined binaries with Exiv2
-    are GPL-3.0 (P1), confirmed upstream on 2026-12-02;
+- The maintainer decisions in 0008 §5–7 and 0007 are resolved. The source
+  license and its binary-distribution distinction are recorded here:
+  - **Pimio source license: decided 2026-12-03.** Use Apache-2.0, following
+    libumm's source-license pattern. Binaries containing Exiv2 are still
+    conveyed under GPL-3.0. The root `LICENSE` was added in this increment;
+    this is a source-license choice, not a change to the binary conveyance
+    requirements in 0008 §6 and `dependency-bom.md`;
   - **ExifTool: decided (2026-12-02).** v0.3.0 reads no video (Exiv2 video
     build is off) and no HEIC/HEIF (Exiv2 reads are rejected) without
     ExifTool. See "New findings" in
@@ -146,8 +149,9 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
   embedded writes for the sidecar-only types, measured `readMany` gains).
   The ready-to-file text for U1–U14 in
   [libumm-feature-requests.md](libumm-feature-requests.md) is historical.
-- **Done when:** 0008's confirmation items are resolved, spike results are
-  recorded, and any new gaps are filed upstream.
+- **Done when:** the decisions above are recorded, spike results are recorded,
+  and any new gaps are filed upstream. The licensing decision and source
+  `LICENSE` are complete; the spike findings still need to be recorded.
 
 ### M1 — Build integration of the libumm pin in every context
 
