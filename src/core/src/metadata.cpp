@@ -14,17 +14,20 @@ namespace {
 constexpr QLatin1StringView kWallClockKey{"wallClock"};
 constexpr QLatin1StringView kUtcOffsetKey{"utcOffsetSeconds"};
 
-constexpr QLatin1StringView kFieldKey{"field"};
-constexpr QLatin1StringView kPreferredOriginKey{"preferredOrigin"};
-constexpr QLatin1StringView kConflictingOriginKey{"conflictingOrigin"};
-constexpr QLatin1StringView kPreferredValueKey{"preferredValue"};
-constexpr QLatin1StringView kConflictingValueKey{"conflictingValue"};
+constexpr QLatin1StringView kOriginKey{"origin"};
+constexpr QLatin1StringView kValueKey{"value"};
+constexpr QLatin1StringView kResolutionKey{"resolution"};
+constexpr QLatin1StringView kSourcesKey{"sources"};
+constexpr QLatin1StringView kPropertyIdKey{"propertyId"};
+constexpr QLatin1StringView kFamilyKey{"family"};
+constexpr QLatin1StringView kEntryKey{"key"};
+constexpr QLatin1StringView kTechnicalKey{"technical"};
+constexpr QLatin1StringView kCanonicalPropertiesKey{"canonicalProperties"};
+constexpr QLatin1StringView kNonCanonicalEntriesKey{"nonCanonicalEntries"};
 
-constexpr QLatin1StringView kKindKey{"kind"};
+constexpr QLatin1StringView kDomainKey{"domain"};
 constexpr QLatin1StringView kFileNameKey{"fileName"};
 constexpr QLatin1StringView kFolderPathKey{"folderPath"};
-constexpr QLatin1StringView kCaptureTimeKey{"captureTime"};
-constexpr QLatin1StringView kCaptureTimeOriginKey{"captureTimeOrigin"};
 constexpr QLatin1StringView kCameraMakeKey{"cameraMake"};
 constexpr QLatin1StringView kCameraModelKey{"cameraModel"};
 constexpr QLatin1StringView kLensModelKey{"lensModel"};
@@ -33,11 +36,50 @@ constexpr QLatin1StringView kPixelHeightKey{"pixelHeight"};
 constexpr QLatin1StringView kRotationKey{"rotationDegrees"};
 constexpr QLatin1StringView kDurationKey{"durationMs"};
 constexpr QLatin1StringView kHasAudioKey{"hasAudio"};
-constexpr QLatin1StringView kLocationKey{"location"};
-constexpr QLatin1StringView kRatingKey{"rating"};
-constexpr QLatin1StringView kCaptionKey{"caption"};
-constexpr QLatin1StringView kTagsKey{"tags"};
 constexpr QLatin1StringView kConflictsKey{"conflicts"};
+
+QString propertyId(const MetadataDomain domain, const QString &photoId, const QString &videoId)
+{
+    switch (domain) {
+    case MetadataDomain::Photo:
+        return photoId;
+    case MetadataDomain::Video:
+        return videoId;
+    case MetadataDomain::Unknown:
+        return photoId;
+    }
+    return photoId;
+}
+
+QJsonValue canonicalValue(const MediaMetadata &metadata, const QString &photoId,
+                          const QString &videoId)
+{
+    const QString id = propertyId(metadata.domain, photoId, videoId);
+    if (const auto *property = metadata.canonicalProperty(id)) {
+        return property->value;
+    }
+    const QString alternateId = id == photoId ? videoId : photoId;
+    if (const auto *property = metadata.canonicalProperty(alternateId)) {
+        return property->value;
+    }
+    return {};
+}
+
+QString stringProperty(const MediaMetadata &metadata, const QString &photoId,
+                       const QString &videoId)
+{
+    return canonicalValue(metadata, photoId, videoId).toString();
+}
+
+void setValue(MediaMetadata &metadata, const QString &photoId, const QString &videoId,
+              QJsonValue value, QString resolution = {},
+              QList<MetadataValueSource> sources = {})
+{
+    const QString id = propertyId(metadata.domain, photoId, videoId);
+    metadata.setCanonicalProperty(
+            id, CanonicalPropertyValue{std::move(value), std::move(resolution),
+                                       std::move(sources)});
+}
 
 } // namespace
 
@@ -78,6 +120,99 @@ MetadataOrigin metadataOriginFromString(const QString &value)
         return MetadataOrigin::Inferred;
     }
     return MetadataOrigin::Unknown;
+}
+
+QString toString(MetadataDomain domain)
+{
+    switch (domain) {
+    case MetadataDomain::Photo:
+        return QStringLiteral("photo");
+    case MetadataDomain::Video:
+        return QStringLiteral("video");
+    case MetadataDomain::Unknown:
+        break;
+    }
+    return QStringLiteral("unknown");
+}
+
+MetadataDomain metadataDomainFromString(const QString &value)
+{
+    if (value == QLatin1StringView("photo")) {
+        return MetadataDomain::Photo;
+    }
+    if (value == QLatin1StringView("video")) {
+        return MetadataDomain::Video;
+    }
+    return MetadataDomain::Unknown;
+}
+
+QJsonObject MetadataValueSource::toJson() const
+{
+    return {{kOriginKey, toString(origin)}, {kValueKey, value}};
+}
+
+MetadataValueSource MetadataValueSource::fromJson(const QJsonObject &object)
+{
+    return {metadataOriginFromString(object.value(kOriginKey).toString()),
+            object.value(kValueKey)};
+}
+
+QJsonObject CanonicalPropertyValue::toJson() const
+{
+    QJsonArray sourceArray;
+    for (const MetadataValueSource &source : sources) {
+        sourceArray.append(source.toJson());
+    }
+    return {{kValueKey, value}, {kResolutionKey, resolution}, {kSourcesKey, sourceArray}};
+}
+
+CanonicalPropertyValue CanonicalPropertyValue::fromJson(const QJsonObject &object)
+{
+    CanonicalPropertyValue property;
+    property.value = object.value(kValueKey);
+    property.resolution = object.value(kResolutionKey).toString();
+    const QJsonArray sourceArray = object.value(kSourcesKey).toArray();
+    for (const QJsonValue &source : sourceArray) {
+        property.sources.append(MetadataValueSource::fromJson(source.toObject()));
+    }
+    return property;
+}
+
+QJsonObject NonCanonicalMetadataEntry::toJson() const
+{
+    return {{kFamilyKey, family}, {kEntryKey, key}, {kValueKey, value}};
+}
+
+NonCanonicalMetadataEntry NonCanonicalMetadataEntry::fromJson(const QJsonObject &object)
+{
+    return {object.value(kFamilyKey).toString(), object.value(kEntryKey).toString(),
+            object.value(kValueKey)};
+}
+
+QJsonObject MetadataTechnical::toJson() const
+{
+    return {{kCameraMakeKey, cameraMake},
+            {kCameraModelKey, cameraModel},
+            {kLensModelKey, lensModel},
+            {kPixelWidthKey, pixelWidth},
+            {kPixelHeightKey, pixelHeight},
+            {kRotationKey, rotationDegrees},
+            {kDurationKey, static_cast<double>(durationMs)},
+            {kHasAudioKey, hasAudio}};
+}
+
+MetadataTechnical MetadataTechnical::fromJson(const QJsonObject &object)
+{
+    MetadataTechnical technical;
+    technical.cameraMake = object.value(kCameraMakeKey).toString();
+    technical.cameraModel = object.value(kCameraModelKey).toString();
+    technical.lensModel = object.value(kLensModelKey).toString();
+    technical.pixelWidth = object.value(kPixelWidthKey).toInt();
+    technical.pixelHeight = object.value(kPixelHeightKey).toInt();
+    technical.rotationDegrees = object.value(kRotationKey).toInt();
+    technical.durationMs = static_cast<qint64>(object.value(kDurationKey).toDouble());
+    technical.hasAudio = object.value(kHasAudioKey).toBool();
+    return technical;
 }
 
 CaptureTime CaptureTime::fromLocalWallClock(const QDateTime &wallClock)
@@ -164,55 +299,202 @@ CaptureTime CaptureTime::fromJson(const QJsonObject &object)
 
 QJsonObject MetadataConflict::toJson() const
 {
-    QJsonObject object;
-    object.insert(kFieldKey, field);
-    object.insert(kPreferredOriginKey, toString(preferredOrigin));
-    object.insert(kConflictingOriginKey, toString(conflictingOrigin));
-    object.insert(kPreferredValueKey, preferredValue);
-    object.insert(kConflictingValueKey, conflictingValue);
-    return object;
+    QJsonArray sourceArray;
+    for (const MetadataValueSource &source : sources) {
+        sourceArray.append(source.toJson());
+    }
+    return {{kPropertyIdKey, propertyId},
+            {kResolutionKey, resolution},
+            {kSourcesKey, sourceArray}};
 }
 
 MetadataConflict MetadataConflict::fromJson(const QJsonObject &object)
 {
     MetadataConflict conflict;
-    conflict.field = object.value(kFieldKey).toString();
-    conflict.preferredOrigin =
-            metadataOriginFromString(object.value(kPreferredOriginKey).toString());
-    conflict.conflictingOrigin =
-            metadataOriginFromString(object.value(kConflictingOriginKey).toString());
-    conflict.preferredValue = object.value(kPreferredValueKey).toString();
-    conflict.conflictingValue = object.value(kConflictingValueKey).toString();
+    conflict.propertyId = object.value(kPropertyIdKey).toString();
+    conflict.resolution = object.value(kResolutionKey).toString();
+    const QJsonArray sourceArray = object.value(kSourcesKey).toArray();
+    for (const QJsonValue &source : sourceArray) {
+        conflict.sources.append(MetadataValueSource::fromJson(source.toObject()));
+    }
     return conflict;
+}
+
+CaptureTime MediaMetadata::dateCreated() const
+{
+    return CaptureTime::fromJson(
+            canonicalValue(*this, QStringLiteral("iptc.photo.dateCreated"),
+                           QStringLiteral("iptc.video.dateCreated"))
+                    .toObject());
+}
+
+QString MediaMetadata::title() const
+{
+    return stringProperty(*this, QStringLiteral("iptc.photo.title"),
+                          QStringLiteral("iptc.video.title"));
+}
+
+QString MediaMetadata::description() const
+{
+    return stringProperty(*this, QStringLiteral("iptc.photo.description"),
+                          QStringLiteral("iptc.video.description"));
+}
+
+QString MediaMetadata::headline() const
+{
+    return stringProperty(*this, QStringLiteral("iptc.photo.headline"),
+                          QStringLiteral("iptc.video.headline"));
+}
+
+QStringList MediaMetadata::keywords() const
+{
+    const QJsonArray values =
+            canonicalValue(*this, QStringLiteral("iptc.photo.keywords"),
+                           QStringLiteral("iptc.video.keywords"))
+                    .toArray();
+    QStringList result;
+    result.reserve(values.size());
+    for (const QJsonValue &value : values) {
+        result.append(value.toString());
+    }
+    return result;
+}
+
+int MediaMetadata::rating() const
+{
+    return canonicalValue(*this, QStringLiteral("iptc.photo.imageRating"),
+                          QStringLiteral("iptc.video.workflowRating"))
+            .toInt();
+}
+
+QString MediaMetadata::creator() const
+{
+    return stringProperty(*this, QStringLiteral("iptc.photo.creator"),
+                          QStringLiteral("iptc.video.creator"));
+}
+
+std::optional<GeoLocation> MediaMetadata::locationCreated() const
+{
+    const QJsonValue value =
+            canonicalValue(*this, QStringLiteral("iptc.photo.locationCreated"),
+                           QStringLiteral("iptc.video.locationShot"));
+    if (!value.isObject()) {
+        return std::nullopt;
+    }
+    return GeoLocation::fromJson(value.toObject());
+}
+
+std::optional<GeoLocation> MediaMetadata::locationShown() const
+{
+    const QJsonValue value =
+            canonicalValue(*this, QStringLiteral("iptc.photo.locationShownInTheImage"),
+                           QStringLiteral("iptc.video.locationShown"));
+    if (!value.isObject()) {
+        return std::nullopt;
+    }
+    return GeoLocation::fromJson(value.toObject());
+}
+
+void MediaMetadata::setDateCreated(const CaptureTime &value, MetadataOrigin origin)
+{
+    QList<MetadataValueSource> sources;
+    if (origin != MetadataOrigin::Unknown) {
+        sources.append({origin, value.toJson()});
+    }
+    setValue(*this, QStringLiteral("iptc.photo.dateCreated"),
+             QStringLiteral("iptc.video.dateCreated"), value.toJson(),
+             QStringLiteral("resolved"), std::move(sources));
+}
+
+void MediaMetadata::setTitle(QString value)
+{
+    setValue(*this, QStringLiteral("iptc.photo.title"), QStringLiteral("iptc.video.title"),
+             std::move(value));
+}
+
+void MediaMetadata::setDescription(QString value)
+{
+    setValue(*this, QStringLiteral("iptc.photo.description"),
+             QStringLiteral("iptc.video.description"), std::move(value));
+}
+
+void MediaMetadata::setHeadline(QString value)
+{
+    setValue(*this, QStringLiteral("iptc.photo.headline"),
+             QStringLiteral("iptc.video.headline"), std::move(value));
+}
+
+void MediaMetadata::setKeywords(QStringList value)
+{
+    setValue(*this, QStringLiteral("iptc.photo.keywords"),
+             QStringLiteral("iptc.video.keywords"), QJsonArray::fromStringList(value));
+}
+
+void MediaMetadata::setRating(int value)
+{
+    setValue(*this, QStringLiteral("iptc.photo.imageRating"),
+             QStringLiteral("iptc.video.workflowRating"), value);
+}
+
+void MediaMetadata::setCreator(QString value)
+{
+    setValue(*this, QStringLiteral("iptc.photo.creator"), QStringLiteral("iptc.video.creator"),
+             std::move(value));
+}
+
+void MediaMetadata::setLocationCreated(std::optional<GeoLocation> value)
+{
+    setValue(*this, QStringLiteral("iptc.photo.locationCreated"),
+             QStringLiteral("iptc.video.locationShot"),
+             value ? QJsonValue(value->toJson()) : QJsonValue(QJsonValue::Null));
+}
+
+void MediaMetadata::setLocationShown(std::optional<GeoLocation> value)
+{
+    setValue(*this, QStringLiteral("iptc.photo.locationShown"),
+             QStringLiteral("iptc.video.locationShown"),
+             value ? QJsonValue(value->toJson()) : QJsonValue(QJsonValue::Null));
+}
+
+const CanonicalPropertyValue *MediaMetadata::canonicalProperty(const QString &id) const
+{
+    const auto it = canonicalProperties.constFind(id);
+    return it == canonicalProperties.constEnd() ? nullptr : &it.value();
+}
+
+void MediaMetadata::setCanonicalProperty(QString id, CanonicalPropertyValue value)
+{
+    canonicalProperties.insert(std::move(id), std::move(value));
 }
 
 void MediaMetadata::normalize()
 {
-    int rotation = rotationDegrees % 360;
+    int rotation = technical.rotationDegrees % 360;
     if (rotation < 0) {
         rotation += 360;
     }
     rotation = ((rotation + 45) / 90 % 4) * 90;
-    rotationDegrees = rotation;
+    technical.rotationDegrees = rotation;
 
-    rating = std::clamp(rating, 0, 5);
-
-    pixelWidth = std::max(pixelWidth, 0);
-    pixelHeight = std::max(pixelHeight, 0);
-    durationMs = std::max<qint64>(durationMs, 0);
-
-    if (location && !location->isValid()) {
-        location.reset();
+    const QString ratingId = propertyId(domain, QStringLiteral("iptc.photo.imageRating"),
+                                         QStringLiteral("iptc.video.workflowRating"));
+    CanonicalPropertyValue ratingProperty;
+    if (const auto *existing = canonicalProperty(ratingId)) {
+        ratingProperty = *existing;
     }
+    ratingProperty.value = std::clamp(rating(), 0, 5);
+    setCanonicalProperty(ratingId, std::move(ratingProperty));
+
+    technical.pixelWidth = std::max(technical.pixelWidth, 0);
+    technical.pixelHeight = std::max(technical.pixelHeight, 0);
+    technical.durationMs = std::max<qint64>(technical.durationMs, 0);
 }
 
 QStringList MediaMetadata::knownKeys()
 {
     return {
-        kKindKey,      kFileNameKey,    kFolderPathKey, kCaptureTimeKey, kCaptureTimeOriginKey,
-        kCameraMakeKey, kCameraModelKey, kLensModelKey,  kPixelWidthKey,  kPixelHeightKey,
-        kRotationKey,  kDurationKey,    kHasAudioKey,   kLocationKey,    kRatingKey,
-        kCaptionKey,   kTagsKey,        kConflictsKey,
+        kDomainKey, kFileNameKey, kFolderPathKey, kTechnicalKey, kCanonicalPropertiesKey,
+        kNonCanonicalEntriesKey, kConflictsKey,
     };
 }
 
@@ -230,25 +512,22 @@ QJsonObject MediaMetadata::toJson() const
 {
     QJsonObject object;
     object.insert(kSchemaVersionKey, kRecordSchemaVersion);
-    object.insert(kKindKey, toString(kind));
+    object.insert(kDomainKey, toString(domain));
     object.insert(kFileNameKey, fileName);
     object.insert(kFolderPathKey, folderPath);
-    object.insert(kCaptureTimeKey, captureTime.toJson());
-    object.insert(kCaptureTimeOriginKey, toString(captureTimeOrigin));
-    object.insert(kCameraMakeKey, cameraMake);
-    object.insert(kCameraModelKey, cameraModel);
-    object.insert(kLensModelKey, lensModel);
-    object.insert(kPixelWidthKey, pixelWidth);
-    object.insert(kPixelHeightKey, pixelHeight);
-    object.insert(kRotationKey, rotationDegrees);
-    object.insert(kDurationKey, durationMs);
-    object.insert(kHasAudioKey, hasAudio);
-    if (location) {
-        object.insert(kLocationKey, location->toJson());
+    object.insert(kTechnicalKey, technical.toJson());
+
+    QJsonObject properties;
+    for (auto it = canonicalProperties.constBegin(); it != canonicalProperties.constEnd(); ++it) {
+        properties.insert(it.key(), it.value().toJson());
     }
-    object.insert(kRatingKey, rating);
-    object.insert(kCaptionKey, caption);
-    object.insert(kTagsKey, QJsonArray::fromStringList(tags));
+    object.insert(kCanonicalPropertiesKey, properties);
+
+    QJsonArray entries;
+    for (const NonCanonicalMetadataEntry &entry : nonCanonicalEntries) {
+        entries.append(entry.toJson());
+    }
+    object.insert(kNonCanonicalEntriesKey, entries);
 
     QJsonArray conflictArray;
     for (const MetadataConflict &conflict : conflicts) {
@@ -263,29 +542,20 @@ QJsonObject MediaMetadata::toJson() const
 MediaMetadata MediaMetadata::fromJson(const QJsonObject &object)
 {
     MediaMetadata metadata;
-    metadata.kind = mediaKindFromString(object.value(kKindKey).toString());
+    metadata.domain = metadataDomainFromString(object.value(kDomainKey).toString());
     metadata.fileName = object.value(kFileNameKey).toString();
     metadata.folderPath = object.value(kFolderPathKey).toString();
-    metadata.captureTime = CaptureTime::fromJson(object.value(kCaptureTimeKey).toObject());
-    metadata.captureTimeOrigin =
-            metadataOriginFromString(object.value(kCaptureTimeOriginKey).toString());
-    metadata.cameraMake = object.value(kCameraMakeKey).toString();
-    metadata.cameraModel = object.value(kCameraModelKey).toString();
-    metadata.lensModel = object.value(kLensModelKey).toString();
-    metadata.pixelWidth = object.value(kPixelWidthKey).toInt();
-    metadata.pixelHeight = object.value(kPixelHeightKey).toInt();
-    metadata.rotationDegrees = object.value(kRotationKey).toInt();
-    metadata.durationMs = static_cast<qint64>(object.value(kDurationKey).toDouble());
-    metadata.hasAudio = object.value(kHasAudioKey).toBool();
-    if (object.contains(kLocationKey)) {
-        metadata.location = GeoLocation::fromJson(object.value(kLocationKey).toObject());
-    }
-    metadata.rating = object.value(kRatingKey).toInt();
-    metadata.caption = object.value(kCaptionKey).toString();
+    metadata.technical = MetadataTechnical::fromJson(object.value(kTechnicalKey).toObject());
 
-    const QJsonArray tagArray = object.value(kTagsKey).toArray();
-    for (const QJsonValue &tag : tagArray) {
-        metadata.tags.append(tag.toString());
+    const QJsonObject properties = object.value(kCanonicalPropertiesKey).toObject();
+    for (auto it = properties.constBegin(); it != properties.constEnd(); ++it) {
+        metadata.canonicalProperties.insert(
+                it.key(), CanonicalPropertyValue::fromJson(it.value().toObject()));
+    }
+
+    const QJsonArray entries = object.value(kNonCanonicalEntriesKey).toArray();
+    for (const QJsonValue &entry : entries) {
+        metadata.nonCanonicalEntries.append(NonCanonicalMetadataEntry::fromJson(entry.toObject()));
     }
 
     const QJsonArray conflictArray = object.value(kConflictsKey).toArray();

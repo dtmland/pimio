@@ -51,15 +51,17 @@ pimio::core::MediaRecord makeRecord(const QString &fileName,
     r.identity.fileId = QStringLiteral("");
     r.metadata.fileName = fileName;
     r.metadata.folderPath = QStringLiteral("/lib");
-    r.metadata.kind = kind;
-    r.metadata.captureTime = captureTime;
-    r.metadata.captureTimeOrigin = pimio::core::MetadataOrigin::Embedded;
-    r.metadata.rating = rating;
-    // cameraMake, cameraModel, and caption are NOT NULL in the schema; set them
-    // to empty strings so Qt does not bind them as SQL NULL.
-    r.metadata.cameraMake = QStringLiteral("");
-    r.metadata.cameraModel = QStringLiteral("");
-    r.metadata.caption = QStringLiteral("");
+    r.metadata.domain = kind == pimio::core::MediaKind::Image
+                                ? pimio::core::MetadataDomain::Photo
+                                : kind == pimio::core::MediaKind::Video
+                                          ? pimio::core::MetadataDomain::Video
+                                          : pimio::core::MetadataDomain::Unknown;
+    if (captureTime.isValid()) {
+        r.metadata.setDateCreated(captureTime, pimio::core::MetadataOrigin::Embedded);
+    }
+    r.metadata.setRating(rating);
+    // The projected technical and canonical text columns are NOT NULL.
+    r.metadata.setDescription(QString());
     return r;
 }
 

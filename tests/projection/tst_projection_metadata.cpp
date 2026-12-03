@@ -10,11 +10,12 @@ void TestProjectionMetadata::metadataConflictsAreStoredAndReloaded()
 
         core::MediaRecord r = makeRecord("conflict.jpg");
         core::MetadataConflict conflict;
-        conflict.field = QStringLiteral("captureTime");
-        conflict.preferredOrigin = core::MetadataOrigin::Embedded;
-        conflict.conflictingOrigin = core::MetadataOrigin::Sidecar;
-        conflict.preferredValue = QStringLiteral("2024-01-01T12:00:00");
-        conflict.conflictingValue = QStringLiteral("2024-01-01T13:00:00");
+        conflict.propertyId = QStringLiteral("iptc.photo.dateCreated");
+        conflict.resolution = QStringLiteral("conflict");
+        conflict.sources = {{core::MetadataOrigin::Embedded,
+                             QStringLiteral("2024-01-01T12:00:00")},
+                            {core::MetadataOrigin::Sidecar,
+                             QStringLiteral("2024-01-01T13:00:00")}};
         r.metadata.conflicts.append(conflict);
         const core::MediaId id = addRecord(store, r);
 
@@ -27,7 +28,8 @@ void TestProjectionMetadata::metadataConflictsAreStoredAndReloaded()
         QVERIFY(!err.isError());
         QVERIFY(loaded.has_value());
         QCOMPARE(loaded->metadata.conflicts.size(), 1);
-        QCOMPARE(loaded->metadata.conflicts[0].field, QStringLiteral("captureTime"));
+        QCOMPARE(loaded->metadata.conflicts[0].propertyId,
+                 QStringLiteral("iptc.photo.dateCreated"));
     }
 
 void TestProjectionMetadata::gpsLocationSurvivesRebuild()
@@ -36,7 +38,7 @@ void TestProjectionMetadata::gpsLocationSurvivesRebuild()
         testing::MemoryDurableStore store(clock);
 
         core::MediaRecord r = makeRecord("gps.jpg");
-        r.metadata.location = core::GeoLocation::create(37.7749, -122.4194);
+        r.metadata.setLocationCreated(core::GeoLocation::create(37.7749, -122.4194));
         const core::MediaId id = addRecord(store, r);
 
         ProjectionDatabase db;
@@ -47,9 +49,10 @@ void TestProjectionMetadata::gpsLocationSurvivesRebuild()
         const auto loaded = db.load(id, &err);
         QVERIFY(!err.isError());
         QVERIFY(loaded.has_value());
-        QVERIFY(loaded->metadata.location.has_value());
-        QCOMPARE(loaded->metadata.location->latitude(), 37.7749);
-        QCOMPARE(loaded->metadata.location->longitude(), -122.4194);
+        const auto location = loaded->metadata.locationCreated();
+        QVERIFY(location.has_value());
+        QCOMPARE(location->latitude(), 37.7749);
+        QCOMPARE(location->longitude(), -122.4194);
     }
 
 void TestProjectionMetadata::rotationIsPersisted()
@@ -58,7 +61,7 @@ void TestProjectionMetadata::rotationIsPersisted()
         testing::MemoryDurableStore store(clock);
 
         core::MediaRecord r = makeRecord("rotated.jpg");
-        r.metadata.rotationDegrees = 90;
+        r.metadata.technical.rotationDegrees = 90;
         const core::MediaId id = addRecord(store, r);
 
         ProjectionDatabase db;
@@ -69,7 +72,7 @@ void TestProjectionMetadata::rotationIsPersisted()
         const auto loaded = db.load(id, &err);
         QVERIFY(!err.isError());
         QVERIFY(loaded.has_value());
-        QCOMPARE(loaded->metadata.rotationDegrees, 90);
+        QCOMPARE(loaded->metadata.technical.rotationDegrees, 90);
     }
 
 void TestProjectionMetadata::timezoneAwareSortKey()
@@ -153,7 +156,7 @@ void TestProjectionMetadata::unsupportedMediaStoredWithUnknownKind()
         const auto loaded = db.load(id, &err);
         QVERIFY(!err.isError());
         QVERIFY(loaded.has_value());
-        PIMIO_COMPARE_ENUM(loaded->metadata.kind, core::MediaKind::Unknown);
+        PIMIO_COMPARE_ENUM(loaded->metadata.domain, core::MetadataDomain::Unknown);
 
         // It also appears in a kind filter for Unknown.
         const QList<core::MediaId> unknowns =
@@ -168,13 +171,13 @@ void TestProjectionMetadata::cameraAndDimensionFieldsSurviveRebuild()
         testing::MemoryDurableStore store(clock);
 
         core::MediaRecord r = makeRecord("raw.jpg");
-        r.metadata.cameraMake = QStringLiteral("Canon");
-        r.metadata.cameraModel = QStringLiteral("EOS R5");
-        r.metadata.lensModel = QStringLiteral("RF 50mm f/1.2");
-        r.metadata.pixelWidth = 8192;
-        r.metadata.pixelHeight = 5464;
-        r.metadata.durationMs = 0;
-        r.metadata.hasAudio = false;
+        r.metadata.technical.cameraMake = QStringLiteral("Canon");
+        r.metadata.technical.cameraModel = QStringLiteral("EOS R5");
+        r.metadata.technical.lensModel = QStringLiteral("RF 50mm f/1.2");
+        r.metadata.technical.pixelWidth = 8192;
+        r.metadata.technical.pixelHeight = 5464;
+        r.metadata.technical.durationMs = 0;
+        r.metadata.technical.hasAudio = false;
         const core::MediaId id = addRecord(store, r);
 
         ProjectionDatabase db;
@@ -185,10 +188,10 @@ void TestProjectionMetadata::cameraAndDimensionFieldsSurviveRebuild()
         const auto loaded = db.load(id, &err);
         QVERIFY(!err.isError());
         QVERIFY(loaded.has_value());
-        QCOMPARE(loaded->metadata.cameraMake, QStringLiteral("Canon"));
-        QCOMPARE(loaded->metadata.cameraModel, QStringLiteral("EOS R5"));
-        QCOMPARE(loaded->metadata.pixelWidth, 8192);
-        QCOMPARE(loaded->metadata.pixelHeight, 5464);
+        QCOMPARE(loaded->metadata.technical.cameraMake, QStringLiteral("Canon"));
+        QCOMPARE(loaded->metadata.technical.cameraModel, QStringLiteral("EOS R5"));
+        QCOMPARE(loaded->metadata.technical.pixelWidth, 8192);
+        QCOMPARE(loaded->metadata.technical.pixelHeight, 5464);
     }
 
 void TestProjectionMetadata::videoDurationAndAudioFlagSurviveRebuild()
@@ -197,8 +200,8 @@ void TestProjectionMetadata::videoDurationAndAudioFlagSurviveRebuild()
         testing::MemoryDurableStore store(clock);
 
         core::MediaRecord r = makeRecord("clip.mp4", {}, core::MediaKind::Video);
-        r.metadata.durationMs = 90000; // 90 seconds
-        r.metadata.hasAudio = true;
+        r.metadata.technical.durationMs = 90000; // 90 seconds
+        r.metadata.technical.hasAudio = true;
         const core::MediaId id = addRecord(store, r);
 
         ProjectionDatabase db;
@@ -209,8 +212,8 @@ void TestProjectionMetadata::videoDurationAndAudioFlagSurviveRebuild()
         const auto loaded = db.load(id, &err);
         QVERIFY(!err.isError());
         QVERIFY(loaded.has_value());
-        QCOMPARE(loaded->metadata.durationMs, 90000LL);
-        QVERIFY(loaded->metadata.hasAudio);
+        QCOMPARE(loaded->metadata.technical.durationMs, 90000LL);
+        QVERIFY(loaded->metadata.technical.hasAudio);
     }
 
 QTEST_MAIN(TestProjectionMetadata)

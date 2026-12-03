@@ -201,9 +201,9 @@ void TestScanIncremental::scanUsesMetadataReaderWhenAvailable()
         fs.addFile(path, "img-data");
 
         core::MediaMetadata metadata;
-        metadata.kind = core::MediaKind::Image;
-        metadata.cameraMake = QStringLiteral("Canon");
-        metadata.cameraModel = QStringLiteral("EOS R5");
+        metadata.domain = core::MetadataDomain::Photo;
+        metadata.technical.cameraMake = QStringLiteral("Canon");
+        metadata.technical.cameraModel = QStringLiteral("EOS R5");
         reader.addResult(path, core::MetadataReadResult{metadata, false, {}});
 
         Scanner scanner(&fs, &reader, &store);
@@ -212,7 +212,7 @@ void TestScanIncremental::scanUsesMetadataReaderWhenAvailable()
 
         const QList<core::MediaRecord> records = loadAll(store);
         QCOMPARE(records.size(), 1);
-        QCOMPARE(records[0].metadata.cameraMake, QStringLiteral("Canon"));
+        QCOMPARE(records[0].metadata.technical.cameraMake, QStringLiteral("Canon"));
     }
 
 void TestScanIncremental::largeTreeBenchmark()

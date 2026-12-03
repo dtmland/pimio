@@ -41,14 +41,11 @@ core::MediaRecord makeRecord(const QString &id, const QString &fileName, qint64 
     r.identity.lastModified = lastModified;
     r.metadata.fileName = fileName;
     r.metadata.folderPath = QStringLiteral("/lib");
-    r.metadata.kind = core::MediaKind::Image;
+    r.metadata.domain = core::MetadataDomain::Photo;
     if (captureTime.isValid()) {
-        r.metadata.captureTime = core::CaptureTime::fromLocalWallClock(captureTime);
+        r.metadata.setDateCreated(core::CaptureTime::fromLocalWallClock(captureTime));
     }
-    r.metadata.captureTimeOrigin = core::MetadataOrigin::Embedded;
-    r.metadata.cameraMake = QStringLiteral("");
-    r.metadata.cameraModel = QStringLiteral("");
-    r.metadata.caption = QStringLiteral("");
+    r.metadata.setDescription(QString());
     return r;
 }
 

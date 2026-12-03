@@ -261,7 +261,7 @@ void TestLoreServerPromotion::knownRemotePromotesAndSurvivesFailures()
         QCOMPARE(clone.listIds(&error).size(), 2);
         const auto first = clone.load(MediaId(QStringLiteral("m-1")), &error);
         QVERIFY2(first.has_value(), qPrintable(error.message()));
-        QCOMPARE(first->metadata.caption, QStringLiteral("offline one"));
+        QCOMPARE(first->metadata.description(), QStringLiteral("offline one"));
     }
 
     const ProcessResult originHistory =
@@ -356,7 +356,8 @@ void TestLoreServerPromotion::knownRemotePromotesAndSurvivesFailures()
     const auto afterInterruption =
             readableOrigin.load(MediaId(QStringLiteral("m-3")), &readError);
     QVERIFY2(afterInterruption.has_value(), qPrintable(readError.message()));
-    QCOMPARE(afterInterruption->metadata.caption, QStringLiteral("after interrupted push"));
+    QCOMPARE(afterInterruption->metadata.description(),
+             QStringLiteral("after interrupted push"));
 
     qInfo("PROMOTION_GATE_RUNTIME_MS=%lld", runtime.elapsed());
 }
@@ -441,7 +442,7 @@ void TestLoreServerPromotion::noRemoteAttachesThroughDocumentedConfig()
     QVERIFY2(clone.open(&cloneError), qPrintable(cloneError.message()));
     const auto record = clone.load(MediaId(QStringLiteral("m-1")), &cloneError);
     QVERIFY2(record.has_value(), qPrintable(cloneError.message()));
-    QCOMPARE(record->metadata.caption, QStringLiteral("attached safely"));
+    QCOMPARE(record->metadata.description(), QStringLiteral("attached safely"));
 }
 
 QTEST_GUILESS_MAIN(TestLoreServerPromotion)

@@ -151,7 +151,7 @@ void TestLoreBinaryContent::commitsModifiedCheckoutWithoutExtraStagingCopy()
     const QString managed = store.originalPath(record, &error);
     QCOMPARE(fileHash(managed), fileHash(first));
 
-    record.metadata.caption = QStringLiteral("after");
+    record.metadata.setDescription(QStringLiteral("after"));
     record.fingerprint = ContentFingerprint(
             QStringLiteral("sha256"), QString::fromLatin1(fileHash(second).toHex()));
     QVERIFY(QFile::remove(managed));
@@ -164,7 +164,7 @@ void TestLoreBinaryContent::commitsModifiedCheckoutWithoutExtraStagingCopy()
     store.close();
     QVERIFY2(store.open(&error), qPrintable(error.message()));
     QCOMPARE(fileHash(store.originalPath(record, &error)), fileHash(second));
-    QCOMPARE(store.load(record.id, &error)->metadata.caption, QStringLiteral("after"));
+    QCOMPARE(store.load(record.id, &error)->metadata.description(), QStringLiteral("after"));
 }
 
 void TestLoreBinaryContent::commitRestartReloadAndDeduplicate()
@@ -285,7 +285,7 @@ void TestLoreBinaryContent::commitRestartReloadAndDeduplicate()
     const auto restoredRecord =
             restored.load(MediaId(QStringLiteral("large-corpus-record")), &error);
     QVERIFY2(restoredRecord.has_value(), qPrintable(error.message()));
-    QCOMPARE(restoredRecord->metadata.caption, QStringLiteral("metadata-only edit"));
+    QCOMPARE(restoredRecord->metadata.description(), QStringLiteral("metadata-only edit"));
     restored.close();
 
     const QString restoredOriginal =

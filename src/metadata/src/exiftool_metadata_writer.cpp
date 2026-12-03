@@ -39,25 +39,25 @@ QString sha256(const QString &path)
 QJsonObject writeObject(const core::MetadataWriteRequest &request)
 {
     QJsonArray tags;
-    for (const QString &tag : request.metadata.tags) {
+    for (const QString &tag : request.metadata.keywords()) {
         tags.append(tag);
     }
     return {
         {QStringLiteral("SourceFile"), request.absolutePath},
-        {QStringLiteral("XMP-xmp:Rating"), qBound(0, request.metadata.rating, 5)},
-        {QStringLiteral("XMP-dc:Description"), request.metadata.caption},
+        {QStringLiteral("XMP-xmp:Rating"), qBound(0, request.metadata.rating(), 5)},
+        {QStringLiteral("XMP-dc:Description"), request.metadata.description()},
         {QStringLiteral("XMP-dc:Subject"), tags},
     };
 }
 
 bool metadataMatches(const core::MediaMetadata &expected, const core::MediaMetadata &actual)
 {
-    QStringList expectedTags = expected.tags;
-    QStringList actualTags = actual.tags;
+    QStringList expectedTags = expected.keywords();
+    QStringList actualTags = actual.keywords();
     expectedTags.removeDuplicates();
     actualTags.removeDuplicates();
-    return actual.rating == qBound(0, expected.rating, 5)
-           && actual.caption == expected.caption && actualTags == expectedTags;
+    return actual.rating() == qBound(0, expected.rating, 5)
+           && actual.description() == expected.description() && actualTags == expectedTags;
 }
 
 std::pair<QString, QStringList> defaultCommand()

@@ -28,10 +28,11 @@ QString describe(const core::CaptureTime &captureTime)
     return QStringLiteral("%1 (zone unknown)").arg(wallClock);
 }
 
-/// Applies one field of \a higher over \a lower, recording the disagreement so
+/// Applies one property of \a higher over \a lower, recording the disagreement so
 /// the user can see that a value was overridden and by what.
 template <typename T, typename Describe>
-void resolve(const QString &field, const std::optional<T> &lower, core::MetadataOrigin lowerOrigin,
+void resolve(const QString &propertyId, const std::optional<T> &lower,
+             core::MetadataOrigin lowerOrigin,
              const std::optional<T> &higher, core::MetadataOrigin higherOrigin,
              std::optional<T> *resolved, core::MetadataOrigin *resolvedOrigin,
              QList<core::MetadataConflict> *conflicts, Describe describe)
@@ -49,11 +50,10 @@ void resolve(const QString &field, const std::optional<T> &lower, core::Metadata
 
     if (lower.has_value() && *lower != *higher) {
         core::MetadataConflict conflict;
-        conflict.field = field;
-        conflict.preferredOrigin = higherOrigin;
-        conflict.conflictingOrigin = lowerOrigin;
-        conflict.preferredValue = describe(*higher);
-        conflict.conflictingValue = describe(*lower);
+        conflict.propertyId = propertyId;
+        conflict.resolution = QStringLiteral("conflict");
+        conflict.sources = {{higherOrigin, describe(*higher)},
+                            {lowerOrigin, describe(*lower)}};
         conflicts->append(conflict);
     }
 }
@@ -225,7 +225,11 @@ BuiltinMetadataReader::read(const QString &absolutePath, core::Error *error) con
     }
 
     core::MediaMetadata metadata;
-    metadata.kind = kindFor(signature);
+    metadata.domain = kindFor(signature) == core::MediaKind::Image
+                              ? core::MetadataDomain::Photo
+                              : kindFor(signature) == core::MediaKind::Video
+                                        ? core::MetadataDomain::Video
+                                        : core::MetadataDomain::Unknown;
     metadata.fileName = QFileInfo(absolutePath).fileName();
     metadata.folderPath = QFileInfo(absolutePath).path();
 
@@ -234,7 +238,7 @@ BuiltinMetadataReader::read(const QString &absolutePath, core::Error *error) con
     // preserved as a conflict rather than discarded.
     std::optional<core::CaptureTime> captureTime;
     core::MetadataOrigin captureTimeOrigin = core::MetadataOrigin::Unknown;
-    resolve<core::CaptureTime>(QStringLiteral("captureTime"), embedded.captureTime,
+    resolve<core::CaptureTime>(QStringLiteral("iptc.photo.dateCreated"), embedded.captureTime,
                                core::MetadataOrigin::Embedded, sidecar.captureTime,
                                core::MetadataOrigin::Sidecar, &captureTime, &captureTimeOrigin,
                                &metadata.conflicts,
@@ -251,41 +255,44 @@ BuiltinMetadataReader::read(const QString &absolutePath, core::Error *error) con
         }
     }
     if (captureTime.has_value()) {
-        metadata.captureTime = *captureTime;
-        metadata.captureTimeOrigin = captureTimeOrigin;
+        metadata.setDateCreated(*captureTime, captureTimeOrigin);
     }
 
     std::optional<QString> caption;
     core::MetadataOrigin captionOrigin = core::MetadataOrigin::Unknown;
-    resolve<QString>(QStringLiteral("caption"), embedded.caption, core::MetadataOrigin::Embedded,
+    resolve<QString>(QStringLiteral("iptc.photo.description"), embedded.caption,
+                     core::MetadataOrigin::Embedded,
                      sidecar.caption, core::MetadataOrigin::Sidecar, &caption, &captionOrigin,
                      &metadata.conflicts, [](const QString &value) { return value; });
-    metadata.caption = caption.value_or(QString());
+    metadata.setDescription(caption.value_or(QString()));
 
     std::optional<int> rating;
     core::MetadataOrigin ratingOrigin = core::MetadataOrigin::Unknown;
-    resolve<int>(QStringLiteral("rating"), embedded.rating, core::MetadataOrigin::Embedded,
+    resolve<int>(QStringLiteral("iptc.photo.rating"), embedded.rating,
+                 core::MetadataOrigin::Embedded,
                  sidecar.rating, core::MetadataOrigin::Sidecar, &rating, &ratingOrigin,
                  &metadata.conflicts, [](int value) { return QString::number(value); });
-    metadata.rating = rating.value_or(0);
+    metadata.setRating(rating.value_or(0));
 
     std::optional<QStringList> tags;
     core::MetadataOrigin tagsOrigin = core::MetadataOrigin::Unknown;
-    resolve<QStringList>(QStringLiteral("tags"), embedded.tags, core::MetadataOrigin::Embedded,
+    resolve<QStringList>(QStringLiteral("iptc.photo.keywords"), embedded.tags,
+                         core::MetadataOrigin::Embedded,
                          sidecar.tags, core::MetadataOrigin::Sidecar, &tags, &tagsOrigin,
                          &metadata.conflicts,
                          [](const QStringList &value) { return value.join(QLatin1Char(',')); });
-    metadata.tags = tags.value_or(QStringList());
+    metadata.setKeywords(tags.value_or(QStringList()));
 
-    metadata.cameraMake = embedded.cameraMake.value_or(QString());
-    metadata.cameraModel = embedded.cameraModel.value_or(QString());
-    metadata.lensModel = embedded.lensModel.value_or(QString());
-    metadata.pixelWidth = embedded.pixelWidth.value_or(0);
-    metadata.pixelHeight = embedded.pixelHeight.value_or(0);
-    metadata.rotationDegrees = embedded.rotationDegrees.value_or(0);
-    metadata.durationMs = embedded.durationMs.value_or(0);
-    metadata.hasAudio = embedded.hasAudio.value_or(false);
-    metadata.location = embedded.location.has_value() ? embedded.location : sidecar.location;
+    metadata.technical.cameraMake = embedded.cameraMake.value_or(QString());
+    metadata.technical.cameraModel = embedded.cameraModel.value_or(QString());
+    metadata.technical.lensModel = embedded.lensModel.value_or(QString());
+    metadata.technical.pixelWidth = embedded.pixelWidth.value_or(0);
+    metadata.technical.pixelHeight = embedded.pixelHeight.value_or(0);
+    metadata.technical.rotationDegrees = embedded.rotationDegrees.value_or(0);
+    metadata.technical.durationMs = embedded.durationMs.value_or(0);
+    metadata.technical.hasAudio = embedded.hasAudio.value_or(false);
+    metadata.setLocationCreated(embedded.location.has_value() ? embedded.location
+                                                               : sidecar.location);
     metadata.normalize();
 
     core::MetadataReadResult result;

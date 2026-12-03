@@ -19,29 +19,40 @@ namespace {
 MediaMetadata sampleMetadata()
 {
     MediaMetadata metadata;
-    metadata.kind = MediaKind::Image;
+    metadata.domain = MetadataDomain::Photo;
     metadata.fileName = QStringLiteral("DSC_0001.jpg");
     metadata.folderPath = QStringLiteral("/library/2019/05");
-    metadata.captureTime = CaptureTime::fromOffset(
-            QDateTime(QDate(2019, 5, 4), QTime(13, 45, 12, 250)), 2 * 3600);
-    metadata.captureTimeOrigin = MetadataOrigin::Embedded;
-    metadata.cameraMake = QStringLiteral("Nikon");
-    metadata.cameraModel = QStringLiteral("D750");
-    metadata.lensModel = QStringLiteral("50mm f/1.8");
-    metadata.pixelWidth = 6016;
-    metadata.pixelHeight = 4016;
-    metadata.rotationDegrees = 90;
-    metadata.rating = 4;
-    metadata.caption = QStringLiteral("Ünïcode caption 日本語");
-    metadata.tags = {QStringLiteral("holiday"), QStringLiteral("família")};
-    metadata.location = GeoLocation::create(48.8584, 2.2945);
+    metadata.setDateCreated(
+            CaptureTime::fromOffset(QDateTime(QDate(2019, 5, 4), QTime(13, 45, 12, 250)),
+                                    2 * 3600),
+            MetadataOrigin::Embedded);
+    metadata.technical.cameraMake = QStringLiteral("Nikon");
+    metadata.technical.cameraModel = QStringLiteral("D750");
+    metadata.technical.lensModel = QStringLiteral("50mm f/1.8");
+    metadata.technical.pixelWidth = 6016;
+    metadata.technical.pixelHeight = 4016;
+    metadata.technical.rotationDegrees = 90;
+    metadata.setRating(4);
+    metadata.setDescription(QStringLiteral("Ünïcode caption 日本語"));
+    metadata.setKeywords({QStringLiteral("holiday"), QStringLiteral("família")});
+    metadata.setLocationCreated(GeoLocation::create(48.8584, 2.2945));
+    metadata.setTitle(QStringLiteral("Spring trip"));
+    metadata.setHeadline(QStringLiteral("A day in Paris"));
+    metadata.setCreator(QStringLiteral("Ada"));
+    metadata.setLocationShown(GeoLocation::create(48.8584, 2.2945));
+    metadata.setCanonicalProperty(
+            QStringLiteral("iptc.photo.title"),
+            {QStringLiteral("Spring trip"), QStringLiteral("resolved"),
+             {{MetadataOrigin::Embedded, QStringLiteral("Spring trip")}}});
+    metadata.nonCanonicalEntries.append({QStringLiteral("Exif.Image"),
+                                         QStringLiteral("Make"),
+                                         QStringLiteral("Nikon")});
 
     MetadataConflict conflict;
-    conflict.field = QStringLiteral("captureTime");
-    conflict.preferredOrigin = MetadataOrigin::Embedded;
-    conflict.conflictingOrigin = MetadataOrigin::Sidecar;
-    conflict.preferredValue = QStringLiteral("2019-05-04T13:45:12");
-    conflict.conflictingValue = QStringLiteral("2019-05-04T11:45:12");
+    conflict.propertyId = QStringLiteral("iptc.photo.dateCreated");
+    conflict.resolution = QStringLiteral("conflict");
+    conflict.sources = {{MetadataOrigin::Embedded, QStringLiteral("2019-05-04T13:45:12")},
+                        {MetadataOrigin::Sidecar, QStringLiteral("2019-05-04T11:45:12")}};
     metadata.conflicts = {conflict};
 
     return metadata;
@@ -101,18 +112,18 @@ void TestCoreSerialization::metadataRoundTripPreservesValues()
     PIMIO_COMPARE_ENUM(restored.kind, original.kind);
     QCOMPARE(restored.fileName, original.fileName);
     QCOMPARE(restored.folderPath, original.folderPath);
-    QCOMPARE(restored.captureTime, original.captureTime);
-    PIMIO_COMPARE_ENUM(restored.captureTimeOrigin, original.captureTimeOrigin);
-    QCOMPARE(restored.cameraMake, original.cameraMake);
-    QCOMPARE(restored.cameraModel, original.cameraModel);
-    QCOMPARE(restored.lensModel, original.lensModel);
-    QCOMPARE(restored.pixelWidth, original.pixelWidth);
-    QCOMPARE(restored.pixelHeight, original.pixelHeight);
-    QCOMPARE(restored.rotationDegrees, original.rotationDegrees);
-    QCOMPARE(restored.rating, original.rating);
-    QCOMPARE(restored.caption, original.caption);
-    QCOMPARE(restored.tags, original.tags);
-    QCOMPARE(restored.location, original.location);
+    QCOMPARE(restored.dateCreated(), original.dateCreated());
+    QCOMPARE(restored.technical, original.technical);
+    QCOMPARE(restored.rating(), original.rating());
+    QCOMPARE(restored.description(), original.description());
+    QCOMPARE(restored.keywords(), original.keywords());
+    QCOMPARE(restored.locationCreated(), original.locationCreated());
+    QCOMPARE(restored.title(), original.title());
+    QCOMPARE(restored.headline(), original.headline());
+    QCOMPARE(restored.creator(), original.creator());
+    QCOMPARE(restored.locationShown(), original.locationShown());
+    QCOMPARE(restored.canonicalProperties, original.canonicalProperties);
+    QCOMPARE(restored.nonCanonicalEntries, original.nonCanonicalEntries);
     QCOMPARE(restored.conflicts, original.conflicts);
     QCOMPARE(restored, original);
 }
@@ -144,24 +155,24 @@ void TestCoreSerialization::metadataRoundTripPreservesUnknownFields()
 void TestCoreSerialization::metadataNormalizeClampsValues()
 {
     MediaMetadata metadata;
-    metadata.rotationDegrees = -90;
-    metadata.rating = 9;
-    metadata.pixelWidth = -5;
-    metadata.durationMs = -1;
-    metadata.location = GeoLocation();
+    metadata.technical.rotationDegrees = -90;
+    metadata.setRating(9);
+    metadata.technical.pixelWidth = -5;
+    metadata.technical.durationMs = -1;
+    metadata.setLocationCreated(GeoLocation());
     metadata.normalize();
 
-    QCOMPARE(metadata.rotationDegrees, 270);
-    QCOMPARE(metadata.rating, 5);
-    QCOMPARE(metadata.pixelWidth, 0);
-    QCOMPARE(metadata.durationMs, 0);
-    QVERIFY(!metadata.location.has_value());
+    QCOMPARE(metadata.technical.rotationDegrees, 270);
+    QCOMPARE(metadata.rating(), 5);
+    QCOMPARE(metadata.technical.pixelWidth, 0);
+    QCOMPARE(metadata.technical.durationMs, 0);
+    QVERIFY(!metadata.locationCreated().has_value());
 
-    metadata.rotationDegrees = 450;
-    metadata.rating = -3;
+    metadata.technical.rotationDegrees = 450;
+    metadata.setRating(-3);
     metadata.normalize();
-    QCOMPARE(metadata.rotationDegrees, 90);
-    QCOMPARE(metadata.rating, 0);
+    QCOMPARE(metadata.technical.rotationDegrees, 90);
+    QCOMPARE(metadata.rating(), 0);
 }
 
 void TestCoreSerialization::captureTimeDistinguishesMissingOffset()

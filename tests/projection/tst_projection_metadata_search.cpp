@@ -9,7 +9,7 @@ void TestProjectionMetadata::fullTextSearchMatchesCaption()
         testing::MemoryDurableStore store(clock);
 
         core::MediaRecord r = makeRecord("photo.jpg");
-        r.metadata.caption = QStringLiteral("Golden Gate sunset");
+        r.metadata.setDescription(QStringLiteral("Golden Gate sunset"));
         const core::MediaId target = addRecord(store, r);
         addRecord(store, makeRecord("other.jpg")); // no match
 
@@ -48,7 +48,7 @@ void TestProjectionMetadata::fullTextSearchUnicodeCaption()
         testing::MemoryDurableStore store(clock);
 
         core::MediaRecord r = makeRecord("tokyo.jpg");
-        r.metadata.caption = QStringLiteral("東京タワー"); // Tokyo Tower
+        r.metadata.setDescription(QStringLiteral("東京タワー")); // Tokyo Tower
         const core::MediaId target = addRecord(store, r);
         addRecord(store, makeRecord("paris.jpg"));
 
@@ -107,7 +107,7 @@ void TestProjectionMetadata::fullTextSearchTreatsOperatorCharactersAsText()
         testing::MemoryDurableStore store(clock);
 
         core::MediaRecord r = makeRecord("photo.jpg");
-        r.metadata.caption = QStringLiteral("Golden Gate sunset");
+        r.metadata.setDescription(QStringLiteral("Golden Gate sunset"));
         addRecord(store, r);
 
         ProjectionDatabase db;
@@ -139,7 +139,7 @@ void TestProjectionMetadata::fullTextSearchEscapesEmbeddedQuotes()
         testing::MemoryDurableStore store(clock);
 
         core::MediaRecord r = makeRecord("quoted.jpg");
-        r.metadata.caption = QStringLiteral("say \"hello\" loud");
+        r.metadata.setDescription(QStringLiteral("say \"hello\" loud"));
         const core::MediaId target = addRecord(store, r);
         addRecord(store, makeRecord("other.jpg"));
 
@@ -162,11 +162,11 @@ void TestProjectionMetadata::fullTextSearchMatchesAllTerms()
         testing::MemoryDurableStore store(clock);
 
         core::MediaRecord both = makeRecord("both.jpg");
-        both.metadata.caption = QStringLiteral("Golden Gate sunset");
+        both.metadata.setDescription(QStringLiteral("Golden Gate sunset"));
         const core::MediaId target = addRecord(store, both);
 
         core::MediaRecord one = makeRecord("one.jpg");
-        one.metadata.caption = QStringLiteral("Golden retriever");
+        one.metadata.setDescription(QStringLiteral("Golden retriever"));
         addRecord(store, one);
 
         ProjectionDatabase db;

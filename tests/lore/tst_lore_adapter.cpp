@@ -138,10 +138,10 @@ void TestLoreAdapter::savedRecordsSurviveCloseAndReopen()
 
     const auto loaded = reopened.load(MediaId(QStringLiteral("m-1")), &error);
     QVERIFY2(loaded.has_value(), qPrintable(error.message()));
-    QCOMPARE(loaded->metadata.caption, QStringLiteral("first"));
+    QCOMPARE(loaded->metadata.description(), QStringLiteral("first"));
     PIMIO_COMPARE_ID(loaded->id, MediaId(QStringLiteral("m-1")));
     QCOMPARE(loaded->identity.sizeBytes, 4096);
-    PIMIO_COMPARE_ENUM(loaded->metadata.kind, MediaKind::Image);
+    PIMIO_COMPARE_ENUM(loaded->metadata.domain, MetadataDomain::Photo);
 
     Error missingError;
     QVERIFY(!reopened.load(MediaId(QStringLiteral("absent")), &missingError).has_value());
@@ -206,7 +206,7 @@ void TestLoreAdapter::discardStagedLeavesCommittedStateIntact()
 
     const auto kept = store.load(MediaId(QStringLiteral("m-1")), nullptr);
     QVERIFY(kept.has_value());
-    QCOMPARE(kept->metadata.caption, QStringLiteral("kept"));
+    QCOMPARE(kept->metadata.description(), QStringLiteral("kept"));
 
     // A discard with nothing staged is not an error, and committing nothing is
     // a visible conflict rather than an empty checkpoint.
@@ -390,7 +390,7 @@ void TestLoreAdapter::unicodeAndOpaqueIdentifiersRoundTrip()
     for (const QString &id : ids) {
         const auto record = store.load(MediaId(id), &error);
         QVERIFY2(record.has_value(), qPrintable(id));
-        QCOMPARE(record->metadata.caption, QStringLiteral("caption for %1").arg(id));
+        QCOMPARE(record->metadata.description(), QStringLiteral("caption for %1").arg(id));
     }
 }
 

@@ -11,7 +11,7 @@ std::optional<core::MediaRecord> ImageExportService::exportImage(const core::Med
                                                                   const QString &destinationPath,
                                                                   core::Error *error) const
 {
-    if (source.metadata.kind != core::MediaKind::Image) {
+    if (source.metadata.domain != core::MetadataDomain::Photo) {
         if (error) {
             *error = core::Error(core::ErrorCode::UnsupportedMedia,
                                  QStringLiteral("Only image recipes can be exported in Increment 8."));
@@ -43,7 +43,7 @@ std::optional<core::MediaRecord> ImageExportService::exportImage(const core::Med
     derivative.metadata = source.metadata;
     derivative.metadata.fileName = info.fileName();
     derivative.metadata.folderPath = info.path();
-    derivative.metadata.rotationDegrees = 0;
+    derivative.metadata.technical.rotationDegrees = 0;
     derivative.recipe = {};
     derivative.derivative = core::DerivativeRelationship{
             source.id, source.recipe.revision(), QStringLiteral("export")};

@@ -102,9 +102,9 @@ void TestMetadataWrite::writesAndRereadsEmbeddedMetadata()
     QVERIFY2(before.has_value(), qPrintable(error.message()));
 
     core::MediaMetadata edited = before->metadata;
-    edited.rating = 4;
-    edited.caption = QStringLiteral("A portable caption");
-    edited.tags = {QStringLiteral("alpha"), QStringLiteral("βeta")};
+    edited.setRating(4);
+    edited.setDescription(QStringLiteral("A portable caption"));
+    edited.setKeywords({QStringLiteral("alpha"), QStringLiteral("βeta")});
 
     metadata::ExifToolMetadataWriter writer;
     QVERIFY(writer.isAvailable());
@@ -113,18 +113,18 @@ void TestMetadataWrite::writesAndRereadsEmbeddedMetadata()
 
     const auto after = reader.read(target, &error);
     QVERIFY2(after.has_value(), qPrintable(error.message()));
-    QCOMPARE(after->metadata.rating, 4);
-    QCOMPARE(after->metadata.caption, QStringLiteral("A portable caption"));
-    QCOMPARE(after->metadata.tags, edited.tags);
-    QCOMPARE(after->metadata.cameraMake, before->metadata.cameraMake);
-    QCOMPARE(after->metadata.cameraModel, before->metadata.cameraModel);
+    QCOMPARE(after->metadata.rating(), 4);
+    QCOMPARE(after->metadata.description(), QStringLiteral("A portable caption"));
+    QCOMPARE(after->metadata.keywords(), edited.keywords());
+    QCOMPARE(after->metadata.technical.cameraMake, before->metadata.technical.cameraMake);
+    QCOMPARE(after->metadata.technical.cameraModel, before->metadata.technical.cameraModel);
     const QJsonObject compatible = readWithExifTool(target);
-    QCOMPARE(compatible.value(QStringLiteral("Rating")).toInt(), edited.rating);
-    QCOMPARE(compatible.value(QStringLiteral("Description")).toString(), edited.caption);
+    QCOMPARE(compatible.value(QStringLiteral("Rating")).toInt(), edited.rating());
+    QCOMPARE(compatible.value(QStringLiteral("Description")).toString(), edited.description());
     const QJsonArray compatibleTags = compatible.value(QStringLiteral("Subject")).toArray();
-    QCOMPARE(compatibleTags.size(), edited.tags.size());
-    for (qsizetype index = 0; index < edited.tags.size(); ++index) {
-        QCOMPARE(compatibleTags.at(index).toString(), edited.tags.at(index));
+    QCOMPARE(compatibleTags.size(), edited.keywords().size());
+    for (qsizetype index = 0; index < edited.keywords().size(); ++index) {
+        QCOMPARE(compatibleTags.at(index).toString(), edited.keywords().at(index));
     }
     QVERIFY(contents(target).contains("A portable caption"));
     QVERIFY(!QFileInfo::exists(target + QStringLiteral(".xmp")));
@@ -143,7 +143,7 @@ void TestMetadataWrite::conflictAndToolFailurePreserveBytes()
 
     metadata::ExifToolMetadataWriter writer;
     core::MediaMetadata edited;
-    edited.rating = 5;
+    edited.setRating(5);
     core::Error error;
     QVERIFY(!writer.write(target, edited,
                           core::ContentFingerprint(QStringLiteral("sha256"),

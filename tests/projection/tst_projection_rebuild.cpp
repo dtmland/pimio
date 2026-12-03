@@ -29,20 +29,20 @@ MediaRecord makeRecord(const QString &id, const QString &caption, const QString 
     record.identity.sizeBytes = 4096;
     record.identity.lastModified = QDateTime::fromMSecsSinceEpoch(captureMSecs, Qt::UTC);
 
-    record.metadata.kind = MediaKind::Image;
+    record.metadata.domain = MetadataDomain::Photo;
     record.metadata.fileName = id + QStringLiteral(".jpg");
     record.metadata.folderPath = QStringLiteral("/library");
-    record.metadata.captureTime = CaptureTime::fromOffset(
-        QDateTime::fromMSecsSinceEpoch(captureMSecs, Qt::UTC), 0);
-    record.metadata.captureTimeOrigin = MetadataOrigin::Embedded;
-    record.metadata.cameraMake = QStringLiteral("Acme");
-    record.metadata.cameraModel = QStringLiteral("Model 1");
-    record.metadata.pixelWidth = 4000;
-    record.metadata.pixelHeight = 3000;
-    record.metadata.rating = 3;
-    record.metadata.caption = caption;
-    record.metadata.tags = tags;
-    record.metadata.location = GeoLocation::create(51.5, -0.12);
+    record.metadata.setDateCreated(
+            CaptureTime::fromOffset(QDateTime::fromMSecsSinceEpoch(captureMSecs, Qt::UTC), 0),
+            MetadataOrigin::Embedded);
+    record.metadata.technical.cameraMake = QStringLiteral("Acme");
+    record.metadata.technical.cameraModel = QStringLiteral("Model 1");
+    record.metadata.technical.pixelWidth = 4000;
+    record.metadata.technical.pixelHeight = 3000;
+    record.metadata.setRating(3);
+    record.metadata.setDescription(caption);
+    record.metadata.setKeywords(tags);
+    record.metadata.setLocationCreated(GeoLocation::create(51.5, -0.12));
     return record;
 }
 
@@ -359,9 +359,9 @@ void TestProjectionRebuild::applyRecordsAddsAndReplacesRowsWithoutClaimingToBeUp
     QVERIFY2(projection.applyRecords({fresh, replacement}, &error), qPrintable(error.message()));
 
     QCOMPARE(projection.recordCount(&error), 4);
-    QCOMPARE(projection.load(MediaId(QStringLiteral("alpha")), &error)->metadata.caption,
+    QCOMPARE(projection.load(MediaId(QStringLiteral("alpha")), &error)->metadata.description(),
              QStringLiteral("rewritten"));
-    QCOMPARE(projection.load(MediaId(QStringLiteral("delta")), &error)->metadata.caption,
+    QCOMPARE(projection.load(MediaId(QStringLiteral("delta")), &error)->metadata.description(),
              QStringLiteral("fourth"));
     QCOMPARE(idValues(projection.idsWithTag(QStringLiteral("new-tag"), &error)),
              QList<QString>({QStringLiteral("delta")}));
