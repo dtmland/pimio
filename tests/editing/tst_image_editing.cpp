@@ -29,7 +29,7 @@ core::MediaRecord sourceRecord()
 {
     core::MediaRecord source;
     source.id = core::MediaId(QStringLiteral("source-id"));
-    source.metadata.kind = core::MediaKind::Image;
+    source.metadata.domain = core::MetadataDomain::Photo;
     source.recipe.setRevision(2);
     source.recipe.append(core::EditOperation(core::EditOperationKind::Crop,
                                              {{"x", 0}, {"y", 0}, {"width", 1}, {"height", 1}}));

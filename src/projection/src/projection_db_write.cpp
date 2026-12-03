@@ -44,24 +44,31 @@ bool ProjectionDatabase::Private::insertRecord(QSqlDatabase &db, const MediaReco
     query.addBindValue(record.identity.lastModified.isValid()
                            ? QVariant(record.identity.lastModified.toMSecsSinceEpoch())
                            : QVariant(QMetaType(QMetaType::LongLong)));
-    query.addBindValue(core::toString(metadata.kind));
+    const core::MediaKind kind =
+            metadata.domain == core::MetadataDomain::Photo
+                    ? core::MediaKind::Image
+                    : metadata.domain == core::MetadataDomain::Video ? core::MediaKind::Video
+                                                                      : core::MediaKind::Unknown;
+    query.addBindValue(core::toString(kind));
     query.addBindValue(notNull(metadata.fileName));
     query.addBindValue(fileExtension(metadata.fileName));
     query.addBindValue(notNull(metadata.folderPath));
-    query.addBindValue(metadata.captureTime.sortKeyMSecs());
-    query.addBindValue(metadata.captureTime.hasKnownOffset() ? 1 : 0);
-    query.addBindValue(notNull(metadata.cameraMake));
-    query.addBindValue(notNull(metadata.cameraModel));
-    query.addBindValue(metadata.pixelWidth);
-    query.addBindValue(metadata.pixelHeight);
-    query.addBindValue(metadata.durationMs);
-    query.addBindValue(metadata.rating);
-    query.addBindValue(notNull(metadata.caption));
-    query.addBindValue(metadata.location.has_value()
-                           ? QVariant(metadata.location->latitude())
+    const core::CaptureTime captureTime = metadata.dateCreated();
+    const auto location = metadata.locationCreated();
+    query.addBindValue(captureTime.sortKeyMSecs());
+    query.addBindValue(captureTime.hasKnownOffset() ? 1 : 0);
+    query.addBindValue(notNull(metadata.technical.cameraMake));
+    query.addBindValue(notNull(metadata.technical.cameraModel));
+    query.addBindValue(metadata.technical.pixelWidth);
+    query.addBindValue(metadata.technical.pixelHeight);
+    query.addBindValue(metadata.technical.durationMs);
+    query.addBindValue(metadata.rating());
+    query.addBindValue(notNull(metadata.description()));
+    query.addBindValue(location.has_value()
+                           ? QVariant(location->latitude())
                            : QVariant(QMetaType(QMetaType::Double)));
-    query.addBindValue(metadata.location.has_value()
-                           ? QVariant(metadata.location->longitude())
+    query.addBindValue(location.has_value()
+                           ? QVariant(location->longitude())
                            : QVariant(QMetaType(QMetaType::Double)));
 
     if (!query.exec()) {
@@ -71,7 +78,7 @@ bool ProjectionDatabase::Private::insertRecord(QSqlDatabase &db, const MediaReco
         return false;
     }
 
-    for (const QString &tag : metadata.tags) {
+    for (const QString &tag : metadata.keywords()) {
         QSqlQuery tagQuery(db);
         if (!prepared(tagQuery,
                       QStringLiteral("INSERT OR IGNORE INTO media_tag (media_id, tag) VALUES "
@@ -97,7 +104,7 @@ bool ProjectionDatabase::Private::insertRecord(QSqlDatabase &db, const MediaReco
         return false;
     }
     ftsQuery.addBindValue(record.id.value());
-    ftsQuery.addBindValue(metadata.caption);
+    ftsQuery.addBindValue(metadata.description());
     ftsQuery.addBindValue(metadata.fileName);
     if (!ftsQuery.exec()) {
         setError(error, ErrorCode::Internal,

@@ -39,8 +39,8 @@ pimio::core::MediaRecord makeRecord(const QString &id)
     pimio::core::MediaRecord record;
     record.id = pimio::core::MediaId(id);
     record.fingerprint = pimio::core::ContentFingerprint(QStringLiteral("sha256"), id);
-    record.metadata.kind = pimio::core::MediaKind::Image;
-    record.metadata.caption = QStringLiteral("helper %1").arg(id);
+    record.metadata.domain = pimio::core::MetadataDomain::Photo;
+    record.metadata.setDescription(QStringLiteral("helper %1").arg(id));
     return record;
 }
 

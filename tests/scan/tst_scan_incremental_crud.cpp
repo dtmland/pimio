@@ -300,7 +300,7 @@ void TestScanIncremental::scanRemovesHistoricalSamePathDuplicates()
             record.id = core::MediaId(id);
             record.identity = identity;
             record.fingerprint = MediaHasher::computeFingerprint("test-content");
-            record.metadata.kind = core::MediaKind::Image;
+            record.metadata.domain = core::MetadataDomain::Photo;
             QVERIFY(store.stage(record, nullptr));
         }
         QVERIFY(store.commit(QStringLiteral("historical duplicates"), nullptr).has_value());

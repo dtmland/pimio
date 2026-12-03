@@ -374,7 +374,7 @@ QVariant MediaLibraryModel::data(const QModelIndex &index, int role) const
         if (!record) {
             return QString();
         }
-        const core::CaptureTime &ct = record->metadata.captureTime;
+        const core::CaptureTime ct = record->metadata.dateCreated();
         if (!ct.isValid()) {
             return QString();
         }
@@ -383,23 +383,33 @@ QVariant MediaLibraryModel::data(const QModelIndex &index, int role) const
 
     case MediaKindRole: {
         const core::MediaRecord *record = ensureRecord(row);
-        return record ? static_cast<int>(record->metadata.kind)
-                      : static_cast<int>(core::MediaKind::Unknown);
+        if (!record) {
+            return static_cast<int>(core::MediaKind::Unknown);
+        }
+        switch (record->metadata.domain) {
+        case core::MetadataDomain::Photo:
+            return static_cast<int>(core::MediaKind::Image);
+        case core::MetadataDomain::Video:
+            return static_cast<int>(core::MediaKind::Video);
+        case core::MetadataDomain::Unknown:
+            return static_cast<int>(core::MediaKind::Unknown);
+        }
+        return static_cast<int>(core::MediaKind::Unknown);
     }
 
     case RatingRole: {
         const core::MediaRecord *record = ensureRecord(row);
-        return record ? record->metadata.rating : 0;
+        return record ? record->metadata.rating() : 0;
     }
 
     case CaptionRole: {
         const core::MediaRecord *record = ensureRecord(row);
-        return record ? record->metadata.caption : QString();
+        return record ? record->metadata.description() : QString();
     }
 
     case TagsRole: {
         const core::MediaRecord *record = ensureRecord(row);
-        return record ? record->metadata.tags : QStringList();
+        return record ? record->metadata.keywords() : QStringList();
     }
 
     case ThumbnailStatusRole:

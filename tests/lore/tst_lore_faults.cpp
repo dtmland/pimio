@@ -120,7 +120,7 @@ void TestLoreFaults::deletingTheCheckoutLosesNoCommittedState()
     }
     const auto record = store.load(MediaId(QStringLiteral("rec-3")), &error);
     QVERIFY2(record.has_value(), qPrintable(error.message()));
-    QCOMPARE(record->metadata.caption, QStringLiteral("caption 3"));
+    QCOMPARE(record->metadata.description(), QStringLiteral("caption 3"));
 }
 
 void TestLoreFaults::corruptCheckoutFileIsRecoverable()
@@ -154,7 +154,7 @@ void TestLoreFaults::corruptCheckoutFileIsRecoverable()
     QVERIFY2(store.restoreFromDurableState(&error), qPrintable(error.message()));
     const auto record = store.load(MediaId(QStringLiteral("rec-1")), &error);
     QVERIFY2(record.has_value(), qPrintable(error.message()));
-    QCOMPARE(record->metadata.caption, QStringLiteral("intact"));
+    QCOMPARE(record->metadata.description(), QStringLiteral("intact"));
 }
 
 void TestLoreFaults::interruptedWriteMarkerIsRepairedOnOpen()
@@ -343,7 +343,7 @@ void TestLoreFaults::largeRecordSetReportsSizeAndLatency()
 
     const auto edited = store.load(MediaId(QStringLiteral("rec-000001")), &error);
     QVERIFY2(edited.has_value(), qPrintable(error.message()));
-    QCOMPARE(edited->metadata.caption, QStringLiteral("edited"));
+    QCOMPARE(edited->metadata.description(), QStringLiteral("edited"));
 }
 
 QTEST_GUILESS_MAIN(TestLoreFaults)

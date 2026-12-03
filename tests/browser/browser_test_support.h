@@ -17,22 +17,20 @@ inline core::MediaRecord makeRecord(const QString &id, qint64 captureMSecs,
     record.identity.sizeBytes = 4096;
     record.identity.lastModified = QDateTime::fromMSecsSinceEpoch(captureMSecs, Qt::UTC);
 
-    record.metadata.kind = core::MediaKind::Image;
+    record.metadata.domain = core::MetadataDomain::Photo;
     record.metadata.fileName = id + QStringLiteral(".jpg");
     record.metadata.folderPath = QStringLiteral("/library");
-    record.metadata.captureTime = core::CaptureTime::fromOffset(
-        QDateTime::fromMSecsSinceEpoch(captureMSecs, Qt::UTC), 0);
-    record.metadata.captureTimeOrigin = core::MetadataOrigin::Embedded;
-    record.metadata.cameraMake = QStringLiteral("TestCam");
-    record.metadata.cameraModel = QStringLiteral("Model X");
-    record.metadata.lensModel = QStringLiteral("Lens 1");
-    record.metadata.pixelWidth = 1920;
-    record.metadata.pixelHeight = 1080;
-    record.metadata.rotationDegrees = 0;
-    record.metadata.durationMs = 0;
-    record.metadata.hasAudio = false;
-    record.metadata.rating = 0;
-    record.metadata.caption = QStringLiteral("");
+    record.metadata.setDateCreated(
+            core::CaptureTime::fromOffset(QDateTime::fromMSecsSinceEpoch(captureMSecs, Qt::UTC),
+                                          0),
+            core::MetadataOrigin::Embedded);
+    record.metadata.technical.cameraMake = QStringLiteral("TestCam");
+    record.metadata.technical.cameraModel = QStringLiteral("Model X");
+    record.metadata.technical.lensModel = QStringLiteral("Lens 1");
+    record.metadata.technical.pixelWidth = 1920;
+    record.metadata.technical.pixelHeight = 1080;
+    record.metadata.setRating(0);
+    record.metadata.setDescription(QString());
     return record;
 }
 

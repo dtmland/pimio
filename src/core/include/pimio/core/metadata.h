@@ -4,6 +4,8 @@
 #include "pimio/core/types.h"
 
 #include <QDateTime>
+#include <QJsonValue>
+#include <QMap>
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
@@ -25,6 +27,69 @@ enum class MetadataOrigin {
 
 QString toString(MetadataOrigin origin);
 MetadataOrigin metadataOriginFromString(const QString &value);
+
+enum class MetadataDomain {
+    Unknown,
+    Photo,
+    Video,
+};
+
+QString toString(MetadataDomain domain);
+MetadataDomain metadataDomainFromString(const QString &value);
+
+struct MetadataValueSource
+{
+    MetadataOrigin origin = MetadataOrigin::Unknown;
+    QJsonValue value;
+
+    bool operator==(const MetadataValueSource &other) const = default;
+
+    QJsonObject toJson() const;
+    static MetadataValueSource fromJson(const QJsonObject &object);
+};
+
+struct CanonicalPropertyValue
+{
+    QJsonValue value;
+    QString resolution;
+    QList<MetadataValueSource> sources;
+
+    bool operator==(const CanonicalPropertyValue &other) const = default;
+
+    QJsonObject toJson() const;
+    static CanonicalPropertyValue fromJson(const QJsonObject &object);
+};
+
+struct NonCanonicalMetadataEntry
+{
+    QString family;
+    QString key;
+    QJsonValue value;
+
+    bool operator==(const NonCanonicalMetadataEntry &other) const = default;
+
+    QJsonObject toJson() const;
+    static NonCanonicalMetadataEntry fromJson(const QJsonObject &object);
+};
+
+/// Typed technical values that libumm exposes separately from canonical
+/// properties. This type stays independent of libumm.
+struct MetadataTechnical
+{
+    QString cameraMake;
+    QString cameraModel;
+    QString lensModel;
+    int pixelWidth = 0;
+    int pixelHeight = 0;
+    int rotationDegrees = 0;
+    qint64 durationMs = 0;
+    bool hasAudio = false;
+
+    bool operator==(const MetadataTechnical &other) const = default;
+
+    QJsonObject toJson() const;
+    static MetadataTechnical fromJson(const QJsonObject &object);
+};
 
 /// A capture time together with what is actually known about its time zone.
 ///
@@ -73,11 +138,9 @@ private:
 /// A metadata value that two sources disagree about.
 struct MetadataConflict
 {
-    QString field;
-    MetadataOrigin preferredOrigin = MetadataOrigin::Unknown;
-    MetadataOrigin conflictingOrigin = MetadataOrigin::Unknown;
-    QString preferredValue;
-    QString conflictingValue;
+    QString propertyId;
+    QString resolution;
+    QList<MetadataValueSource> sources;
 
     bool operator==(const MetadataConflict &other) const = default;
 
@@ -92,37 +155,39 @@ struct MetadataConflict
 class MediaMetadata
 {
 public:
-    MediaKind kind = MediaKind::Unknown;
+    MetadataDomain domain = MetadataDomain::Unknown;
     QString fileName;
     QString folderPath;
 
-    CaptureTime captureTime;
-    MetadataOrigin captureTimeOrigin = MetadataOrigin::Unknown;
-
-    QString cameraMake;
-    QString cameraModel;
-    QString lensModel;
-
-    int pixelWidth = 0;
-    int pixelHeight = 0;
-
-    /// Clockwise display rotation in degrees: 0, 90, 180, or 270.
-    int rotationDegrees = 0;
-
-    /// Video duration in milliseconds. Zero for still images.
-    qint64 durationMs = 0;
-    bool hasAudio = false;
-
-    std::optional<GeoLocation> location;
-
-    /// 0 to 5, where 0 means unrated.
-    int rating = 0;
-    QString caption;
-    QStringList tags;
-
+    QMap<QString, CanonicalPropertyValue> canonicalProperties;
+    QList<NonCanonicalMetadataEntry> nonCanonicalEntries;
+    MetadataTechnical technical;
     QList<MetadataConflict> conflicts;
 
-    /// Normalizes rotation to one of 0, 90, 180, 270 and clamps the rating.
+    CaptureTime dateCreated() const;
+    QString title() const;
+    QString description() const;
+    QString headline() const;
+    QStringList keywords() const;
+    int rating() const;
+    QString creator() const;
+    std::optional<GeoLocation> locationCreated() const;
+    std::optional<GeoLocation> locationShown() const;
+
+    void setDateCreated(const CaptureTime &value, MetadataOrigin origin = MetadataOrigin::Unknown);
+    void setTitle(QString value);
+    void setDescription(QString value);
+    void setHeadline(QString value);
+    void setKeywords(QStringList value);
+    void setRating(int value);
+    void setCreator(QString value);
+    void setLocationCreated(std::optional<GeoLocation> value);
+    void setLocationShown(std::optional<GeoLocation> value);
+
+    const CanonicalPropertyValue *canonicalProperty(const QString &propertyId) const;
+    void setCanonicalProperty(QString propertyId, CanonicalPropertyValue value);
+
+    /// Normalizes technical rotation, dimensions, duration, and canonical rating.
     void normalize();
 
     bool operator==(const MediaMetadata &other) const = default;

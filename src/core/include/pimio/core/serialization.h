@@ -8,10 +8,9 @@ namespace pimio::core {
 
 /// Schema version written into every serialized core record.
 ///
-/// Increment this only together with a documented migration. Readers must
-/// accept older versions and must preserve unknown fields from newer versions
-/// so that a downgrade does not silently discard data.
-inline constexpr int kRecordSchemaVersion = 2;
+/// The metadata format is intentionally not backward compatible while pimio is
+/// in alpha; older record data may need to be recreated after a format change.
+inline constexpr int kRecordSchemaVersion = 3;
 
 /// Key used for the schema version in every serialized record.
 inline constexpr QLatin1StringView kSchemaVersionKey{"schemaVersion"};

@@ -70,8 +70,8 @@ void TestLoreProjection::deletingTheCacheReproducesIdenticalResultsFromLore()
         MediaRecord record = makeLoreRecord(QStringLiteral("item-%1").arg(index, 4, 10,
                                                                          QLatin1Char('0')),
                                             QStringLiteral("caption %1").arg(index));
-        record.metadata.tags = QStringList{index % 2 == 0 ? QStringLiteral("even")
-                                                          : QStringLiteral("odd")};
+        record.metadata.setKeywords(QStringList{index % 2 == 0 ? QStringLiteral("even")
+                                                               : QStringLiteral("odd")});
         QVERIFY(store.stage(record, &error));
     }
     QVERIFY2(store.commit(QStringLiteral("Import"), &error).has_value(),
@@ -110,7 +110,7 @@ void TestLoreProjection::deletingTheCacheReproducesIdenticalResultsFromLore()
         const auto durable = store.load(MediaId(id), &error);
         const auto projected = rebuilt.load(MediaId(id), &error);
         QVERIFY2(durable.has_value() && projected.has_value(), qPrintable(id));
-        QCOMPARE(projected->metadata.caption, durable->metadata.caption);
+        QCOMPARE(projected->metadata.description(), durable->metadata.description());
     }
 }
 

@@ -246,6 +246,13 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
 - Update `FakeMetadataReader`, `core.serialization`, and `core.contracts`.
 - **Done when:** core and its consumers compile against the new model using
   fakes, and the old field names are gone.
+- **Done (2026-12-03):** `MediaMetadata` is now libumm-free and stores canonical
+  properties with resolution/source data, metadata domain, typed technical
+  values, and read-only non-canonical entries. Its typed cross-media accessors
+  cover the properties used by pimio; serialization and all current consumers
+  use the new model, with the old fixed metadata fields removed. The serialized
+  record schema is now version 3 and intentionally breaks alpha-era record
+  data; no migration path is provided.
 
 ### M3 — libumm read adapter replaces the built-in reader
 

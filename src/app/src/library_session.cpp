@@ -392,9 +392,9 @@ bool LibrarySession::stageMetadataEdit(const QString &mediaId, const QString &ca
         emit saveStatusChanged();
         return false;
     }
-    record->metadata.caption = caption;
-    record->metadata.rating = rating;
-    record->metadata.tags = tags;
+    record->metadata.setDescription(caption);
+    record->metadata.setRating(rating);
+    record->metadata.setKeywords(tags);
     const bool staged =
             d->editService->stage(id, record->metadata, record->recipe, &error);
     d->saveStatus = staged ? tr("Edits staged.") : tr("Could not stage edits: %1")

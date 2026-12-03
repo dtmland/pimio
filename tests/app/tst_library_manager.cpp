@@ -26,8 +26,8 @@ core::MediaRecord managedRecord()
     record.identity.sizeBytes = 16;
     record.originalStorage = core::MediaRecord::OriginalStorage::Managed;
     record.managedOriginalPath = QStringLiteral("originals/managed-photo.jpg");
-    record.metadata.kind = core::MediaKind::Image;
-    record.metadata.caption = QStringLiteral("Preserved caption");
+    record.metadata.domain = core::MetadataDomain::Photo;
+    record.metadata.setDescription(QStringLiteral("Preserved caption"));
     return record;
 }
 

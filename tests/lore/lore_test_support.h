@@ -20,8 +20,8 @@ inline core::MediaRecord makeLoreRecord(const QString &id, const QString &captio
     record.fingerprint = core::ContentFingerprint(QStringLiteral("sha256"), id);
     record.identity.absolutePath = QStringLiteral("/library/%1.jpg").arg(id);
     record.identity.sizeBytes = 4096;
-    record.metadata.kind = core::MediaKind::Image;
-    record.metadata.caption = caption;
+    record.metadata.domain = core::MetadataDomain::Photo;
+    record.metadata.setDescription(caption);
     return record;
 }
 

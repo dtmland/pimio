@@ -19,8 +19,8 @@ MediaRecord makeRecord(const QString &id, const QString &caption)
     MediaRecord record;
     record.id = MediaId(id);
     record.fingerprint = ContentFingerprint(QStringLiteral("sha256"), id);
-    record.metadata.kind = MediaKind::Image;
-    record.metadata.caption = caption;
+    record.metadata.domain = MetadataDomain::Photo;
+    record.metadata.setDescription(caption);
     return record;
 }
 
@@ -162,7 +162,7 @@ void TestCoreContracts::metadataReaderReportsUnsupportedMediaWithoutFailing()
     FakeMetadataReader reader;
 
     MetadataReadResult result;
-    result.metadata.kind = MediaKind::Image;
+    result.metadata.domain = MetadataDomain::Photo;
     result.metadata.fileName = QStringLiteral("a.jpg");
     result.usedSidecar = true;
     reader.addResult(QStringLiteral("/library/a.jpg"), result);
@@ -216,7 +216,7 @@ void TestCoreContracts::durableStoreSeparatesStagingFromHistory()
 
     const auto loaded = store.load(MediaId(QStringLiteral("m-1")), nullptr);
     QVERIFY(loaded.has_value());
-    QCOMPARE(loaded->metadata.caption, QStringLiteral("first"));
+    QCOMPARE(loaded->metadata.description(), QStringLiteral("first"));
     QCOMPARE(store.listIds(nullptr).size(), 1);
     PIMIO_COMPARE_ID(store.listIds(nullptr).constFirst(), MediaId(QStringLiteral("m-1")));
     QCOMPARE(store.history(-1, nullptr).size(), 1);

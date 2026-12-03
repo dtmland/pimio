@@ -54,14 +54,22 @@ std::optional<core::MetadataReadResult> readFixture(const BuiltinMetadataReader 
 }
 
 const core::MetadataConflict *conflictFor(const core::MediaMetadata &metadata,
-                                          const QString &field)
+                                          const QString &propertyId)
 {
     for (const core::MetadataConflict &conflict : metadata.conflicts) {
-        if (conflict.field == field) {
+        if (conflict.propertyId == propertyId) {
             return &conflict;
         }
     }
     return nullptr;
+}
+
+core::MetadataOrigin firstOrigin(const core::MediaMetadata &metadata, const QString &propertyId)
+{
+    const core::CanonicalPropertyValue *property = metadata.canonicalProperty(propertyId);
+    return property != nullptr && !property->sources.isEmpty()
+                   ? property->sources.first().origin
+                   : core::MetadataOrigin::Unknown;
 }
 
 } // namespace
@@ -130,13 +138,14 @@ void TestMetadataGolden::captureTimeWithKnownOffsetIsExact()
     const auto result = readFixture(reader, QStringLiteral("images/jpeg-exif-offset.jpg"));
     QVERIFY(result.has_value());
 
-    const core::CaptureTime &captureTime = result->metadata.captureTime;
+    const core::CaptureTime captureTime = result->metadata.dateCreated();
     QVERIFY(captureTime.isValid());
     QCOMPARE(captureTime.wallClock().date(), QDate(2019, 5, 4));
     QCOMPARE(captureTime.wallClock().time(), QTime(13, 45, 12));
     QVERIFY(captureTime.hasKnownOffset());
     QCOMPARE(captureTime.utcOffsetSeconds().value(), 2 * 3600);
-    PIMIO_COMPARE_ENUM(result->metadata.captureTimeOrigin, core::MetadataOrigin::Embedded);
+    PIMIO_COMPARE_ENUM(firstOrigin(result->metadata, QStringLiteral("iptc.photo.dateCreated")),
+                       core::MetadataOrigin::Embedded);
 
     const auto utc = captureTime.toUtc();
     QVERIFY(utc.has_value());
@@ -149,13 +158,14 @@ void TestMetadataGolden::captureTimeWithoutOffsetKeepsTheZoneUnknown()
     const auto result = readFixture(reader, QStringLiteral("images/jpeg-exif-no-offset.jpg"));
     QVERIFY(result.has_value());
 
-    const core::CaptureTime &captureTime = result->metadata.captureTime;
+    const core::CaptureTime captureTime = result->metadata.dateCreated();
     QVERIFY(captureTime.isValid());
     QCOMPARE(captureTime.wallClock().time(), QTime(13, 45, 12));
     // The file says nothing about a zone, so neither does pimio.
     QVERIFY(!captureTime.hasKnownOffset());
     QVERIFY(!captureTime.toUtc().has_value());
-    PIMIO_COMPARE_ENUM(result->metadata.captureTimeOrigin, core::MetadataOrigin::Embedded);
+    PIMIO_COMPARE_ENUM(firstOrigin(result->metadata, QStringLiteral("iptc.photo.dateCreated")),
+                       core::MetadataOrigin::Embedded);
 }
 
 void TestMetadataGolden::captureTimeSurvivesALeapDayAndAQuarterHourOffset()
@@ -164,7 +174,7 @@ void TestMetadataGolden::captureTimeSurvivesALeapDayAndAQuarterHourOffset()
     const auto result = readFixture(reader, QStringLiteral("images/jpeg-exif-leap-day.jpg"));
     QVERIFY(result.has_value());
 
-    const core::CaptureTime &captureTime = result->metadata.captureTime;
+    const core::CaptureTime captureTime = result->metadata.dateCreated();
     QCOMPARE(captureTime.wallClock().date(), QDate(2020, 2, 29));
     QCOMPARE(captureTime.wallClock().time(), QTime(23, 59, 59));
     QCOMPARE(captureTime.utcOffsetSeconds().value(), 13 * 3600 + 45 * 60);
@@ -176,10 +186,11 @@ void TestMetadataGolden::missingCaptureTimeFallsBackToTheFilesystemVisibly()
     const auto result = readFixture(reader, QStringLiteral("images/jpeg-no-exif.jpg"));
     QVERIFY(result.has_value());
 
-    QVERIFY(result->metadata.captureTime.isValid());
+    QVERIFY(result->metadata.dateCreated().isValid());
     // The origin is what makes the fallback honest: the UI can say where the
     // date came from instead of presenting a file date as a capture date.
-    PIMIO_COMPARE_ENUM(result->metadata.captureTimeOrigin, core::MetadataOrigin::FileSystem);
+    PIMIO_COMPARE_ENUM(firstOrigin(result->metadata, QStringLiteral("iptc.photo.dateCreated")),
+                       core::MetadataOrigin::FileSystem);
 }
 
 void TestMetadataGolden::sidecarOutranksEmbeddedAndRecordsTheDisagreement()
@@ -199,18 +210,19 @@ void TestMetadataGolden::sidecarOutranksEmbeddedAndRecordsTheDisagreement()
 
     // The sidecar records the same instant as UTC; the embedded block records
     // it as a local time with a +02:00 offset.
-    const core::CaptureTime &captureTime = result->metadata.captureTime;
+    const core::CaptureTime captureTime = result->metadata.dateCreated();
     QCOMPARE(captureTime.wallClock().time(), QTime(11, 45, 12));
     QCOMPARE(captureTime.utcOffsetSeconds().value(), 0);
-    PIMIO_COMPARE_ENUM(result->metadata.captureTimeOrigin, core::MetadataOrigin::Sidecar);
+    PIMIO_COMPARE_ENUM(firstOrigin(result->metadata, QStringLiteral("iptc.photo.dateCreated")),
+                       core::MetadataOrigin::Sidecar);
 
     const core::MetadataConflict *conflict =
-            conflictFor(result->metadata, QStringLiteral("captureTime"));
+            conflictFor(result->metadata, QStringLiteral("iptc.photo.dateCreated"));
     QVERIFY2(conflict != nullptr, "The overridden camera value must stay visible.");
-    PIMIO_COMPARE_ENUM(conflict->preferredOrigin, core::MetadataOrigin::Sidecar);
-    PIMIO_COMPARE_ENUM(conflict->conflictingOrigin, core::MetadataOrigin::Embedded);
-    QVERIFY(conflict->preferredValue.contains(QStringLiteral("11:45:12")));
-    QVERIFY(conflict->conflictingValue.contains(QStringLiteral("13:45:12")));
+    PIMIO_COMPARE_ENUM(conflict->sources.at(0).origin, core::MetadataOrigin::Sidecar);
+    PIMIO_COMPARE_ENUM(conflict->sources.at(1).origin, core::MetadataOrigin::Embedded);
+    QVERIFY(conflict->sources.at(0).value.toString().contains(QStringLiteral("11:45:12")));
+    QVERIFY(conflict->sources.at(1).value.toString().contains(QStringLiteral("13:45:12")));
 }
 
 void TestMetadataGolden::sidecarAgreementRecordsNoConflict()
@@ -240,8 +252,8 @@ void TestMetadataGolden::sidecarAgreementRecordsNoConflict()
     const auto result = reader.read(imagePath, &error);
     QVERIFY(result.has_value());
     QVERIFY(result->usedSidecar);
-    QVERIFY(conflictFor(result->metadata, QStringLiteral("captureTime")) == nullptr);
-    QCOMPARE(result->metadata.captureTime.utcOffsetSeconds().value(), 2 * 3600);
+    QVERIFY(conflictFor(result->metadata, QStringLiteral("iptc.photo.dateCreated")) == nullptr);
+    QCOMPARE(result->metadata.dateCreated().utcOffsetSeconds().value(), 2 * 3600);
 }
 
 void TestMetadataGolden::sidecarSuppliesACaptionAndUnicodeIsPreserved()
@@ -283,9 +295,9 @@ void TestMetadataGolden::sidecarSuppliesACaptionAndUnicodeIsPreserved()
     const auto result = reader.read(imagePath, &error);
     QVERIFY(result.has_value());
     QVERIFY(result->usedSidecar);
-    QCOMPARE(result->metadata.caption, QString::fromUtf8("東京タワー"));
-    QCOMPARE(result->metadata.rating, 4);
-    QCOMPARE(result->metadata.tags,
+    QCOMPARE(result->metadata.description(), QString::fromUtf8("東京タワー"));
+    QCOMPARE(result->metadata.rating(), 4);
+    QCOMPARE(result->metadata.keywords(),
              QStringList({QStringLiteral("travel"), QString::fromUtf8("日本")}));
 }
 
@@ -296,9 +308,9 @@ void TestMetadataGolden::cameraFieldsAreRead()
     const BuiltinMetadataReader reader;
     const auto result = readFixture(reader, QStringLiteral("images/jpeg-exif-offset.jpg"));
     QVERIFY(result.has_value());
-    QCOMPARE(result->metadata.cameraMake, QStringLiteral("pimio"));
-    QCOMPARE(result->metadata.cameraModel, QStringLiteral("Fixture Camera"));
-    PIMIO_COMPARE_ENUM(result->metadata.kind, core::MediaKind::Image);
+    QCOMPARE(result->metadata.technical.cameraMake, QStringLiteral("pimio"));
+    QCOMPARE(result->metadata.technical.cameraModel, QStringLiteral("Fixture Camera"));
+    PIMIO_COMPARE_ENUM(result->metadata.domain, core::MetadataDomain::Photo);
     QCOMPARE(result->metadata.fileName, QStringLiteral("jpeg-exif-offset.jpg"));
 }
 
@@ -307,8 +319,8 @@ void TestMetadataGolden::pixelDimensionsComeFromTheFrameHeader()
     const BuiltinMetadataReader reader;
     const auto result = readFixture(reader, QStringLiteral("images/jpeg-exif-offset.jpg"));
     QVERIFY(result.has_value());
-    QCOMPARE(result->metadata.pixelWidth, 32);
-    QCOMPARE(result->metadata.pixelHeight, 24);
+    QCOMPARE(result->metadata.technical.pixelWidth, 32);
+    QCOMPARE(result->metadata.technical.pixelHeight, 24);
 }
 
 void TestMetadataGolden::exifOrientationBecomesADisplayRotation()
@@ -316,11 +328,11 @@ void TestMetadataGolden::exifOrientationBecomesADisplayRotation()
     const BuiltinMetadataReader reader;
     const auto rotated = readFixture(reader, QStringLiteral("images/jpeg-exif-orientation-6.jpg"));
     QVERIFY(rotated.has_value());
-    QCOMPARE(rotated->metadata.rotationDegrees, 90);
+    QCOMPARE(rotated->metadata.technical.rotationDegrees, 90);
 
     const auto upright = readFixture(reader, QStringLiteral("images/jpeg-exif-offset.jpg"));
     QVERIFY(upright.has_value());
-    QCOMPARE(upright->metadata.rotationDegrees, 0);
+    QCOMPARE(upright->metadata.technical.rotationDegrees, 0);
 }
 
 void TestMetadataGolden::gpsCoordinatesAreRead()
@@ -328,15 +340,16 @@ void TestMetadataGolden::gpsCoordinatesAreRead()
     const BuiltinMetadataReader reader;
     const auto result = readFixture(reader, QStringLiteral("images/jpeg-exif-offset.jpg"));
     QVERIFY(result.has_value());
-    QVERIFY(result->metadata.location.has_value());
+    const auto location = result->metadata.locationCreated();
+    QVERIFY(location.has_value());
     // The fixture stores seconds as thousandths, so the value round-trips to
     // roughly a millisecond of arc.
-    QVERIFY(qAbs(result->metadata.location->latitude() - 48.8584) < 0.0005);
-    QVERIFY(qAbs(result->metadata.location->longitude() - 2.2945) < 0.0005);
+    QVERIFY(qAbs(location->latitude() - 48.8584) < 0.0005);
+    QVERIFY(qAbs(location->longitude() - 2.2945) < 0.0005);
 
     const auto withoutGps = readFixture(reader, QStringLiteral("images/jpeg-exif-no-offset.jpg"));
     QVERIFY(withoutGps.has_value());
-    QVERIFY(!withoutGps->metadata.location.has_value());
+    QVERIFY(!withoutGps->metadata.locationCreated().has_value());
 }
 
 void TestMetadataGolden::pngIsReadableAndCarriesNoCaptureTime()
@@ -344,10 +357,11 @@ void TestMetadataGolden::pngIsReadableAndCarriesNoCaptureTime()
     const BuiltinMetadataReader reader;
     const auto result = readFixture(reader, QStringLiteral("images/png-solid.png"));
     QVERIFY(result.has_value());
-    PIMIO_COMPARE_ENUM(result->metadata.kind, core::MediaKind::Image);
-    QCOMPARE(result->metadata.pixelWidth, 16);
-    QCOMPARE(result->metadata.pixelHeight, 16);
-    PIMIO_COMPARE_ENUM(result->metadata.captureTimeOrigin, core::MetadataOrigin::FileSystem);
+    PIMIO_COMPARE_ENUM(result->metadata.domain, core::MetadataDomain::Photo);
+    QCOMPARE(result->metadata.technical.pixelWidth, 16);
+    QCOMPARE(result->metadata.technical.pixelHeight, 16);
+    PIMIO_COMPARE_ENUM(firstOrigin(result->metadata, QStringLiteral("iptc.photo.dateCreated")),
+                       core::MetadataOrigin::FileSystem);
 }
 
 // ---- Video facts ----
@@ -357,10 +371,10 @@ void TestMetadataGolden::videoDurationIsReadFromTheContainer()
     const BuiltinMetadataReader reader;
     const auto result = readFixture(reader, QStringLiteral("video/audio-video.mp4"));
     QVERIFY(result.has_value());
-    PIMIO_COMPARE_ENUM(result->metadata.kind, core::MediaKind::Video);
-    QCOMPARE(result->metadata.durationMs, 5000);
-    QCOMPARE(result->metadata.pixelWidth, 1920);
-    QCOMPARE(result->metadata.pixelHeight, 1080);
+    PIMIO_COMPARE_ENUM(result->metadata.domain, core::MetadataDomain::Video);
+    QCOMPARE(result->metadata.technical.durationMs, 5000);
+    QCOMPARE(result->metadata.technical.pixelWidth, 1920);
+    QCOMPARE(result->metadata.technical.pixelHeight, 1080);
 }
 
 void TestMetadataGolden::videoAudioTrackPresenceIsReported()
@@ -368,7 +382,7 @@ void TestMetadataGolden::videoAudioTrackPresenceIsReported()
     const BuiltinMetadataReader reader;
     const auto result = readFixture(reader, QStringLiteral("video/audio-video.mp4"));
     QVERIFY(result.has_value());
-    QVERIFY(result->metadata.hasAudio);
+    QVERIFY(result->metadata.technical.hasAudio);
 }
 
 void TestMetadataGolden::videoWithoutTracksReportsNoAudio()
@@ -376,8 +390,8 @@ void TestMetadataGolden::videoWithoutTracksReportsNoAudio()
     const BuiltinMetadataReader reader;
     const auto result = readFixture(reader, QStringLiteral("video/structural.mp4"));
     QVERIFY(result.has_value());
-    QCOMPARE(result->metadata.durationMs, 2000);
-    QVERIFY(!result->metadata.hasAudio);
+    QCOMPARE(result->metadata.technical.durationMs, 2000);
+    QVERIFY(!result->metadata.technical.hasAudio);
 }
 
 // ---- HEIF-family still images (AVIF, HEIC) ----
@@ -389,7 +403,7 @@ void TestMetadataGolden::avifIsClassifiedAsAnImageNotAVideo()
     QVERIFY(result.has_value());
     // AVIF is an AV1 still picture in an ISO base media container. It must be an
     // image, not a video, or the app tries to "play" a photo.
-    PIMIO_COMPARE_ENUM(result->metadata.kind, core::MediaKind::Image);
+    PIMIO_COMPARE_ENUM(result->metadata.domain, core::MetadataDomain::Photo);
 }
 
 void TestMetadataGolden::heicIsClassifiedAsAnImageNotAVideo()
@@ -397,7 +411,7 @@ void TestMetadataGolden::heicIsClassifiedAsAnImageNotAVideo()
     const BuiltinMetadataReader reader;
     const auto result = readFixture(reader, QStringLiteral("images/heic-still.heic"));
     QVERIFY(result.has_value());
-    PIMIO_COMPARE_ENUM(result->metadata.kind, core::MediaKind::Image);
+    PIMIO_COMPARE_ENUM(result->metadata.domain, core::MetadataDomain::Photo);
 }
 
 void TestMetadataGolden::heifImageDimensionsAreReadFromTheContainer()
@@ -405,8 +419,8 @@ void TestMetadataGolden::heifImageDimensionsAreReadFromTheContainer()
     const BuiltinMetadataReader reader;
     const auto result = readFixture(reader, QStringLiteral("images/heic-still.heic"));
     QVERIFY(result.has_value());
-    QCOMPARE(result->metadata.pixelWidth, 4032);
-    QCOMPARE(result->metadata.pixelHeight, 3024);
+    QCOMPARE(result->metadata.technical.pixelWidth, 4032);
+    QCOMPARE(result->metadata.technical.pixelHeight, 3024);
 }
 
 void TestMetadataGolden::heifImageCarriesNoDurationOrAudio()
@@ -416,8 +430,8 @@ void TestMetadataGolden::heifImageCarriesNoDurationOrAudio()
     QVERIFY(result.has_value());
     // A still image has no timeline; claiming a duration or audio track would be
     // a fact the file does not support, and it must not be warned about either.
-    QCOMPARE(result->metadata.durationMs, 0);
-    QVERIFY(!result->metadata.hasAudio);
+    QCOMPARE(result->metadata.technical.durationMs, 0);
+    QVERIFY(!result->metadata.technical.hasAudio);
     QVERIFY(result->warnings.isEmpty());
 }
 
@@ -429,9 +443,10 @@ void TestMetadataGolden::damagedExifIsAWarningAndTheImageIsStillRead()
     const auto result = readFixture(reader, QStringLiteral("malformed/garbage-exif.jpg"));
     QVERIFY2(result.has_value(), "A damaged EXIF block must not lose the photo.");
     QVERIFY(!result->warnings.isEmpty());
-    QCOMPARE(result->metadata.pixelWidth, 32);
-    QCOMPARE(result->metadata.pixelHeight, 24);
-    PIMIO_COMPARE_ENUM(result->metadata.captureTimeOrigin, core::MetadataOrigin::FileSystem);
+    QCOMPARE(result->metadata.technical.pixelWidth, 32);
+    QCOMPARE(result->metadata.technical.pixelHeight, 24);
+    PIMIO_COMPARE_ENUM(firstOrigin(result->metadata, QStringLiteral("iptc.photo.dateCreated")),
+                       core::MetadataOrigin::FileSystem);
 }
 
 void TestMetadataGolden::truncatedImageIsACorruptDataError()
@@ -533,10 +548,10 @@ void TestMetadataGolden::readingThroughAnInjectedFilesystemMatchesTheDisk()
     const auto fromDisk = readFixture(onDisk, relativePath);
     QVERIFY(fromDisk.has_value());
 
-    QCOMPARE(fromMemory->metadata.captureTime, fromDisk->metadata.captureTime);
-    QCOMPARE(fromMemory->metadata.cameraModel, fromDisk->metadata.cameraModel);
-    QCOMPARE(fromMemory->metadata.pixelWidth, fromDisk->metadata.pixelWidth);
-    QVERIFY(fromMemory->metadata.location == fromDisk->metadata.location);
+    QCOMPARE(fromMemory->metadata.dateCreated(), fromDisk->metadata.dateCreated());
+    QCOMPARE(fromMemory->metadata.technical.cameraModel, fromDisk->metadata.technical.cameraModel);
+    QCOMPARE(fromMemory->metadata.technical.pixelWidth, fromDisk->metadata.technical.pixelWidth);
+    QVERIFY(fromMemory->metadata.locationCreated() == fromDisk->metadata.locationCreated());
 }
 
 QTEST_MAIN(TestMetadataGolden)

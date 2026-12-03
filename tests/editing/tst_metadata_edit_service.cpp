@@ -65,7 +65,7 @@ public:
                 return false;
             }
             file.write(QByteArrayLiteral("\nmetadata=")
-                       + QByteArray::number(request.metadata.rating));
+                       + QByteArray::number(request.metadata.rating()));
         }
         if (failure == Failure::AfterWrite) {
             if (error) {
@@ -91,7 +91,7 @@ core::MediaRecord managedRecord(const QString &path)
     record.originalStorage = core::MediaRecord::OriginalStorage::Managed;
     record.managedOriginalPath = QStringLiteral("originals/media-1.jpg");
     record.fingerprint = fingerprint(path);
-    record.metadata.kind = core::MediaKind::Image;
+    record.metadata.domain = core::MetadataDomain::Photo;
     record.recipe.setRevision(2);
     return record;
 }
@@ -136,7 +136,7 @@ void TestMetadataEditService::batchSaveUsesOneWriterCall()
     FakeWriter writer;
     editing::MetadataEditService edits(store, writer);
     for (core::MediaRecord record : records) {
-        record.metadata.rating = 3;
+        record.metadata.setRating(3);
         QVERIFY(edits.stage(record.id, record.metadata, record.recipe, &error));
     }
     QVERIFY2(edits.save(QStringLiteral("Batch edit"), &error).has_value(),
@@ -166,7 +166,7 @@ void TestMetadataEditService::stageCancelAndSave()
 
     core::MediaRecord original = *store.load(core::MediaId(QStringLiteral("media-1")), &error);
     core::MediaMetadata metadata = original.metadata;
-    metadata.rating = 4;
+    metadata.setRating(4);
     core::EditRecipe recipe = original.recipe;
     recipe.append(core::EditOperation(core::EditOperationKind::Rotate, {{"degrees", 90}}));
     QVERIFY(edits.stage(original.id, metadata, recipe, &error));
@@ -183,7 +183,7 @@ void TestMetadataEditService::stageCancelAndSave()
     QVERIFY(!checkpoint->applicationVersion.isEmpty());
     QVERIFY(!checkpoint->parentId.isEmpty());
     const auto saved = store.load(original.id, &error);
-    QCOMPARE(saved->metadata.rating, 4);
+    QCOMPARE(saved->metadata.rating(), 4);
     QCOMPARE(saved->recipe.revision(), 3);
     QVERIFY(saved->fingerprint != original.fingerprint);
     QVERIFY(contents(path) != before);
@@ -208,7 +208,7 @@ void TestMetadataEditService::conflictsPreserveOriginal()
     FakeWriter writer;
     editing::MetadataEditService edits(store, writer);
     core::MediaMetadata metadata = record.metadata;
-    metadata.caption = QStringLiteral("edited");
+    metadata.setDescription(QStringLiteral("edited"));
     QVERIFY(edits.stage(record.id, metadata, record.recipe, &error));
 
     QFile external(path);
@@ -242,7 +242,7 @@ void TestMetadataEditService::permissionLossAndInterruptedWriteRemainRecoverable
     FakeWriter writer;
     editing::MetadataEditService edits(store, writer);
     core::MediaMetadata metadata = record.metadata;
-    metadata.rating = 2;
+    metadata.setRating(2);
     QVERIFY(edits.stage(record.id, metadata, record.recipe, &error));
 
     writer.failure = FakeWriter::Failure::BeforeWrite;
@@ -292,7 +292,7 @@ void TestMetadataEditService::concurrentSidecarConflictRestoresOriginal()
     QVERIFY(writer.isAvailable());
     editing::MetadataEditService edits(store, writer);
     core::MediaMetadata edited = record.metadata;
-    edited.caption = QStringLiteral("embedded edit");
+    edited.setDescription(QStringLiteral("embedded edit"));
     QVERIFY(edits.stage(record.id, edited, record.recipe, &error));
 
     QFile sidecar(directory.filePath(QStringLiteral("original.xmp")));

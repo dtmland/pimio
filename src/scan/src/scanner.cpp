@@ -360,7 +360,12 @@ core::Error Scanner::scan(const LibraryRoot &root, const std::atomic<bool> &isCa
 
             if (!isMoved) {
                 newRecord.id = core::MediaId::generate();
-                newRecord.metadata.kind = kindFromExtension(QFileInfo(path).fileName());
+                const core::MediaKind kind = kindFromExtension(QFileInfo(path).fileName());
+                newRecord.metadata.domain =
+                        kind == core::MediaKind::Image
+                                ? core::MetadataDomain::Photo
+                                : kind == core::MediaKind::Video ? core::MetadataDomain::Video
+                                                                 : core::MetadataDomain::Unknown;
             }
 
             const bool alreadyManaged =
