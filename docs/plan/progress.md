@@ -138,7 +138,8 @@ with libumm-written sidecars only where there is no embedded writer (0007).
 M0–M2 are complete; M3 is in progress with `UmmMetadataReader` wired into
 production scanning. The built-in reader and its parsers are deleted and the
 golden suite is rewritten as libumm adapter tests. Batched/selective scan
-reads (`readMany`) and the shared metadata worker are outstanding.
+reads (`readMany`) and the shared metadata worker are implemented; multi-
+platform CI confirmation remains.
 
 ### Increment 9 — Timestamp repair and organization — Not started
 
