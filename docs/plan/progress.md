@@ -35,7 +35,7 @@ deliverable narrative. Older detail is available in git history.
 | M0 | libumm: decisions, licensing, spike ([plan](libumm-migration.md)) | Complete (Apache-2.0 source license; three-platform spike; U15 filed upstream) |
 | M1 | libumm: build integration of the pin in every context | Complete (`cmake/PimioUmm.cmake`; link probe `metadata.umm_link`; build contract) |
 | M2 | libumm: canonical metadata model in core | Complete (canonical JSON model; schema 3) |
-| M3 | libumm: read adapter replaces built-in reader | In progress (adapter, scan wiring, parser removal, and adapter golden tests done; `readMany`/worker remain) |
+| M3 | libumm: read adapter replaces built-in reader | In progress (adapter, selective `readMany`, parser removal, adapter tests, and shared worker done; multi-platform CI confirmation remains) |
 | M4 | libumm: projection and search on canonical properties | Not started |
 | M5 | libumm: write path via `umm::write` | Not started |
 | M6 | libumm: canonical editor, read-only "All metadata", capability gating | Not started |
