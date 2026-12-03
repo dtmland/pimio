@@ -7,13 +7,13 @@ something libumm does not provide, it is recorded here, filed with
 the libumm pin in `cmake/PimioUmm.cmake`. Workarounds are allowed only with
 maintainer approval and a removal condition recorded here.
 
-Pinned libumm version: **0.3.0** (planned; the pin lands in
-`cmake/PimioUmm.cmake` at [libumm-migration.md](libumm-migration.md) M1). This
+Pinned libumm version: **0.3.0** (pinned in
+`cmake/PimioUmm.cmake` by [libumm-migration.md](libumm-migration.md) M1). This
 is a GitHub pre-release,
 [v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0), source
 archive `libumm-0.3.0-src.tar.gz`, SHA-256
 `048b62d9540e08f02269af0346442a1c27bda6dab960991df993d5ac079b743c`
-(from the release `SHA256SUMS`; re-verify when writing the pin). It replaces
+(from the release `SHA256SUMS`; re-verified against the downloaded archive when the pin was written). It replaces
 the earlier planned v0.1.2 and was reviewed on 2026-12-02 against the libumm
 tag sources: `docs/feature-request-1.md` (the owner's U1–U14 status table),
 `docs/developer/release-notes.md`, and `docs/supported-types.md`.

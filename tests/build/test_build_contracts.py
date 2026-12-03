@@ -208,6 +208,30 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIn("PerlVersion", (
             ROOT / "tools/local-build/windows/pinned.ps1").read_text())
 
+    def test_libumm_pin_lives_only_in_its_cmake_module(self):
+        module = (ROOT / "cmake/PimioUmm.cmake").read_text()
+        match = re.search(r'PIMIO_UMM_VERSION "([0-9]+\.[0-9]+\.[0-9]+)"', module)
+        self.assertIsNotNone(match)
+        self.assertRegex(module, r'PIMIO_UMM_SHA256 "[0-9a-f]{64}"')
+        self.assertIn("URL_HASH", module)
+        self.assertIn("UMM_REQUIRE_EXIV2 ON", module)
+        self.assertIn("UMM_REQUIRE_EXIFTOOL OFF", module)
+        root = (ROOT / "CMakeLists.txt").read_text()
+        self.assertIn("include(PimioUmm)", root)
+        self.assertIn("pimio_acquire_umm()", root)
+        sha = re.search(r'PIMIO_UMM_SHA256 "([0-9a-f]{64})"', module).group(1)
+        for relative in (
+            ".github/workflows/ci.yml", ".github/workflows/release.yml",
+            "CMakePresets.json", "tools/build/qt.env", "tools/build/pins.sh",
+            "tools/build/pins.ps1", "tools/local-build/linux/pinned.sh",
+            "tools/local-build/linux/Containerfile",
+            "tools/local-build/windows/pinned.ps1",
+        ):
+            with self.subTest(file=relative):
+                text = (ROOT / relative).read_text()
+                self.assertNotIn(sha, text)
+                self.assertNotRegex(text, r"(?i)libumm[-_ ]v?" + re.escape(match.group(1)))
+
 
 if __name__ == "__main__":
     unittest.main()

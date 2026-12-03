@@ -55,15 +55,18 @@ they contain.
   migration M7 ([decision 0008](decisions/0008-libumm-metadata-engine.md))
   replaces it. ExifTool is then located at runtime and is no longer acquired
   or bundled by any context.
-- **`cmake/PimioUmm.cmake`** (planned, libumm migration M1) — the single
+- **`cmake/PimioUmm.cmake`** (libumm migration M1) — the single
   source of the libumm version, URL, and SHA-256. It is fetched with
   `FetchContent` + `URL_HASH`, statically linked, and used only by
   `src/metadata/`. Every context (CI, Release, Local Linux, Local Windows)
-  consumes it through CMake, so no workflow or harness repeats the pin. A build
-  contract will enforce this. libumm owns its backend pins (Exiv2, ExifTool
+  consumes it through CMake, so no workflow or harness repeats the pin. `tests/build` asserts the pin exists once and is not repeated in any
+  workflow or harness. `pimio_metadata` links `umm::umm` privately and
+  `metadata.umm_link` proves the linked version equals the pin. libumm owns its backend pins (Exiv2, ExifTool
   test version) in its own `tools/build/backends.env`; pimio does not copy
-  them. Any extra system packages libumm needs (for example zlib/expat
-  development headers) go into the shared `tools/build/linux-packages.txt`.
+  them. No extra system packages are needed: M0 built libumm on Linux with system
+  Expat/zlib hidden, so its FetchContent copies are used (Perl is already in
+  `linux-packages.txt` and provisioned by `pinned.ps1`). If that changes, add
+  the packages to the shared `tools/build/linux-packages.txt`.
 - **[`packaging/`](../packaging/)** — the launcher, `README.txt`, and
   `pimio-doctor` that ship at the root of every archive. Installed by
   `cmake --install`, so a local install reproduces the released tree.

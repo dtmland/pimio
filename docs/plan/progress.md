@@ -33,7 +33,7 @@ deliverable narrative. Older detail is available in git history.
 | 7.9 | Library manager and lifecycle | Complete |
 | 8 | Save, portable metadata, and image recipes | Complete |
 | M0 | libumm: decisions, licensing, spike ([plan](libumm-migration.md)) | Complete (Apache-2.0 source license; three-platform spike; U15 filed upstream) |
-| M1 | libumm: build integration of the pin in every context | Not started |
+| M1 | libumm: build integration of the pin in every context | Complete (`cmake/PimioUmm.cmake`; link probe `metadata.umm_link`; build contract) |
 | M2 | libumm: canonical metadata model in core | Not started |
 | M3 | libumm: read adapter replaces built-in reader | Not started |
 | M4 | libumm: projection and search on canonical properties | Not started |

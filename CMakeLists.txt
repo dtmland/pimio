@@ -62,6 +62,8 @@ qt_standard_project_setup(REQUIRES ${PIMIO_QT_MINIMUM_VERSION})
 
 include(PimioLore)
 pimio_acquire_lore()
+include(PimioUmm)
+pimio_acquire_umm()
 include(PimioExifTool)
 pimio_acquire_exiftool()
 if(PIMIO_LORE_FOUND)
