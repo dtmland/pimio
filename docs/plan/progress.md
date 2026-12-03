@@ -133,7 +133,7 @@ in M0:
 
 - pimio's GPL-3.0-compatible source license;
 - ExifTool: runtime discovery with a required user configuration step (decided 2026-12-02, 0008 §7);
-- the sidecar read policy;
+- the sidecar policy: decided 2026-12-03 (0008 §5);
 - the write policy: decided 2026-12-02 (embedded wherever libumm supports it; libumm sidecars only where it has no embedded writer, 0007).
 
 ### Increment 9 — Timestamp repair and organization — Not started

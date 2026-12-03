@@ -126,13 +126,14 @@ to metadata handling.
   writer, the maintainer approved libumm-written sidecars (0007, 2026-12-02);
   pimio never writes a sidecar itself or as a fallback for a failed embedded
   write.
-- **Maintainer confirmation (open, M0):** whether pimio reads adjacent `.xmp`
-  sidecars. Because libumm now writes paired sidecars for types with no
-  embedded writer (above), `ReadOptions::merge_sidecar = true` (libumm's
-  default) is recommended everywhere; `false` would hide those edits from
-  readback. Also open: committing a written sidecar to LORE with its original
-  in the same revision, and whether `.xmp` files are library items or only
-  companions.
+- **Sidecar policy (maintainer, 2026-12-03):** pimio follows libumm's lead on
+  when to use sidecars.
+  - `ReadOptions::merge_sidecar = true` everywhere (libumm's default), so
+    sidecar edits are read back.
+  - A sidecar libumm writes is committed to LORE in the same revision as its
+    original.
+  - `.xmp` files that are sidecars are library items. Any other `.xmp` case
+    needs a new maintainer decision.
 
 ### 6. Licensing: binaries are conveyed under GPL-3.0
 

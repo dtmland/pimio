@@ -94,7 +94,10 @@ remaining v1 increments 9–12, which depend on them. See
     maintainer direction is runtime discovery, no bundling, with ExifTool a
     **required configuration step** for the user (first-run check, see 0008
     §7). Record it in 0008 as confirmed;
-  - the sidecar read policy (`merge_sidecar`);
+  - the sidecar policy: **decided 2026-12-03** (0008 §5): `merge_sidecar =
+    true` everywhere; written sidecars commit to LORE with their original in
+    one revision; sidecar `.xmp` files are library items. Follow libumm's
+    lead on sidecars generally;
   - the write policy: **decided 2026-12-02** (0007): embedded wherever libumm
     supports it (including RAW), libumm-written sidecars only where libumm has
     no embedded writer (BMP, MKV, AVI, WAV, ASF; libumm U6). Verify RAW
