@@ -2,8 +2,6 @@
 
 #include "pimio/core/metadata_reader.h"
 
-#include <QMutex>
-
 namespace pimio::metadata {
 
 /// MetadataReader backed by libumm. libumm types are kept inside this module.
@@ -19,9 +17,9 @@ public:
     bool supports(const QString &absolutePath) const override;
     std::optional<core::MetadataReadResult> read(const QString &absolutePath,
                                                  core::Error *error) const override;
-
-private:
-    mutable QMutex m_mutex;
+    QList<core::MetadataReadOutcome> readMany(const QStringList &absolutePaths,
+                                              const std::atomic<bool> &isCancelled,
+                                              core::Error *error) const override;
 };
 
 } // namespace pimio::metadata

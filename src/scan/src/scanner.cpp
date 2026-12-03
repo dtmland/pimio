@@ -198,6 +198,37 @@ core::Error Scanner::scan(const LibraryRoot &root, const std::atomic<bool> &isCa
     QList<core::DirectoryEntry> foundEntries;
     collectEntries(root.absolutePath, root.followSymlinks, *d->fs, foundEntries);
 
+    QHash<QString, core::MetadataReadOutcome> metadataReads;
+    if (d->reader != nullptr) {
+        QStringList pathsToRead;
+        for (const core::DirectoryEntry &entry : std::as_const(foundEntries)) {
+            const QString &path = entry.absolutePath;
+            if (!d->reader->supports(path)) {
+                continue;
+            }
+            const QList<core::MediaRecord> existing = byPath.value(pathKey(path));
+            if (!existing.isEmpty() && entry.identity.looksUnchangedFrom(existing.constFirst().identity)
+                && existing.constFirst().originalStorage
+                           == core::MediaRecord::OriginalStorage::Managed) {
+                continue;
+            }
+            pathsToRead.append(path);
+        }
+
+        if (!pathsToRead.isEmpty()) {
+            core::Error batchError;
+            const QList<core::MetadataReadOutcome> outcomes =
+                    d->reader->readMany(pathsToRead, isCancelled, &batchError);
+            if (batchError.isError()) {
+                d->store->discardStaged(nullptr);
+                return batchError;
+            }
+            for (const core::MetadataReadOutcome &outcome : outcomes) {
+                metadataReads.insert(pathKey(outcome.absolutePath), outcome);
+            }
+        }
+    }
+
     // Build the set of all found paths for move-detection lookup.
     QSet<QString> foundPaths;
     foundPaths.reserve(foundEntries.size());
@@ -238,6 +269,25 @@ core::Error Scanner::scan(const LibraryRoot &root, const std::atomic<bool> &isCa
             return {};
         }
         return commitBatch();
+    };
+
+    auto applyMetadataRead = [&](const QString &path, core::MediaRecord *record) {
+        if (d->reader == nullptr || !d->reader->supports(path)) {
+            return;
+        }
+        const auto read = metadataReads.constFind(pathKey(path));
+        if (read == metadataReads.cend()) {
+            return;
+        }
+        if (read->result.has_value()) {
+            record->metadata = read->result->metadata;
+            for (const core::Error &warning : std::as_const(read->result->warnings)) {
+                result->warnings.append(warning);
+            }
+        } else if (read->error.isError()) {
+            result->warnings.append(read->error.withContext(
+                    QJsonObject{{QStringLiteral("path"), path}}));
+        }
     };
 
     for (const core::DirectoryEntry &entry : std::as_const(foundEntries)) {
@@ -294,21 +344,7 @@ core::Error Scanner::scan(const LibraryRoot &root, const std::atomic<bool> &isCa
                     managedOriginalPath(existing.id, fp, QFileInfo(path).fileName());
 
             // Refresh metadata if a reader is available and supports this file.
-            if (d->reader != nullptr && d->reader->supports(path)) {
-                core::Error metaError;
-                const auto metaResult = d->reader->read(path, &metaError);
-                if (metaResult.has_value()) {
-                    existing.metadata = metaResult->metadata;
-                    // Damage the reader recovered from still has to reach the
-                    // user; the item is indexed, but not silently.
-                    for (const core::Error &warning : std::as_const(metaResult->warnings)) {
-                        result->warnings.append(warning);
-                    }
-                } else if (metaError.isError()) {
-                    result->warnings.append(metaError.withContext(
-                        QJsonObject{{QStringLiteral("path"), path}}));
-                }
-            }
+            applyMetadataRead(path, &existing);
             existing.metadata.fileName = QFileInfo(path).fileName();
             existing.metadata.folderPath = QFileInfo(path).absolutePath();
 
@@ -381,21 +417,9 @@ core::Error Scanner::scan(const LibraryRoot &root, const std::atomic<bool> &isCa
             newRecord.metadata.folderPath = QFileInfo(path).absolutePath();
 
             // Read metadata if a reader is available.
-            if (d->reader != nullptr && d->reader->supports(path)) {
-                core::Error metaError;
-                const auto metaResult = d->reader->read(path, &metaError);
-                if (metaResult.has_value()) {
-                    newRecord.metadata = metaResult->metadata;
-                    newRecord.metadata.fileName = QFileInfo(path).fileName();
-                    newRecord.metadata.folderPath = QFileInfo(path).absolutePath();
-                    for (const core::Error &warning : std::as_const(metaResult->warnings)) {
-                        result->warnings.append(warning);
-                    }
-                } else if (metaError.isError()) {
-                    result->warnings.append(metaError.withContext(
-                        QJsonObject{{QStringLiteral("path"), path}}));
-                }
-            }
+            applyMetadataRead(path, &newRecord);
+            newRecord.metadata.fileName = QFileInfo(path).fileName();
+            newRecord.metadata.folderPath = QFileInfo(path).absolutePath();
 
             core::Error stageError;
             const bool managedBytesUnchanged =

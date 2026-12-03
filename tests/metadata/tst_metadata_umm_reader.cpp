@@ -40,6 +40,7 @@ private slots:
     void jpegExposesCanonicalAndTechnicalMetadata();
     void videoTechnicalValuesComeFromLibumm();
     void sidecarMergeUsesLibummResolution();
+    void selectiveBatchReadsPreserveInputOrder();
     void unsupportedAndMissingFilesHaveStableErrors();
 };
 
@@ -110,6 +111,29 @@ void TestMetadataUmmReader::sidecarMergeUsesLibummResolution()
                         [](const core::MetadataValueSource &source) {
                             return source.origin == core::MetadataOrigin::Sidecar;
                         }));
+}
+
+void TestMetadataUmmReader::selectiveBatchReadsPreserveInputOrder()
+{
+    metadata::UmmMetadataReader reader;
+    const QString path = fixture(QStringLiteral("images/jpeg-exif-offset.jpg"));
+    const QStringList paths{path, path};
+    std::atomic<bool> cancelled{false};
+    core::Error error;
+
+    const QList<core::MetadataReadOutcome> outcomes =
+            reader.readMany(paths, cancelled, &error);
+
+    QVERIFY2(!error.isError(), qPrintable(error.message()));
+    QCOMPARE(outcomes.size(), paths.size());
+    for (qsizetype i = 0; i < outcomes.size(); ++i) {
+        QCOMPARE(outcomes.at(i).absolutePath, paths.at(i));
+        QVERIFY2(outcomes.at(i).result.has_value(),
+                 qPrintable(outcomes.at(i).error.message()));
+        QVERIFY(outcomes.at(i).result->metadata
+                        .canonicalProperty(QStringLiteral("iptc.photo.dateCreated")));
+        QVERIFY(outcomes.at(i).result->metadata.nonCanonicalEntries.isEmpty());
+    }
 }
 
 void TestMetadataUmmReader::unsupportedAndMissingFilesHaveStableErrors()

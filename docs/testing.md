@@ -45,9 +45,10 @@ As libumm migration M3/M5 progresses
 tests exercise the libumm adapter against the fixture corpus. Cases that
 need ExifTool (video and HEIC/AVIF writes) skip with a visible reason when
 libumm reports `backend_unavailable`. CI installs ExifTool so these cases run
-there. `metadata.umm_reader` currently covers the M3 adapter's JPEG/video
-technical values, sidecar merge, and error mapping. The legacy golden-reader
-tests remain until the built-in parser cleanup is completed. Tests above
+there. The scanner batches refresh reads through the adapter's selective
+`readMany` path; direct single-file reads remain full reads for the metadata
+detail view. `metadata.umm_reader` covers canonical and technical values,
+sidecar merge, error mapping, and selective batch ordering. Tests above
 `src/metadata/` keep using `FakeMetadataReader` and never link libumm.
 
 ### LORE server promotion contract
