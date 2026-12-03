@@ -40,7 +40,7 @@ bool MetadataWriter::write(const QString &absolutePath, const MediaMetadata &met
 {
     return writeBatch(
             {MetadataWriteRequest{absolutePath, metadata, expectedFingerprint, std::nullopt,
-                                  nullptr}},
+                                  nullptr, {}}},
             error);
 }
 

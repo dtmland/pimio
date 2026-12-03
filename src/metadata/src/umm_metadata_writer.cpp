@@ -39,6 +39,17 @@ std::filesystem::path filePath(const QString &path)
 #endif
 }
 
+QString fromFilePath(const std::filesystem::path &path)
+{
+#ifdef Q_OS_WIN
+    return QString::fromStdWString(path.wstring());
+#else
+    const std::u8string utf8 = path.u8string();
+    return QString::fromUtf8(reinterpret_cast<const char *>(utf8.data()),
+                             static_cast<qsizetype>(utf8.size()));
+#endif
+}
+
 QString fromUtf8(const std::string &value)
 {
     return QString::fromUtf8(value.data(), static_cast<qsizetype>(value.size()));
@@ -426,6 +437,9 @@ QList<QString> changedProperties(const core::MetadataWriteRequest &request,
 bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken &cancel,
               core::Error *error)
 {
+    if (request.sidecarOutput) {
+        *request.sidecarOutput = std::nullopt;
+    }
     if (cancel.cancelled()) {
         assignError(error, core::ErrorCode::Cancelled,
                     QStringLiteral("Metadata write was cancelled."), request.absolutePath);
@@ -469,10 +483,64 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
     }
     metadataResult = read.value();
     QMap<QString, std::optional<umm::Value>> expected;
+    std::optional<umm::StoragePolicy> writePolicy;
 
     for (const QString &id : changed) {
         const QByteArray propertyId = id.toUtf8();
         const auto *desired = request.metadata.canonicalProperty(id);
+        const auto definition = umm::registry().find(
+                std::string_view(propertyId.constData(),
+                                 static_cast<std::size_t>(propertyId.size())));
+        if (!definition) {
+            assignError(error, core::ErrorCode::UnsupportedMedia,
+                        QStringLiteral("Unknown canonical property: %1").arg(id),
+                        request.absolutePath);
+            return false;
+        }
+
+        const auto embeddedAccess = umm::propertyAccess(
+                filePath(request.absolutePath),
+                std::string_view(propertyId.constData(),
+                                 static_cast<std::size_t>(propertyId.size())),
+                umm::StoragePolicy::embedded_only);
+        if (!embeddedAccess) {
+            assignError(error, embeddedAccess.error(), request.absolutePath);
+            return false;
+        }
+        umm::StoragePolicy propertyPolicy = umm::StoragePolicy::embedded_only;
+        const auto writable = [](const umm::PropertyAccess &access) {
+            return access.access == umm::Access::read_write
+                   || access.access == umm::Access::create;
+        };
+        if (!writable(embeddedAccess.value())) {
+            const auto sidecarAccess = umm::propertyAccess(
+                    filePath(request.absolutePath),
+                    std::string_view(propertyId.constData(),
+                                     static_cast<std::size_t>(propertyId.size())),
+                    umm::StoragePolicy::sidecar_only);
+            if (!sidecarAccess) {
+                assignError(error, sidecarAccess.error(), request.absolutePath);
+                return false;
+            }
+            if (!writable(sidecarAccess.value())) {
+                const QString reason = sidecarAccess.value().message.empty()
+                                               ? fromUtf8(std::string(umm::to_string(
+                                                         sidecarAccess.value().reason)))
+                                               : fromUtf8(sidecarAccess.value().message);
+                assignError(error, core::ErrorCode::UnsupportedMedia, reason,
+                            request.absolutePath);
+                return false;
+            }
+            propertyPolicy = umm::StoragePolicy::sidecar_only;
+        }
+        if (writePolicy && *writePolicy != propertyPolicy) {
+            assignError(error, core::ErrorCode::UnsupportedMedia,
+                        QStringLiteral("The changed properties require different storage policies."),
+                        request.absolutePath);
+            return false;
+        }
+        writePolicy = propertyPolicy;
+
         const bool remove = desired == nullptr || desired->value.isNull();
         if (remove) {
             const auto removed = metadataResult.remove(
@@ -484,36 +552,6 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
             }
             expected.insert(id, std::nullopt);
             continue;
-        }
-
-        const auto definition = umm::registry().find(
-                std::string_view(propertyId.constData(),
-                                 static_cast<std::size_t>(propertyId.size())));
-        if (!definition) {
-            assignError(error, core::ErrorCode::UnsupportedMedia,
-                        QStringLiteral("Unknown canonical property: %1").arg(id),
-                        request.absolutePath);
-            return false;
-        }
-
-        const auto access = umm::propertyAccess(
-                filePath(request.absolutePath),
-                std::string_view(propertyId.constData(),
-                                 static_cast<std::size_t>(propertyId.size())),
-                umm::StoragePolicy::embedded_only);
-        if (!access) {
-            assignError(error, access.error(), request.absolutePath);
-            return false;
-        }
-        if (access.value().access != umm::Access::read_write
-            && access.value().access != umm::Access::create) {
-            const QString reason = access.value().message.empty()
-                                           ? fromUtf8(std::string(umm::to_string(
-                                                     access.value().reason)))
-                                           : fromUtf8(access.value().message);
-            assignError(error, core::ErrorCode::UnsupportedMedia, reason,
-                        request.absolutePath);
-            return false;
         }
 
         const auto value = valueFromJson(desired->value, definition->datatype,
@@ -556,12 +594,22 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
     }
 
     umm::WriteOptions options;
-    options.policy = umm::StoragePolicy::embedded_only;
+    options.policy = writePolicy.value_or(umm::StoragePolicy::embedded_only);
     options.durable = true;
     options.cancel = cancel;
     const auto written = umm::write(filePath(request.absolutePath), metadataResult, options);
     if (!written) {
         assignError(error, written.error(), request.absolutePath);
+        return false;
+    }
+    const umm::StorageDecision::Method expectedMethod =
+            options.policy == umm::StoragePolicy::sidecar_only
+                    ? umm::StorageDecision::Method::sidecar
+                    : umm::StorageDecision::Method::embedded;
+    if (written.value().decision.method != expectedMethod) {
+        assignError(error, core::ErrorCode::Internal,
+                    QStringLiteral("libumm used an unexpected metadata storage method."),
+                    request.absolutePath);
         return false;
     }
 
@@ -585,7 +633,7 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
             }
         } else {
             const QByteArray id = it.key().toUtf8();
-            const auto *definition = umm::registry().find(
+            const auto definition = umm::registry().find(
                     std::string_view(id.constData(), static_cast<std::size_t>(id.size())));
             const auto actualValue = actual && definition
                                              ? valueFromJson(actual->value,
@@ -611,6 +659,26 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
             return false;
         }
     }
+    if (options.policy == umm::StoragePolicy::sidecar_only && request.sidecarOutput) {
+        const auto path = umm::findSidecar(filePath(request.absolutePath));
+        if (!path) {
+            assignError(error, core::ErrorCode::CorruptData,
+                        QStringLiteral("libumm did not create its paired XMP sidecar."),
+                        request.absolutePath);
+            return false;
+        }
+        const QString sidecarPath = fromFilePath(*path);
+        core::Error sidecarReadError;
+        const auto sidecar = reader.read(sidecarPath, &sidecarReadError);
+        if (!sidecar) {
+            assignError(error, core::ErrorCode::CorruptData,
+                        QStringLiteral("The written XMP sidecar could not be reread: %1")
+                                .arg(sidecarReadError.message()),
+                        sidecarPath);
+            return false;
+        }
+        *request.sidecarOutput = core::MetadataWriteSidecar{sidecarPath, sidecar->metadata};
+    }
     return true;
 }
 
@@ -635,7 +703,8 @@ bool UmmMetadataWriter::writeBatch(
     }
 
     return UmmWorker::instance().run([&requests, cancellation, error] {
-        umm::CancelToken cancel;
+        umm::CancelToken cancel = cancellation ? umm::CancelToken::create()
+                                               : umm::CancelToken{};
         std::jthread watcher;
         if (cancellation) {
             if (cancellation->load()) {

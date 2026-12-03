@@ -306,7 +306,7 @@ void TestMetadataEditService::concurrentSidecarConflictRestoresOriginal()
     sidecar.close();
 
     QVERIFY(!edits.save(QStringLiteral("Save"), &error));
-    QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::CorruptData));
+    QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::Conflict));
     QCOMPARE(contents(path), before);
     QVERIFY(edits.hasStagedEdits());
     QVERIFY(QFile::remove(sidecar.fileName()));
@@ -316,6 +316,6 @@ void TestMetadataEditService::concurrentSidecarConflictRestoresOriginal()
     QVERIFY(contents(path) != before);
 }
 
-QTEST_APPLESS_MAIN(TestMetadataEditService)
+QTEST_GUILESS_MAIN(TestMetadataEditService)
 
 #include "tst_metadata_edit_service.moc"

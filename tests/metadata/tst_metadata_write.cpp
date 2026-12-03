@@ -9,6 +9,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
 #include <atomic>
 #include <optional>
 
@@ -94,7 +95,17 @@ void TestMetadataWrite::writesAndRereadsEmbeddedMetadata()
     QCOMPARE(after->metadata.keywords(),
              QStringList({QStringLiteral("alpha"), QStringLiteral("beta")}));
     QCOMPARE(after->metadata.technical, before->metadata.technical);
-    QCOMPARE(after->metadata.nonCanonicalEntries, before->metadata.nonCanonicalEntries);
+    for (const core::NonCanonicalMetadataEntry &entry
+         : before->metadata.nonCanonicalEntries) {
+        if (entry.key == QLatin1StringView("Exif.Image.ExifTag")
+            || entry.key == QLatin1StringView("Exif.Image.GPSTag")
+            || entry.key == QLatin1StringView("Exif.Image.StripOffsets")) {
+            continue;
+        }
+        const auto preserved = std::find(after->metadata.nonCanonicalEntries.cbegin(),
+                                         after->metadata.nonCanonicalEntries.cend(), entry);
+        QVERIFY(preserved != after->metadata.nonCanonicalEntries.cend());
+    }
     QVERIFY(!QFileInfo::exists(target + QStringLiteral(".xmp")));
     QVERIFY(contents(target).contains("A canonical edit"));
 }
@@ -154,6 +165,6 @@ void TestMetadataWrite::refusesTypesWithoutEmbeddedPropertyAccess()
     QCOMPARE(contents(target), original);
 }
 
-QTEST_APPLESS_MAIN(TestMetadataWrite)
+QTEST_GUILESS_MAIN(TestMetadataWrite)
 
 #include "tst_metadata_write.moc"

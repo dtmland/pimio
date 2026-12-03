@@ -7,6 +7,7 @@
 #include <QStringList>
 
 #include <atomic>
+#include <memory>
 #include <optional>
 
 namespace pimio::core {
@@ -60,6 +61,12 @@ public:
                                                 Error *error) const;
 };
 
+struct MetadataWriteSidecar
+{
+    QString absolutePath;
+    MediaMetadata metadata;
+};
+
 struct MetadataWriteRequest
 {
     QString absolutePath;
@@ -67,6 +74,7 @@ struct MetadataWriteRequest
     ContentFingerprint expectedFingerprint;
     std::optional<MediaMetadata> originalMetadata;
     const std::atomic<bool> *cancellation = nullptr;
+    std::shared_ptr<std::optional<MetadataWriteSidecar>> sidecarOutput;
 };
 
 /// Portable metadata write boundary.
