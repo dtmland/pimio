@@ -223,6 +223,12 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
 - Nothing calls libumm yet; the library is only linked into `pimio_metadata`.
 - **Done when:** all contexts build with libumm, build contracts pass, and
   `docs/build-architecture.md` describes the pin.
+- **Done (2026-12-03):** `cmake/PimioUmm.cmake` holds the pin and
+  `pimio_acquire_umm()`; `PIMIO_USE_SYSTEM_LIBUMM` is provided. `pimio_metadata`
+  links `umm::umm` and exposes `linkedUmmVersion()`, checked by
+  `metadata.umm_link`. No new system packages: M0 showed FetchContent copies
+  of Expat/zlib suffice. Because FetchContent needs only CMake, no workflow or
+  harness change was required.
 
 ### M2 — Canonical metadata model in core
 

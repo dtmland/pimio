@@ -58,7 +58,7 @@ libumm the only metadata engine and supersedes
 
 | Component | Version | Features enabled | Boundary | License | Source | Modified? | Redistributed? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| libumm | 0.3.0 (planned; pin in `cmake/PimioUmm.cmake` at migration M1) | Canonical IPTC photo/video read/write, read-only non-canonical view | Statically linked into `pimio_metadata` | Apache-2.0 (confirmed upstream 2026-12-02; binaries with Exiv2 are GPL-3.0) | https://github.com/dtmland/libumm/releases/tag/v0.3.0 | No | Yes |
+| libumm | 0.3.0 (pin in `cmake/PimioUmm.cmake`) | Canonical IPTC photo/video read/write, read-only non-canonical view | Statically linked into `pimio_metadata` | Apache-2.0 (confirmed upstream 2026-12-02; binaries with Exiv2 are GPL-3.0) | https://github.com/dtmland/libumm/releases/tag/v0.3.0 | No | Yes |
 | Exiv2 | 0.28.9 (pinned by libumm `tools/build/backends.env`) | In-process EXIF/IPTC/XMP backend | Statically linked inside libumm | GPL-2.0-or-later, so the binary is **conveyed under GPL-3.0** | https://github.com/Exiv2/exiv2 | No | Yes |
 | Expat | as pinned by libumm | XMP parsing for Exiv2 | Statically linked inside libumm | MIT | per libumm `corresponding-source.json` | No | Yes |
 | zlib | as pinned by libumm | Compression for Exiv2 | Statically linked inside libumm | Zlib | per libumm `corresponding-source.json` | No | Yes |
