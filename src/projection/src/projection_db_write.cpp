@@ -22,12 +22,15 @@ QString canonicalSearchText(const core::MediaMetadata &metadata)
 
 QString nonCanonicalSearchText(const core::MediaMetadata &metadata)
 {
-    QStringList values;
+    QStringList values{metadata.technical.cameraMake, metadata.technical.cameraModel,
+                        metadata.technical.lensModel};
     for (const core::NonCanonicalMetadataEntry &entry : metadata.nonCanonicalEntries) {
         if (entry.value.isString() && !entry.value.toString().isEmpty()) {
             values.append(entry.value.toString());
         }
     }
+    values.removeAll(QString());
+    values.removeDuplicates();
     return values.join(QLatin1Char(' '));
 }
 

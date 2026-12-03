@@ -228,9 +228,10 @@ void TestProjectionMetadata::fullTextSearchMatchesNonCanonicalMetadata()
     testing::MemoryDurableStore store(clock);
 
     core::MediaRecord record = makeRecord("camera.jpg");
+    record.metadata.technical.cameraModel = QStringLiteral("Zephyr camera");
     record.metadata.nonCanonicalEntries.append(
-        {QStringLiteral("Exif.Photo"), QStringLiteral("LensModel"),
-         QStringLiteral("Zephyr 35mm prime")});
+        {QStringLiteral("Exif.Photo"), QStringLiteral("ImageDescription"),
+         QStringLiteral("Rare embossed print")});
     const core::MediaId target = addRecord(store, record);
     addRecord(store, makeRecord("other.jpg"));
 
@@ -239,8 +240,10 @@ void TestProjectionMetadata::fullTextSearchMatchesNonCanonicalMetadata()
     rebuild(db, store);
 
     core::Error err;
-    const QList<core::MediaId> found = db.searchText(QStringLiteral("zephyr"), &err);
-    QVERIFY(!err.isError());
-    QCOMPARE(found.size(), 1);
-    PIMIO_COMPARE_ID(found.front(), target);
+    for (const QString &term : {QStringLiteral("zephyr"), QStringLiteral("embossed")}) {
+        const QList<core::MediaId> found = db.searchText(term, &err);
+        QVERIFY2(!err.isError(), qPrintable(err.message()));
+        QCOMPARE(found.size(), 1);
+        PIMIO_COMPARE_ID(found.front(), target);
+    }
 }
