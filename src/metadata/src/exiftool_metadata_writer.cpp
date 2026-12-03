@@ -1,6 +1,6 @@
 #include "pimio/metadata/exiftool_metadata_writer.h"
 
-#include "pimio/metadata/builtin_metadata_reader.h"
+#include "pimio/metadata/umm_metadata_reader.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -182,7 +182,7 @@ bool ExifToolMetadataWriter::writeBatch(
         return false;
     }
 
-    BuiltinMetadataReader reader;
+    UmmMetadataReader reader;
     for (const core::MetadataWriteRequest &request : requests) {
         core::Error readError;
         const auto result = reader.read(request.absolutePath, &readError);

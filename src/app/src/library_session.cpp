@@ -8,8 +8,8 @@
 #include "pimio/core/error.h"
 #include "pimio/core/job.h"
 #include "pimio/editing/metadata_edit_service.h"
-#include "pimio/metadata/builtin_metadata_reader.h"
 #include "pimio/metadata/exiftool_metadata_writer.h"
+#include "pimio/metadata/umm_metadata_reader.h"
 #include "pimio/projection/job_dispatcher.h"
 #include "pimio/projection/job_queue.h"
 #include "pimio/projection/projection_database.h"
@@ -118,7 +118,7 @@ public:
     }
 
     std::unique_ptr<scan::QtFileSystem> fileSystem;
-    std::unique_ptr<metadata::BuiltinMetadataReader> metadataReader;
+    std::unique_ptr<metadata::UmmMetadataReader> metadataReader;
     std::unique_ptr<metadata::ExifToolMetadataWriter> metadataWriter;
     std::unique_ptr<editing::MetadataEditService> editService;
 
@@ -788,7 +788,7 @@ void LibrarySession::start()
     d->jobQueue->recoverInterruptedJobs(nullptr);
 
     d->fileSystem = std::make_unique<scan::QtFileSystem>();
-    d->metadataReader = std::make_unique<metadata::BuiltinMetadataReader>(d->fileSystem.get());
+    d->metadataReader = std::make_unique<metadata::UmmMetadataReader>();
     d->scanner = std::make_unique<scan::Scanner>(d->fileSystem.get(), d->metadataReader.get(),
                                                  d->store);
     // Committing in batches is what lets the grid fill in while the scan is

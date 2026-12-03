@@ -38,15 +38,17 @@ QT_QPA_PLATFORM=offscreen ./pimio --self-check   # pimio.bat --self-check on Win
 ./pimio-doctor                                    # pimio-doctor.ps1 on Windows
 ```
 
-### Metadata tests and libumm (planned)
+### Metadata tests and libumm (migration in progress)
 
-After libumm migration M3/M5
+As libumm migration M3/M5 progresses
 ([decision 0008](decisions/0008-libumm-metadata-engine.md)), `metadata.*`
 tests exercise the libumm adapter against the fixture corpus. Cases that
 need ExifTool (video and HEIC/AVIF writes) skip with a visible reason when
 libumm reports `backend_unavailable`. CI installs ExifTool so these cases run
-there. Tests above `src/metadata/` keep using `FakeMetadataReader` and never
-link libumm.
+there. `metadata.umm_reader` currently covers the M3 adapter's JPEG/video
+technical values, sidecar merge, and error mapping. The legacy golden-reader
+tests remain until the built-in parser cleanup is completed. Tests above
+`src/metadata/` keep using `FakeMetadataReader` and never link libumm.
 
 ### LORE server promotion contract
 
