@@ -7,16 +7,16 @@
 # repeat the pin elsewhere. libumm records its own Exiv2/Expat/zlib/ExifTool
 # pins; pimio must not duplicate them.
 #
-# v0.3.0 is a pre-release with an unstable C++ ABI (SOVERSION 0.3), so each pin
+# v0.3.x is a pre-release with an unstable C++ ABI (SOVERSION 0.3), so each pin
 # bump is a deliberate change that reruns the adapter tests.
 #
 # libumm is built statically with its private Exiv2. Binaries containing it are
 # conveyed under GPL-3.0 (see docs/dependency-bom.md).
 
-set(PIMIO_UMM_VERSION "0.3.0" CACHE STRING
+set(PIMIO_UMM_VERSION "0.3.1" CACHE STRING
     "Pinned libumm release consumed by pimio. Changing this requires a new checksum.")
 
-set(PIMIO_UMM_SHA256 "048b62d9540e08f02269af0346442a1c27bda6dab960991df993d5ac079b743c"
+set(PIMIO_UMM_SHA256 "5e972bf0facf3cdd70eba27ca12ed794be70309fd1a6af49fe8ad61ff35abed6"
     CACHE STRING "SHA-256 of the libumm source archive (from the release SHA256SUMS).")
 
 set(PIMIO_UMM_URL
