@@ -292,9 +292,18 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   video technical upcasts, and libumm conflict reports. `metadata.umm_reader`
   covers JPEG/video reads, sidecar merging, and stable error mapping. The scan
   path still uses one full `umm::read` per file; a conflict report adds a
-  second libumm read only when a property is conflicted. `readMany`/selective
-  scan reads, a shared metadata worker, parser removal, and the complete
-  adapter golden suite remain.
+  second libumm read only when a property is conflicted.
+- **Done (2026-12-04):** `BuiltinMetadataReader` and the built-in parsers are
+  deleted, and `metadata.golden` is rewritten as adapter tests over the
+  fixture corpus (ExifTool-dependent cases skip with libumm's reason). The
+  write test now rereads through `UmmMetadataReader`. libumm's behavior
+  differs from the old reader in these ways, which the tests record:
+  empty and non-media files with a `.jpg` extension report `corruptData`
+  (not `unsupportedMedia`), the garbage-EXIF fixture is rejected as
+  unrecognized media instead of read with a warning, and a sidecar that
+  records the same instant as the embedded block yields no conflict. The
+  scanner still indexes unreadable files with a warning. `readMany`/selective
+  scan reads and a shared metadata worker remain.
 - **Done when:** scanning a library goes only through libumm, and the
   `metadata.*` tests pass on all platforms.
 

@@ -35,7 +35,7 @@ deliverable narrative. Older detail is available in git history.
 | M0 | libumm: decisions, licensing, spike ([plan](libumm-migration.md)) | Complete (Apache-2.0 source license; three-platform spike; U15 filed upstream) |
 | M1 | libumm: build integration of the pin in every context | Complete (`cmake/PimioUmm.cmake`; link probe `metadata.umm_link`; build contract) |
 | M2 | libumm: canonical metadata model in core | Complete (canonical JSON model; schema 3) |
-| M3 | libumm: read adapter replaces built-in reader | In progress (adapter and production scan wiring; batch/selective reads remain) |
+| M3 | libumm: read adapter replaces built-in reader | In progress (adapter, scan wiring, parser removal, and adapter golden tests done; `readMany`/worker remain) |
 | M4 | libumm: projection and search on canonical properties | Not started |
 | M5 | libumm: write path via `umm::write` | Not started |
 | M6 | libumm: canonical editor, read-only "All metadata", capability gating | Not started |
@@ -136,8 +136,9 @@ configuration step (0008 §7), sidecar merging follows libumm and sidecars are
 library items (0008 §5), and writes use embedded storage wherever available
 with libumm-written sidecars only where there is no embedded writer (0007).
 M0–M2 are complete; M3 is in progress with `UmmMetadataReader` wired into
-production scanning. Batched/selective scan reads and the remaining M3
-acceptance evidence are outstanding.
+production scanning. The built-in reader and its parsers are deleted and the
+golden suite is rewritten as libumm adapter tests. Batched/selective scan
+reads (`readMany`) and the shared metadata worker are outstanding.
 
 ### Increment 9 — Timestamp repair and organization — Not started
 
