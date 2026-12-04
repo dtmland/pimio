@@ -201,13 +201,16 @@ void TestMetadataWrite::conflictsAndCancellationPreserveBytes()
 void TestMetadataWrite::resolvesConflictAcrossCarriers_data()
 {
     QTest::addColumn<bool>("chooseEmbedded");
-    QTest::newRow("embedded") << true;
-    QTest::newRow("sidecar") << false;
+    QTest::addColumn<bool>("chooseCurrent");
+    QTest::newRow("embedded-with-rating") << true << false;
+    QTest::newRow("sidecar-with-rating") << false << false;
+    QTest::newRow("current-without-other-edits") << false << true;
 }
 
 void TestMetadataWrite::resolvesConflictAcrossCarriers()
 {
     QFETCH(bool, chooseEmbedded);
+    QFETCH(bool, chooseCurrent);
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     const QString path = directory.filePath(QStringLiteral("photo.jpg"));
@@ -230,15 +233,21 @@ void TestMetadataWrite::resolvesConflictAcrossCarriers()
             read->metadata.conflicts.cbegin(), read->metadata.conflicts.cend(),
             [&id](const core::MetadataConflict &item) { return item.propertyId == id; });
     QVERIFY(conflict != read->metadata.conflicts.cend());
+    QVERIFY(read->metadata.canonicalProperty(id));
     const auto candidate = std::find_if(
             conflict->sources.cbegin(), conflict->sources.cend(),
-            [chooseEmbedded](const core::MetadataValueSource &source) {
-                return source.origin == (chooseEmbedded ? core::MetadataOrigin::Embedded
-                                                        : core::MetadataOrigin::Sidecar);
+            [chooseEmbedded, chooseCurrent, &read, &id](const core::MetadataValueSource &source) {
+                return chooseCurrent
+                               ? source.value == read->metadata.canonicalProperty(id)->value
+                               : source.origin == (chooseEmbedded ? core::MetadataOrigin::Embedded
+                                                                  : core::MetadataOrigin::Sidecar);
             });
     QVERIFY(candidate != conflict->sources.cend());
     metadata = read->metadata;
     metadata.setCanonicalProperty(id, {candidate->value, QStringLiteral("resolved"), {*candidate}});
+    if (!chooseCurrent) {
+        metadata.setRating(4);
+    }
     metadata.conflicts.erase(std::remove_if(
             metadata.conflicts.begin(), metadata.conflicts.end(),
             [&id](const core::MetadataConflict &item) { return item.propertyId == id; }),
@@ -248,16 +257,27 @@ void TestMetadataWrite::resolvesConflictAcrossCarriers()
     const core::MetadataWriteRequest request{path, metadata, fingerprint(path),
                                              read->metadata, nullptr, sidecarOutput,
                                              metadataOutput};
+    const QByteArray originalBytes = contents(path);
+    const QByteArray sidecarBytes = contents(sidecarPath);
+    auto cancelledRequest = request;
+    const std::atomic<bool> cancelled{true};
+    cancelledRequest.cancellation = &cancelled;
+    QVERIFY(!writer.writeBatch({cancelledRequest}, &error));
+    QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::Cancelled));
+    QCOMPARE(contents(path), originalBytes);
+    QCOMPARE(contents(sidecarPath), sidecarBytes);
     QVERIFY2(writer.writeBatch({request}, &error), qPrintable(error.message()));
     QVERIFY(sidecarOutput->has_value());
     QVERIFY(metadataOutput->has_value());
-    const QString title = chooseEmbedded ? QStringLiteral("Embedded title")
-                                        : QStringLiteral("Sidecar title");
+    const QString title = chooseCurrent ? read->metadata.title()
+                                       : chooseEmbedded ? QStringLiteral("Embedded title")
+                                                        : QStringLiteral("Sidecar title");
     QCOMPARE((*sidecarOutput)->metadata.title(), title);
     QCOMPARE((*metadataOutput)->title(), title);
     const auto after = reader.read(path, &error);
     QVERIFY2(after.has_value(), qPrintable(error.message()));
     QCOMPARE(after->metadata.title(), title);
+    QCOMPARE(after->metadata.rating(), chooseCurrent ? read->metadata.rating() : 4);
     QVERIFY(std::none_of(after->metadata.conflicts.cbegin(), after->metadata.conflicts.cend(),
                          [&id](const core::MetadataConflict &item) {
                              return item.propertyId == id;

@@ -147,6 +147,12 @@ void TestAppSmoke::detailPresentsCanonicalMetadataAndCapabilities()
     QVERIFY(QMetaObject::invokeMethod(chooseValue, "clicked"));
     QCOMPARE(session.chosenConflictProperty, QStringLiteral("iptc.photo.title"));
     QCOMPARE(session.chosenConflictSource, 0);
+    auto *save = window->findChild<QObject *>(QStringLiteral("saveMetadataButton"));
+    QVERIFY(save != nullptr);
+    QVERIFY(QMetaObject::invokeMethod(save, "clicked"));
+    QTRY_VERIFY(findVisualItem(window->contentItem(),
+                               QStringLiteral("chooseConflictValueButton")) == nullptr);
+    QCOMPARE(title->property("text").toString(), QStringLiteral("Edited title"));
 }
 
 void TestAppSmoke::readyThumbnailUsesImageProvider()

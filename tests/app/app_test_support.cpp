@@ -201,6 +201,12 @@ bool SyntheticLibrarySession::stageConflictValue(const QString &, const QString 
 
 bool SyntheticLibrarySession::saveEdits(const QString &)
 {
+    for (auto it = m_stagedMetadata.cbegin(); it != m_stagedMetadata.cend(); ++it) {
+        m_details.insert(it.key(), it.value());
+    }
+    if (!chosenConflictProperty.isEmpty()) {
+        m_details.insert(QStringLiteral("conflicts"), QVariantList{});
+    }
     m_hasUnsavedEdits = false;
     emit sessionStateChanged();
     return true;

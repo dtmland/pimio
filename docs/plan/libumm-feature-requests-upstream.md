@@ -10,9 +10,9 @@ current sources before implementing.
 These requests come from a desktop application that organizes large local
 photo and video libraries.
 
-> **Status (libumm v0.3.0, 2026-12-02):** the "Status in v0.3.0" column
-> summarizes the result. The request text below is kept as written against
-> v0.1.2. libumm's own
+> **Status:** the "Current status" column records delivery. Original U1–U14
+> request text is kept as written against v0.1.2; U16/U17 were subsequently
+> delivered in v0.3.2. libumm's own
 > [status table](https://github.com/dtmland/libumm/blob/v0.3.0/docs/feature-request-1.md)
 > is authoritative.
 
@@ -41,7 +41,7 @@ photo and video libraries.
 
 ## Summary
 
-| # | Request | Priority | Verified against v0.1.2 | Caller impact | Status in v0.3.0 |
+| # | Request | Priority | Verified against v0.1.2 | Caller impact | Current status |
 | --- | --- | --- | --- | --- | --- |
 | [U1](#u1-concurrent-reads--thread-safety-contract) | Concurrent reads / thread-safety contract | **Blocking** for scan throughput | Confirmed gap | Parallel scan and watch | Delivered, limits (Exiv2 stays serialized) |
 | [U9](#u9-cancellation-and-deadlines-per-call) | Cancellation and deadlines per call | Important | Confirmed gap | Cancel and shutdown | Delivered, limits |
@@ -54,11 +54,11 @@ photo and video libraries.
 | [U12](#u12-legacy-and-hierarchical-keyword-sources) | Legacy and hierarchical keyword/title sources | Important | Deferred upstream ("later") | Import of existing libraries | Delivered, limits (opt-in up groups) |
 | [U13](#u13-people-regions-cross-media) | People regions, cross-media | Nice to have | Deferred upstream ("later") | Face tagging | Delivered, limits (read only) |
 | [U14](#u14-payload-fingerprint-excluding-metadata) | Payload fingerprint excluding metadata | Nice to have | Confirmed gap | Duplicate detection | Delivered, limits (`payloadDigest`) |
-| [U16](#u16-cross-media-accessor-getter-transpositions) | Cross-media accessor getter transpositions | Important | Confirmed gap | Cross-media getters | Open in v0.3.1 |
+| [U16](#u16-cross-media-accessor-getter-transpositions) | Cross-media accessor getter transpositions | Important | Confirmed gap | Cross-media getters | Delivered in v0.3.2 |
 | [U5](#u5-read-from-bytes-or-a-stream) | Read from bytes or a stream | Nice to have | Confirmed gap | Non-path reads | Delivered (bytes only) |
 | [U6](#u6-canonical-mappings-for-more-types) | Canonical mappings for BMP, MKV, AVI, WAV, ASF | Nice to have | Confirmed gap | Editing those types | Delivered, limits (sidecar-only editing) |
 | [U7](#u7-application-packaging-and-exiftool-configuration-guidance) | Packaging and ExifTool configuration guidance | Important | Partly documented | Shipping a GUI that links libumm | Delivered (install guide) |
-| [U17](#u17-resolve-conflicts-across-metadata-carriers) | Resolve conflicts across metadata carriers | Important | Confirmed gap in v0.3.1 | Conflict resolution | Not delivered in v0.3.1 |
+| [U17](#u17-resolve-conflicts-across-metadata-carriers) | Resolve conflicts across metadata carriers | Important | Confirmed gap in v0.3.1 | Conflict resolution | Delivered in v0.3.2 |
 
 Already in libumm, so **not** requested: GPS track import and capture-time
 matching (`importTrack`, `matchTrack` in `track.hpp`), cross-media `rating()`
@@ -409,6 +409,8 @@ available, and keep the result consistent between backends.
 
 ## U16. Cross-media accessor getter transpositions
 
+**Delivered in v0.3.2.** Request text below records the original gap.
+
 **Priority:** Important for applications that edit canonical metadata across
 photo and video domains.
 
@@ -436,6 +438,9 @@ metadata, while the domain-specific `get(id)` values retain their registered
 types.
 
 ## U17. Resolve conflicts across metadata carriers
+
+**Delivered in v0.3.2** through `resolveConflict`. Request text below records
+the original gap.
 
 **Priority:** Important for applications that edit canonical metadata when an
 embedded metadata block and a paired sidecar disagree.

@@ -421,12 +421,12 @@ bool sameValue(const core::CanonicalPropertyValue *left,
            || (left != nullptr && right != nullptr && left->value == right->value);
 }
 
-bool hasConflict(const core::MediaMetadata &metadata, const QString &id)
+const core::MetadataConflict *conflictFor(const core::MediaMetadata &metadata, const QString &id)
 {
-    return std::any_of(metadata.conflicts.cbegin(), metadata.conflicts.cend(),
-                       [&id](const core::MetadataConflict &conflict) {
-                           return conflict.propertyId == id;
-                       });
+    const auto it = std::find_if(
+            metadata.conflicts.cbegin(), metadata.conflicts.cend(),
+            [&id](const core::MetadataConflict &conflict) { return conflict.propertyId == id; });
+    return it == metadata.conflicts.cend() ? nullptr : &*it;
 }
 
 QList<QString> changedProperties(const core::MetadataWriteRequest &request,
@@ -459,13 +459,62 @@ QList<QString> changedProperties(const core::MetadataWriteRequest &request,
                                        : current.canonicalProperty(id);
         const auto *newValue = request.metadata.canonicalProperty(id);
         const bool conflictResolved =
-                request.originalMetadata && hasConflict(*request.originalMetadata, id)
-                && !hasConflict(request.metadata, id);
+                request.originalMetadata && conflictFor(*request.originalMetadata, id)
+                && !conflictFor(request.metadata, id);
         if (!sameValue(oldValue, newValue) || conflictResolved) {
             changed.append(id);
         }
     }
     return changed;
+}
+
+bool writeCanonicalMetadata(const QString &path, const umm::Metadata &metadata,
+                            umm::StoragePolicy policy, const umm::CancelToken &cancel,
+                            core::Error *error)
+{
+    umm::WriteOptions options;
+    options.policy = policy;
+    options.durable = true;
+    options.cancel = cancel;
+    const auto written = umm::write(filePath(path), metadata, options);
+    if (!written) {
+        assignError(error, written.error(), path);
+        return false;
+    }
+    if (written.value().written.empty()) {
+        assignError(error, core::ErrorCode::UnsupportedMedia,
+                    QStringLiteral("libumm reported success without writing metadata."), path);
+        return false;
+    }
+    const auto expectedMethod = policy == umm::StoragePolicy::sidecar_only
+                                        ? umm::StorageDecision::Method::sidecar
+                                        : umm::StorageDecision::Method::embedded;
+    if (written.value().decision.method != expectedMethod) {
+        assignError(error, core::ErrorCode::Internal,
+                    QStringLiteral("libumm used an unexpected metadata storage method."), path);
+        return false;
+    }
+    return true;
+}
+
+bool resolveChoices(const QString &path, const QMap<QString, umm::Value> &choices,
+                    const umm::CancelToken &cancel, bool *sidecarChanged, core::Error *error)
+{
+    umm::ResolveOptions options;
+    options.durable = true;
+    options.cancel = cancel;
+    for (auto it = choices.cbegin(); it != choices.cend(); ++it) {
+        const auto resolved = umm::resolveConflict(
+                filePath(path), it.key().toStdString(), it.value(), options);
+        if (!resolved) {
+            assignError(error, resolved.error(), path);
+            return false;
+        }
+        for (const auto &carrier : resolved.value().carriers) {
+            *sidecarChanged = *sidecarChanged || carrier.container == "sidecar";
+        }
+    }
+    return true;
 }
 
 bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken &cancel,
@@ -507,6 +556,9 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
     }
     const QList<QString> changed = changedProperties(request, before->metadata);
     if (changed.isEmpty()) {
+        if (request.metadataOutput) {
+            *request.metadataOutput = before->metadata;
+        }
         return true;
     }
 
@@ -536,19 +588,12 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
             return false;
         }
 
-        if (hasConflict(request.originalMetadata.value_or(before->metadata), id)
-            && !hasConflict(request.metadata, id)) {
-            const auto conflictFor = [&id](const core::MediaMetadata &metadata) {
-                return std::find_if(
-                        metadata.conflicts.cbegin(), metadata.conflicts.cend(),
-                        [&id](const core::MetadataConflict &item) {
-                            return item.propertyId == id;
-                        });
-            };
+        const auto *originalConflict = conflictFor(
+                request.originalMetadata ? *request.originalMetadata : before->metadata, id);
+        if (originalConflict && !conflictFor(request.metadata, id)) {
+            const auto *currentConflict = conflictFor(before->metadata, id);
             if (request.originalMetadata
-                && (conflictFor(before->metadata) == before->metadata.conflicts.cend()
-                    || *conflictFor(before->metadata)
-                               != *conflictFor(*request.originalMetadata))) {
+                && (!currentConflict || *currentConflict != *originalConflict)) {
                 assignError(error, core::ErrorCode::Conflict,
                             QStringLiteral("The metadata conflict changed after editing began."),
                             request.absolutePath);
@@ -719,49 +764,14 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
         expected.insert(id, *value);
     }
 
-    if (writePolicy) {
-        umm::WriteOptions options;
-        options.policy = *writePolicy;
-        options.durable = true;
-        options.cancel = cancel;
-        const auto written = umm::write(filePath(request.absolutePath), metadataResult, options);
-        if (!written) {
-            assignError(error, written.error(), request.absolutePath);
-            return false;
-        }
-        if (written.value().written.empty()) {
-            assignError(error, core::ErrorCode::UnsupportedMedia,
-                        QStringLiteral("libumm reported success without writing metadata."),
-                        request.absolutePath);
-            return false;
-        }
-        const umm::StorageDecision::Method expectedMethod =
-                options.policy == umm::StoragePolicy::sidecar_only
-                        ? umm::StorageDecision::Method::sidecar
-                        : umm::StorageDecision::Method::embedded;
-        if (written.value().decision.method != expectedMethod) {
-            assignError(error, core::ErrorCode::Internal,
-                        QStringLiteral("libumm used an unexpected metadata storage method."),
-                        request.absolutePath);
-            return false;
-        }
+    if (writePolicy && !writeCanonicalMetadata(
+                               request.absolutePath, metadataResult, *writePolicy, cancel, error)) {
+        return false;
     }
 
     bool sidecarChanged = writePolicy == umm::StoragePolicy::sidecar_only;
-    for (auto it = resolutions.cbegin(); it != resolutions.cend(); ++it) {
-        umm::ResolveOptions resolveOptions;
-        resolveOptions.durable = true;
-        resolveOptions.cancel = cancel;
-        const auto resolved = umm::resolveConflict(
-                filePath(request.absolutePath), it.key().toStdString(), it.value(),
-                resolveOptions);
-        if (!resolved) {
-            assignError(error, resolved.error(), request.absolutePath);
-            return false;
-        }
-        for (const auto &carrier : resolved.value().carriers) {
-            sidecarChanged = sidecarChanged || carrier.container == "sidecar";
-        }
+    if (!resolveChoices(request.absolutePath, resolutions, cancel, &sidecarChanged, error)) {
+        return false;
     }
     core::Error verificationError;
     const auto after = reader.read(request.absolutePath, &verificationError);

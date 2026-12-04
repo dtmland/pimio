@@ -116,6 +116,11 @@ Rectangle {
         }
     }
 
+    function reloadMetadata() {
+        metadataLoading = true
+        session.requestMetadataDetails(mediaId)
+    }
+
     onVisibleChanged: if (!visible) endKeyRepeat()
 
     Connections {
@@ -311,14 +316,21 @@ Rectangle {
                     onClicked: detail.session.stageRotation(detail.mediaId, 90)
                 }
                 Button {
+                    objectName: "saveMetadataButton"
                     text: qsTr("Save")
                     enabled: detail.session !== null && detail.session.hasUnsavedEdits
-                    onClicked: detail.session.saveEdits(qsTr("Save metadata and image edits"))
+                    onClicked: {
+                        if (detail.session.saveEdits(qsTr("Save metadata and image edits")))
+                            detail.reloadMetadata()
+                    }
                 }
                 Button {
                     text: qsTr("Cancel")
                     enabled: detail.session !== null && detail.session.hasUnsavedEdits
-                    onClicked: detail.session.cancelEdits()
+                    onClicked: {
+                        if (detail.session.cancelEdits())
+                            detail.reloadMetadata()
+                    }
                 }
                 ToolButton {
                     objectName: "allMetadataButton"

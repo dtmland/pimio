@@ -24,11 +24,12 @@ in the tracker once filed.
 
 > **Status update (2026-12-02):** libumm
 > [v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0) delivers
-> every request below except U3, with limits. The "Current status" column
+> the original U1–U14 requests except U3, with limits. The "Current status" column
 > summarizes it; the detailed, per-request status and the design constraints
 > for pimio are in [libumm-upstream-requests.md](libumm-upstream-requests.md).
 > The request text below is kept as written against v0.1.2 for the record and
-> must not be re-filed. The "Interim in pimio" notes are superseded by
+> must not be re-filed. U16/U17 were subsequently delivered in v0.3.2.
+> The "Interim in pimio" notes are superseded by
 > [libumm-migration.md](libumm-migration.md).
 
 ## How pimio's mission drives these requests
@@ -73,8 +74,8 @@ pimio is a local-first, time-centric photo and video organizer
 | [U5](#u5-read-from-bytes-or-a-stream) | Read from bytes or a stream | Nice to have | Confirmed gap | Tests only | Delivered (bytes only) |
 | [U6](#u6-canonical-mappings-for-more-types) | Canonical mappings for BMP, MKV, AVI, WAV, ASF | Nice to have | Confirmed gap | Editing those types | Delivered, limits (sidecar-only editing) |
 | [U7](#u7-application-packaging-and-exiftool-configuration-guidance) | Packaging and ExifTool configuration guidance | Important | Partly documented | M7 | Delivered (install guide) |
-| [U16](#u16-cross-media-accessor-getter-transpositions) | Cross-media accessor getter transpositions | Important | Confirmed gap | M5/M6 | Open in v0.3.1 |
-| [U17](#u17-resolve-conflicts-across-metadata-carriers) | Resolve conflicts across metadata carriers | **Blocking** for M6 conflict choice | Confirmed gap in v0.3.1 | M6 | Open in v0.3.1 |
+| [U16](#u16-cross-media-accessor-getter-transpositions) | Cross-media accessor getter transpositions | Important | Confirmed gap | M5/M6 | Delivered and adopted in v0.3.2 |
+| [U17](#u17-resolve-conflicts-across-metadata-carriers) | Resolve conflicts across metadata carriers | **Blocking** for M6 conflict choice | Confirmed gap in v0.3.1 | M6 | Delivered and adopted in v0.3.2 |
 
 Already in libumm, so **not** requested (pimio must use these as they are):
 GPS track import and capture-time matching (`importTrack`, `matchTrack` in
@@ -444,10 +445,11 @@ U16: apply generated inverse transpositions in cross-media getters while
 preserving each domain's registered value through `get(id)`. Filed as
 [dtmland/libumm#140](https://github.com/dtmland/libumm/issues/140).
 
-**Interim in pimio.** None. M5 calls the libumm setters for canonical keyword
-and creator writes and verifies the stored canonical values. The reader and
-typed core accessors retain libumm's current domain-specific representation;
-Pimio does not split joined keywords or decode creator structures.
+**Resolved in v0.3.2 and adopted.** M5 calls the libumm setters for canonical
+keyword and creator writes and verifies the stored canonical values. The
+reader also snapshots libumm's cross-media getter values alongside those raw
+values. Typed UI and projection accessors use the snapshot; Pimio does not
+split joined keywords or decode creator structures.
 
 ## U17. Resolve conflicts across metadata carriers
 
@@ -479,10 +481,12 @@ and sidecar titles. Resolve once to each candidate and verify after rereading
 that the chosen canonical value is present and the conflict is gone. Document
 durability and failure behavior for operations touching multiple carriers.
 
-**Interim in pimio.** M6 displays conflict sources read-only with a visible
-explanation and does not offer a choose/save control. Do not write sidecars,
-remove a sidecar, or implement conflict resolution in Pimio. Resume conflict
-choice after adopting a libumm release that provides the capability.
+**Resolved in v0.3.2 and adopted.** M6 stages a reported candidate, then calls
+libumm's `resolveConflict` with durability and cancellation on Save. Libumm
+updates the existing contributing carriers and verifies its merged read.
+Pimio stores fresh metadata and commits reported sidecar changes alongside
+the original. Failed Save restores both carriers and preserves the user's
+staged choice for retry. There is no Pimio-side reconciliation.
 
 ## U5. Read from bytes or a stream
 
