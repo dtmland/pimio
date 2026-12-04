@@ -424,6 +424,29 @@ macOS. The error classification is consistent between available backends.
 not add a Pimio-side workaround; track upstream issue
 [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138).
 
+## U16. Cross-media accessor getter transpositions
+
+**Priority:** Important for M5/M6 cross-media editing and display.
+
+**pimio use case.** The canonical editor and projection use the same
+`keywords` and `creator` accessors for photos and videos. On the adopted
+libumm v0.3.1 pin, `setKeywords` joins video keywords into an `x-default`
+language alternative and `setCreator` converts names to `EntityWRole`
+structures, but the corresponding getters return those stored video values
+without applying the inverse transpositions. This makes multi-keyword display
+and video creator display inconsistent with photos.
+
+**Requested.** Adopt the Pimio-free request in
+[`libumm-feature-requests-upstream.md`](libumm-feature-requests-upstream.md)
+U16: apply generated inverse transpositions in cross-media getters while
+preserving each domain's registered value through `get(id)`. Filed as
+[dtmland/libumm#140](https://github.com/dtmland/libumm/issues/140).
+
+**Interim in pimio.** None. M5 calls the libumm setters for canonical keyword
+and creator writes and verifies the stored canonical values. The reader and
+typed core accessors retain libumm's current domain-specific representation;
+Pimio does not split joined keywords or decode creator structures.
+
 ## U5. Read from bytes or a stream
 
 **Priority:** Nice to have. libumm reads by path, and pimio tests above the

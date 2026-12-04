@@ -8,7 +8,7 @@
 #include "pimio/core/error.h"
 #include "pimio/core/job.h"
 #include "pimio/editing/metadata_edit_service.h"
-#include "pimio/metadata/exiftool_metadata_writer.h"
+#include "pimio/metadata/umm_metadata_writer.h"
 #include "pimio/metadata/umm_metadata_reader.h"
 #include "pimio/projection/job_dispatcher.h"
 #include "pimio/projection/job_queue.h"
@@ -119,7 +119,7 @@ public:
 
     std::unique_ptr<scan::QtFileSystem> fileSystem;
     std::unique_ptr<metadata::UmmMetadataReader> metadataReader;
-    std::unique_ptr<metadata::ExifToolMetadataWriter> metadataWriter;
+    std::unique_ptr<metadata::UmmMetadataWriter> metadataWriter;
     std::unique_ptr<editing::MetadataEditService> editService;
 
 #ifdef PIMIO_HAVE_LORE
@@ -737,7 +737,7 @@ void LibrarySession::start()
         return;
     }
     d->store = d->loreStore.get();
-    d->metadataWriter = std::make_unique<metadata::ExifToolMetadataWriter>();
+    d->metadataWriter = std::make_unique<metadata::UmmMetadataWriter>();
     d->editService =
             std::make_unique<editing::MetadataEditService>(*d->store, *d->metadataWriter);
     emit promotionAvailabilityChanged();

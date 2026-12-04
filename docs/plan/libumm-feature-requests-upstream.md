@@ -404,6 +404,34 @@ fails with a consistent malformed/unsupported-media error on Windows, Linux,
 and macOS in an Exiv2-only configuration. Exercise ExifTool as well where
 available, and keep the result consistent between backends.
 
+## U16. Cross-media accessor getter transpositions
+
+**Priority:** Important for applications that edit canonical metadata across
+photo and video domains.
+
+**Use case.** Callers use the same canonical accessors for photos and videos.
+They must be able to set a semantic value and read back that same value without
+knowing the domain-specific storage representation.
+
+**Current behavior.** The generated accessor map declares inverse
+transpositions for video keywords (`LangAlt` to a string list) and creator
+(`EntityWRole` structures to names). The setters apply the forward
+transpositions, but `Metadata::getConcept()` returns the stored video value
+without applying the inverse. A video keyword list therefore reads back as
+one joined language-alternative string, and video creators read back as
+structures rather than names.
+
+**Requested.** Apply the generated inverse transposition in cross-media getters
+such as `Metadata::keywords()` and `Metadata::creator()`, so their result has
+the same semantic shape for photos and videos. Preserve the existing
+domain-specific canonical values in `Metadata::get(id)`.
+
+**Acceptance criteria.** Add round-trip tests that set and get multiple video
+keywords and one or more creator names, including a creator with a role. The
+cross-media accessor results should match the inputs for both photo and video
+metadata, while the domain-specific `get(id)` values retain their registered
+types.
+
 ## Considered and not requested
 
 - **GPS track geotagging.** Already in libumm (`importTrack`, `matchTrack`,

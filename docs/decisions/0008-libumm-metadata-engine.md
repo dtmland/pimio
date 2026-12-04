@@ -103,7 +103,7 @@ because Exiv2 reads of those are unavailable or rejected; this bears on §7.
 | Canonical read + write (e.g. JPEG, TIFF, PNG, WebP, GIF*, HEIC*, AVIF*, MP4*, MOV*) | Canonical view and editor; non-canonical entries read-only |
 | Canonical read, write needs a backend that is missing (*: ExifTool not found) | Canonical view; editor disabled with a reason; non-canonical entries read-only |
 | Canonical read, embedded writer exists but libumm prefers a sidecar (RAW, HEIC*, AVIF*, …) | Canonical view and editor; pimio writes embedded (`embedded_only`) per 0007 approval |
-| Readable, no embedded writer (BMP, MKV, AVI, WAV, ASF) | Non-canonical view read-only; canonical edits (where libumm maps them: AVI, WAV, ASF) go to a libumm-written paired `.xmp` sidecar, approved in 0007. BMP and MKV have no canonical mapping and stay read-only. |
+| Readable, no embedded writer (BMP, MKV, AVI, WAV, ASF) | Non-canonical view read-only; a canonical edit is available only when `propertyAccess` reports it writable under `sidecar_only`, and then libumm writes the paired `.xmp` sidecar approved in 0007. This is property-level capability, not a Pimio file-type list. |
 | Not readable by libumm | No metadata; the file is still a library item (filename, folder, size, fingerprint) |
 
 \* Needs ExifTool at runtime.
@@ -111,19 +111,21 @@ because Exiv2 reads of those are unavailable or rejected; this bears on §7.
 pimio's capture-time ordering always falls back to file-system time when
 libumm gives no `dateCreated`.
 
-### 5. Writes are embedded-only
+### 5. Writes follow libumm capability
 
-pimio calls `umm::write` with `StoragePolicy::embedded_only`, following 0007.
+pimio uses `StoragePolicy::embedded_only` when `propertyAccess` reports an
+embedded write, and `sidecar_only` when only that policy reports a writable
+canonical property. It never retries a failed embedded write as a sidecar.
 libumm's write is atomic (temp file plus rename) and returns a `WriteReport`.
 pimio keeps its own fingerprint check, readback through `umm::read`, and
 one-LORE-revision commit. Those belong to pimio's durable-store contract, not
 to metadata handling.
 
-- Embedded writes are used wherever libumm supports them, including RAW and
-  other types whose default policy is `sidecar`. Where libumm has no embedded
-  writer, the maintainer approved libumm-written sidecars (0007, 2026-12-02);
-  pimio never writes a sidecar itself or as a fallback for a failed embedded
-  write.
+- Embedded writes are preferred wherever libumm supports them, including RAW
+  and other types whose default policy is `sidecar`. Where libumm has no
+  embedded writer, the maintainer approved libumm-written sidecars (0007,
+  2026-12-02); pimio never writes a sidecar itself or as a fallback for a
+  failed embedded write.
 - **Sidecar policy (maintainer, 2026-12-03):** pimio follows libumm's lead on
   when to use sidecars.
   - `ReadOptions::merge_sidecar = true` everywhere (libumm's default), so

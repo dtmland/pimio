@@ -5,6 +5,8 @@
 
 #include <QHash>
 
+#include <atomic>
+
 namespace pimio::editing {
 
 /// Holds user edits in memory until an explicit Save publishes one checkpoint.
@@ -19,7 +21,8 @@ public:
     bool hasStagedEdits() const;
 
     bool cancel(core::Error *error);
-    std::optional<core::Checkpoint> save(const QString &message, core::Error *error);
+    std::optional<core::Checkpoint> save(const QString &message, core::Error *error,
+                                         const std::atomic<bool> *cancellation = nullptr);
 
 private:
     struct Edit

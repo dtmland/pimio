@@ -1,14 +1,18 @@
 #include "pimio/editing/metadata_edit_service.h"
 
-#include "pimio/metadata/exiftool_metadata_writer.h"
+#include "pimio/metadata/umm_metadata_reader.h"
+#include "pimio/metadata/umm_metadata_writer.h"
 #include "pimio/testing/fake_clock.h"
 #include "pimio/testing/memory_durable_store.h"
 
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QImage>
 #include <QTemporaryDir>
 #include <QTest>
+
+#include <algorithm>
 
 using namespace pimio;
 
@@ -37,8 +41,6 @@ public:
         BeforeWrite,
         AfterWrite,
     };
-
-    bool supportsEmbeddedWrite(const QString &) const override { return supported; }
 
     bool writeBatch(const QList<core::MetadataWriteRequest> &requests,
                     core::Error *error) override
@@ -77,7 +79,6 @@ public:
         return true;
     }
 
-    bool supported = true;
     Failure failure = Failure::None;
     core::ErrorCode failureCode = core::ErrorCode::OutOfSpace;
     int calls = 0;
@@ -108,6 +109,7 @@ private slots:
     void conflictsPreserveOriginal();
     void permissionLossAndInterruptedWriteRemainRecoverable();
     void concurrentSidecarConflictRestoresOriginal();
+    void sidecarAndOriginalCommitTogether();
 };
 
 void TestMetadataEditService::batchSaveUsesOneWriterCall()
@@ -288,8 +290,7 @@ void TestMetadataEditService::concurrentSidecarConflictRestoresOriginal()
     QVERIFY(store.stage(record, &error));
     QVERIFY(store.commit(QStringLiteral("Import"), &error).has_value());
     store.setOriginalPath(record.id, path);
-    metadata::ExifToolMetadataWriter writer;
-    QVERIFY(writer.isAvailable());
+    metadata::UmmMetadataWriter writer;
     editing::MetadataEditService edits(store, writer);
     core::MediaMetadata edited = record.metadata;
     edited.setDescription(QStringLiteral("embedded edit"));
@@ -310,7 +311,7 @@ void TestMetadataEditService::concurrentSidecarConflictRestoresOriginal()
     sidecar.close();
 
     QVERIFY(!edits.save(QStringLiteral("Save"), &error));
-    QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::CorruptData));
+    QCOMPARE(static_cast<int>(error.code()), static_cast<int>(core::ErrorCode::Conflict));
     QCOMPARE(contents(path), before);
     QVERIFY(edits.hasStagedEdits());
     QVERIFY(QFile::remove(sidecar.fileName()));
@@ -320,6 +321,57 @@ void TestMetadataEditService::concurrentSidecarConflictRestoresOriginal()
     QVERIFY(contents(path) != before);
 }
 
-QTEST_APPLESS_MAIN(TestMetadataEditService)
+void TestMetadataEditService::sidecarAndOriginalCommitTogether()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("original.bmp"));
+    QImage image(2, 2, QImage::Format_RGB32);
+    image.fill(Qt::blue);
+    QVERIFY(image.save(path, "BMP"));
+
+    metadata::UmmMetadataReader reader;
+    core::Error error;
+    const auto read = reader.read(path, &error);
+    QVERIFY2(read.has_value(), qPrintable(error.message()));
+
+    testing::FakeClock clock(QDateTime::fromString(QStringLiteral("2026-09-11T00:00:00Z"),
+                                                   Qt::ISODate));
+    testing::MemoryDurableStore store(clock);
+    core::MediaRecord record = managedRecord(path);
+    record.managedOriginalPath = QStringLiteral("originals/original.bmp");
+    record.metadata = read->metadata;
+    QVERIFY(store.stage(record, &error));
+    QVERIFY(store.commit(QStringLiteral("Import"), &error).has_value());
+    store.setOriginalPath(record.id, path);
+
+    metadata::UmmMetadataWriter writer;
+    editing::MetadataEditService edits(store, writer);
+    core::MediaMetadata edited = record.metadata;
+    edited.setRating(3);
+    QVERIFY(edits.stage(record.id, edited, record.recipe, &error));
+
+    const auto checkpoint = edits.save(QStringLiteral("Save sidecar edit"), &error);
+    QVERIFY2(checkpoint.has_value(), qPrintable(error.message()));
+    QCOMPARE(store.history(10, &error).size(), 2);
+
+    const auto savedOriginal = store.load(record.id, &error);
+    QVERIFY(savedOriginal.has_value());
+    QCOMPARE(savedOriginal->metadata.rating(), 3);
+
+    const QList<core::MediaId> ids = store.listIds(&error);
+    QCOMPARE(ids.size(), 2);
+    const auto sidecarId = std::find_if(ids.cbegin(), ids.cend(),
+                                        [&record](const core::MediaId &id) {
+                                            return id != record.id;
+                                        });
+    QVERIFY(sidecarId != ids.cend());
+    const auto savedSidecar = store.load(*sidecarId, &error);
+    QVERIFY(savedSidecar.has_value());
+    QCOMPARE(savedSidecar->managedOriginalPath, QStringLiteral("originals/original.xmp"));
+    QCOMPARE(savedSidecar->metadata.rating(), 3);
+}
+
+QTEST_GUILESS_MAIN(TestMetadataEditService)
 
 #include "tst_metadata_edit_service.moc"

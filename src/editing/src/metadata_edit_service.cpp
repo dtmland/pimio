@@ -1,7 +1,9 @@
 #include "pimio/editing/metadata_edit_service.h"
 
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 
 namespace pimio::editing {
 namespace {
@@ -35,6 +37,69 @@ void restoreAfterFailedSave(core::DurableStore &store, core::Error *error)
                 QStringLiteral("%1 The committed Library checkout could not be restored: %2")
                         .arg(saveFailure, restoreError.message()));
     }
+}
+
+bool stageSidecar(core::DurableStore &store, const core::MediaRecord &mediaRecord,
+                  const core::MetadataWriteSidecar &sidecar, core::Error *error)
+{
+    core::Error localError;
+    if (error == nullptr) {
+        error = &localError;
+    }
+    const QString mediaPath = store.originalPath(mediaRecord, error);
+    if (mediaPath.isEmpty()) {
+        return false;
+    }
+    const QFileInfo mediaInfo(mediaPath);
+    const QFileInfo sidecarInfo(sidecar.absolutePath);
+    if (!sidecarInfo.isFile()
+        || QDir::cleanPath(mediaInfo.absolutePath())
+                   != QDir::cleanPath(sidecarInfo.absolutePath())) {
+        assignError(error, core::ErrorCode::CorruptData,
+                    QStringLiteral("libumm returned a sidecar outside the managed original's directory."));
+        return false;
+    }
+
+    const QString relativePath =
+            QDir(QFileInfo(mediaRecord.managedOriginalPath).path())
+                    .filePath(sidecarInfo.fileName());
+    const QString normalizedRelative = QDir::cleanPath(relativePath);
+    const QList<core::MediaId> ids = store.listIds(error);
+    if (error && error->isError()) {
+        return false;
+    }
+
+    core::MediaRecord sidecarRecord;
+    for (const core::MediaId &id : ids) {
+        const auto candidate = store.load(id, error);
+        if (!candidate) {
+            return false;
+        }
+        if (candidate->originalStorage == core::MediaRecord::OriginalStorage::Managed
+            && candidate->managedOriginalPath == normalizedRelative) {
+            sidecarRecord = *candidate;
+            break;
+        }
+    }
+    if (!sidecarRecord.id.isValid()) {
+        sidecarRecord.id = core::MediaId::generate();
+    }
+
+    const QString digest = sha256(sidecar.absolutePath);
+    if (digest.isEmpty()) {
+        assignError(error, core::ErrorCode::CorruptData,
+                    QStringLiteral("Could not fingerprint the written sidecar: %1")
+                            .arg(sidecar.absolutePath));
+        return false;
+    }
+    sidecarRecord.originalStorage = core::MediaRecord::OriginalStorage::Managed;
+    sidecarRecord.managedOriginalPath = normalizedRelative;
+    sidecarRecord.fingerprint = core::ContentFingerprint(QStringLiteral("sha256"), digest);
+    sidecarRecord.identity.absolutePath = sidecar.absolutePath;
+    sidecarRecord.identity.sizeBytes = sidecarInfo.size();
+    sidecarRecord.identity.lastModified = sidecarInfo.lastModified();
+    sidecarRecord.metadata = sidecar.metadata;
+    return store.stageOriginal(sidecarRecord, sidecar.absolutePath, error);
 }
 
 } // namespace
@@ -100,7 +165,8 @@ bool MetadataEditService::cancel(core::Error *error)
 }
 
 std::optional<core::Checkpoint> MetadataEditService::save(const QString &message,
-                                                          core::Error *error)
+                                                          core::Error *error,
+                                                          const std::atomic<bool> *cancellation)
 {
     if (m_edits.isEmpty()) {
         assignError(error, core::ErrorCode::Conflict,
@@ -115,6 +181,7 @@ std::optional<core::Checkpoint> MetadataEditService::save(const QString &message
 
     QList<core::MetadataWriteRequest> writes;
     QHash<QString, QString> editedPaths;
+    QHash<QString, std::shared_ptr<std::optional<core::MetadataWriteSidecar>>> sidecarOutputs;
     for (auto edit = m_edits.begin(); edit != m_edits.end(); ++edit) {
         const auto current = m_store.load(edit->original.id, error);
         if (!current || *current != edit->original) {
@@ -142,15 +209,12 @@ std::optional<core::Checkpoint> MetadataEditService::save(const QString &message
             }
             continue;
         }
-        if (!m_writer.supportsEmbeddedWrite(sourcePath)) {
-            assignError(error, core::ErrorCode::UnsupportedMedia,
-                        QStringLiteral("This original does not support embedded metadata."));
-            m_store.discardStaged(nullptr);
-            return std::nullopt;
-        }
-
         editedPaths.insert(edit.key(), sourcePath);
-        writes.append({sourcePath, edit->edited.metadata, edit->original.fingerprint});
+        auto sidecarOutput =
+                std::make_shared<std::optional<core::MetadataWriteSidecar>>();
+        sidecarOutputs.insert(edit.key(), sidecarOutput);
+        writes.append({sourcePath, edit->edited.metadata, edit->original.fingerprint,
+                       edit->original.metadata, cancellation, std::move(sidecarOutput)});
     }
     if (!m_writer.writeBatch(writes, error)) {
         restoreAfterFailedSave(m_store, error);
@@ -171,6 +235,12 @@ std::optional<core::Checkpoint> MetadataEditService::save(const QString &message
         edit->edited.fingerprint =
                 core::ContentFingerprint(QStringLiteral("sha256"), digest);
         if (!m_store.stage(edit->edited, error)) {
+            restoreAfterFailedSave(m_store, error);
+            return std::nullopt;
+        }
+        const auto sidecarOutput = sidecarOutputs.value(edit.key());
+        if (sidecarOutput && *sidecarOutput
+            && !stageSidecar(m_store, edit->original, **sidecarOutput, error)) {
             restoreAfterFailedSave(m_store, error);
             return std::nullopt;
         }
