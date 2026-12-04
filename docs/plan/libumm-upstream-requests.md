@@ -34,7 +34,7 @@ changes what pimio can rely on. The libumm owner accepted shipping v0.3.0
 with those disclosed limitations, so they are not defects to re-file unless
 pimio hits them.
 
-| # | Need | Status in v0.3.0 | What pimio uses | Remaining gap / design constraint |
+| # | Need | Status against adopted v0.3.1 | What pimio uses | Remaining gap / design constraint |
 | --- | --- | --- | --- | --- |
 | U1 | Concurrent reads | **Delivered, limits.** Thread safety documented per entry point. ExifTool has a process pool (`ExifToolConfig::max_processes`, default 1); **Exiv2 stays serialized** (process-global XMP toolkit). Tested under TSan. | Call libumm from a bounded pool; set `max_processes` deliberately. The single metadata worker in M3 becomes a small pool, not a requirement. | Process-shutdown behavior is untested upstream. Exiv2 reads do not scale with threads. |
 | U2 | Typed technical fields | **Delivered, limits.** `Metadata::technical()` / `TechnicalInfo` (camera make/model/lens, orientation, pixel size) with source keys, for JPEG, HEIC, RAW, MP4/MOV; selective `technical.*` ids. | Camera filters and sizing read `technical()`; no tag parsing. | No real-camera HEIC coverage upstream. Bundled Exiv2 fills no video technical values. Exposure and focal length stay unmapped (read-only view only). |
@@ -52,6 +52,7 @@ pimio hits them.
 | U14 | Payload fingerprint | **Delivered, limits.** `umm::payloadDigest(path)` (SHA-256 of media essence, scheme `exiftool-imagedatahash-sha256`) for JPEG, PNG, WebP, MP4/MOV; plus `umm::diff` and `umm::compareFiles`. | Duplicate detection across metadata edits. | Other types return `unsupported_capability`; truncated JPEG scans can still produce a digest. |
 | U15 | Consistent errors for zero-byte media | **Delivered in v0.3.1** ([dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138), fixed by [PR #139](https://github.com/dtmland/libumm/pull/139)). Pimio's v0.3.1 CI confirms the empty-JPEG error on Windows, Linux, and macOS. | M3 adapter preserves the empty-media failure contract without a Pimio workaround. | Fixed upstream by rejecting zero-byte media before backend parsing. |
 | U16 | Cross-media accessor getter transpositions | **Open in v0.3.1** ([dtmland/libumm#140](https://github.com/dtmland/libumm/issues/140)). | M5 uses `setKeywords` and `setCreator` so libumm performs domain-specific writes. | `Metadata::keywords()` exposes video's joined XMP `LangAlt` instead of reversing it to a keyword list; `Metadata::creator()` exposes video `EntityWRole` structures instead of creator names. Do not normalize these values in Pimio; block on the inverse cross-media accessor behavior. |
+| U17 | Resolve canonical conflicts across embedded metadata and sidecars | **Open in v0.3.1** ([dtmland/libumm#141](https://github.com/dtmland/libumm/issues/141)). | M6 displays each conflicting source read-only and blocks conflict resolution until libumm can safely reconcile all contributing carriers. | Writing the selected value to the embedded carrier leaves a differing XMP sidecar in place, so rereading still reports a conflict. Do not remove or rewrite the sidecar in Pimio. |
 
 ## New findings from the v0.3.0 review
 
@@ -112,8 +113,8 @@ for the sidecar-only types (U6), and measured `readMany` gains (U10).
 
 Never close a row without a libumm release that pimio has adopted, or a
 recorded decision that the need was withdrawn. U1–U14 were delivered in
-v0.3.0 and U15 in v0.3.1; all are adopted by Pimio's current M1 pin. U16 is
-open against the adopted v0.3.1 pin. The
+v0.3.0 and U15 in v0.3.1; all are adopted by Pimio's current M1 pin. U16 and
+U17 are open against the adopted v0.3.1 pin. The
 "remaining gap" column is carried as design constraints in
 [libumm-migration.md](libumm-migration.md).
 
@@ -126,3 +127,16 @@ returns those stored video values without applying the inverse transposition.
 Pimio must use libumm's setters and retain the library's stored representation;
 splitting the keyword string or extracting creator names in Pimio would
 duplicate libumm's mapping behavior.
+
+## New finding from M6
+
+The v0.3.1 writer does not resolve a canonical conflict spanning embedded
+metadata and a paired XMP sidecar. A JPEG title was written to its embedded
+metadata, then a sidecar with a different title was added. Choosing the
+embedded value and writing it with `StoragePolicy::embedded_only` returned
+`The written property remains in conflict.` on readback because the sidecar
+still contributed the other value. The regression case was exercised in
+`metadata.embedded_write`. Track the missing multi-carrier resolution behavior
+as U17 in [dtmland/libumm#141](https://github.com/dtmland/libumm/issues/141).
+Until a libumm release provides it, M6 keeps conflicts read-only;
+Pimio must not edit sidecars or implement its own conflict resolution.

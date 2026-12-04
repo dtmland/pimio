@@ -11,11 +11,9 @@ Rectangle {
     property var session: null
     property var metadataDetails: ({})
     property bool metadataLoading: false
-    property var resolvedConflictIds: []
     onMediaIdChanged: {
         metadataDetails = ({})
         metadataLoading = true
-        resolvedConflictIds = []
     }
     property int thumbnailStatus
     property url thumbnailSource
@@ -88,7 +86,8 @@ Rectangle {
         const fields = ["title", "description", "keywords", "rating",
                         "creator", "dateCreated", "location"]
         return fields.filter(field => !detail.canWrite(field))
-                     .map(field => qsTr("%1: %2").arg(field, detail.accessReason(field)))
+                     .map(field => qsTr("%1: %2").arg(field)
+                                   .arg(detail.accessReason(field)))
                      .join("; ")
     }
 
@@ -219,17 +218,6 @@ Rectangle {
         text: detail.captureTime === ""
               ? detail.absolutePath
               : detail.absolutePath + "\n" + detail.captureTime
-    }
-
-    Label {
-        anchors {
-            right: parent.right
-            bottom: editPanel.top
-            margins: 16
-        }
-        color: "#ffffff"
-        text: detail.session ? detail.session.saveStatus : ""
-        visible: text !== ""
     }
 
     Row {
@@ -368,39 +356,31 @@ Rectangle {
                 width: parent.width
                 visible: false
                 spacing: 4
+                Label {
+                    objectName: "conflictResolutionNotice"
+                    width: parent.width
+                    visible: (detail.metadataDetails.conflicts || []).length > 0
+                    text: qsTr("Conflicts are read-only until libumm can safely resolve values across metadata sources.")
+                    color: "#aaaaaa"
+                    wrapMode: Text.Wrap
+                }
                 Repeater {
                     model: detail.metadataDetails.conflicts || []
                     delegate: Column {
-                        id: conflictDelegate
                         required property var modelData
                         width: expandedMetadata.width
-                        visible: !detail.resolvedConflictIds.includes(modelData.propertyId)
                         Label {
                             color: "#ffcc66"
                             text: qsTr("Conflict: %1").arg(modelData.propertyId)
                         }
-                        Row {
-                            spacing: 6
                             Repeater {
                                 model: modelData.sources
-                                delegate: Button {
-                                    objectName: "chooseConflictValueButton"
+                                delegate: TextField {
                                     required property var modelData
-                                    required property int index
-                                    text: qsTr("Choose %1: %2")
-                                          .arg(modelData.origin, modelData.value)
-                                    enabled: detail.session !== null
-                                             && detail.canWriteForProperty(
-                                                 conflictDelegate.modelData.propertyId)
-                                    onClicked: {
-                                        const propertyId =
-                                            conflictDelegate.modelData.propertyId
-                                        if (detail.session.stageConflictValue(
-                                                detail.mediaId, propertyId, index)) {
-                                            detail.resolvedConflictIds =
-                                                detail.resolvedConflictIds.concat([propertyId])
-                                        }
-                                    }
+                                    width: expandedMetadata.width
+                                    readOnly: true
+                                    selectByMouse: true
+                                    text: "%1: %2".arg(modelData.origin).arg(modelData.value)
                                 }
                             }
                         }

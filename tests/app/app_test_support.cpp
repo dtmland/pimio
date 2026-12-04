@@ -169,16 +169,6 @@ QVariantMap SyntheticLibrarySession::stagedMetadata() const
     return m_stagedMetadata;
 }
 
-QString SyntheticLibrarySession::chosenConflictProperty() const
-{
-    return m_chosenConflictProperty;
-}
-
-int SyntheticLibrarySession::chosenConflictSource() const
-{
-    return m_chosenConflictSource;
-}
-
 void SyntheticLibrarySession::requestMetadataDetails(const QString &mediaId)
 {
     emit metadataDetailsReady(mediaId, m_details);
@@ -188,33 +178,28 @@ bool SyntheticLibrarySession::stageMetadataEdit(const QString &, const QVariantM
 {
     m_stagedMetadata = values;
     m_hasUnsavedEdits = true;
-    return true;
-}
-
-bool SyntheticLibrarySession::stageConflictValue(const QString &, const QString &propertyId,
-                                                 int sourceIndex)
-{
-    m_chosenConflictProperty = propertyId;
-    m_chosenConflictSource = sourceIndex;
-    m_hasUnsavedEdits = true;
+    emit sessionStateChanged();
     return true;
 }
 
 bool SyntheticLibrarySession::stageRotation(const QString &, int)
 {
     m_hasUnsavedEdits = true;
+    emit sessionStateChanged();
     return true;
 }
 
 bool SyntheticLibrarySession::saveEdits(const QString &)
 {
     m_hasUnsavedEdits = false;
+    emit sessionStateChanged();
     return true;
 }
 
 bool SyntheticLibrarySession::cancelEdits()
 {
     m_hasUnsavedEdits = false;
+    emit sessionStateChanged();
     return true;
 }
 

@@ -206,9 +206,9 @@ with ExifTool unavailable for the video.
 
 ---
 
-### MT-6.9 — Read-only metadata and conflict choice
+### MT-6.9 — Read-only metadata and unresolved conflicts
 
-**Status**: Ready for sign-off.
+**Status**: Conflict resolution blocked by U17; not ready for sign-off.
 
 **Condition**: A managed JPEG with non-canonical EXIF values and a canonical
 value conflict between embedded metadata and its XMP sidecar.
@@ -217,17 +217,16 @@ value conflict between embedded metadata and its XMP sidecar.
 
 1. Open the JPEG and expand **All metadata**.
 2. Select and copy a non-canonical value.
-3. Choose one candidate in the displayed canonical conflict, then save.
-4. Close and reopen the item.
+3. Inspect the displayed canonical conflict and its source values.
 
 **Acceptance**
 
 - Non-canonical entries are grouped by metadata family, read-only, and can be
   selected and copied.
-- Each conflict candidate is labeled by source and can be chosen only when
-  libumm reports the canonical property writable.
-- The selected value is written through libumm and the conflict no longer
-  appears after reopening.
+- Each conflict candidate is labeled by source and displayed read-only with
+  an explanation that resolution requires libumm support.
+- No choose/save control is offered while libumm cannot reconcile all
+  contributing metadata carriers.
 
 **Platforms**: Linux (X11/Wayland), macOS, Windows
 

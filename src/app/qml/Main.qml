@@ -95,6 +95,8 @@ Window {
         detail.visible = true
         if (root.session && root.session.requestMetadataDetails)
             root.session.requestMetadataDetails(item.mediaId)
+        else
+            detail.metadataLoading = false
         detail.forceActiveFocus()
     }
 

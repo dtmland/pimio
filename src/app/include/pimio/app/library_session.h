@@ -95,8 +95,6 @@ public:
     Q_INVOKABLE bool restoreLibrary(const QString &archivePath, const QString &location);
     Q_INVOKABLE void requestMetadataDetails(const QString &mediaId);
     Q_INVOKABLE bool stageMetadataEdit(const QString &mediaId, const QVariantMap &values);
-    Q_INVOKABLE bool stageConflictValue(const QString &mediaId, const QString &propertyId,
-                                        int sourceIndex);
     Q_INVOKABLE bool stageRotation(const QString &mediaId, int clockwiseDegrees);
     Q_INVOKABLE bool stageCrop(const QString &mediaId, int x, int y, int width, int height);
     Q_INVOKABLE bool saveEdits(const QString &message);

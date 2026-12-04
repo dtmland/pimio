@@ -1,10 +1,11 @@
 # Feature requests for libumm
 
 Requests for [libumm](https://github.com/dtmland/libumm), written for the
-libumm maintainers. Each item states a caller need, the behavior observed in
-the **v0.1.2** source tag, the requested API, and acceptance criteria. Header
-citations are `include/umm/<file>:<line>` in that tag unless noted. Recheck
-against the current sources before implementing.
+libumm maintainers. Most items state a caller need, the behavior observed in
+the **v0.1.2** source tag, the requested API, and acceptance criteria. U17
+records a behavior observed in v0.3.1. Header citations are
+`include/umm/<file>:<line>` in v0.1.2 unless noted. Recheck against the
+current sources before implementing.
 
 These requests come from a desktop application that organizes large local
 photo and video libraries.
@@ -53,9 +54,11 @@ photo and video libraries.
 | [U12](#u12-legacy-and-hierarchical-keyword-sources) | Legacy and hierarchical keyword/title sources | Important | Deferred upstream ("later") | Import of existing libraries | Delivered, limits (opt-in up groups) |
 | [U13](#u13-people-regions-cross-media) | People regions, cross-media | Nice to have | Deferred upstream ("later") | Face tagging | Delivered, limits (read only) |
 | [U14](#u14-payload-fingerprint-excluding-metadata) | Payload fingerprint excluding metadata | Nice to have | Confirmed gap | Duplicate detection | Delivered, limits (`payloadDigest`) |
+| [U16](#u16-cross-media-accessor-getter-transpositions) | Cross-media accessor getter transpositions | Important | Confirmed gap | Cross-media getters | Open in v0.3.1 |
 | [U5](#u5-read-from-bytes-or-a-stream) | Read from bytes or a stream | Nice to have | Confirmed gap | Non-path reads | Delivered (bytes only) |
 | [U6](#u6-canonical-mappings-for-more-types) | Canonical mappings for BMP, MKV, AVI, WAV, ASF | Nice to have | Confirmed gap | Editing those types | Delivered, limits (sidecar-only editing) |
 | [U7](#u7-application-packaging-and-exiftool-configuration-guidance) | Packaging and ExifTool configuration guidance | Important | Partly documented | Shipping a GUI that links libumm | Delivered (install guide) |
+| [U17](#u17-resolve-conflicts-across-metadata-carriers) | Resolve conflicts across metadata carriers | Important | Confirmed gap in v0.3.1 | Conflict resolution | Not delivered in v0.3.1 |
 
 Already in libumm, so **not** requested: GPS track import and capture-time
 matching (`importTrack`, `matchTrack` in `track.hpp`), cross-media `rating()`
@@ -431,6 +434,35 @@ keywords and one or more creator names, including a creator with a role. The
 cross-media accessor results should match the inputs for both photo and video
 metadata, while the domain-specific `get(id)` values retain their registered
 types.
+
+## U17. Resolve conflicts across metadata carriers
+
+**Priority:** Important for applications that edit canonical metadata when an
+embedded metadata block and a paired sidecar disagree.
+
+**Use case.** Applications need to let a user choose one of the canonical
+values reported from conflicting metadata sources. The chosen value must
+persist without the caller interpreting or rewriting carrier-specific tags.
+
+**Current behavior in v0.3.1.** A JPEG with one title embedded and a different
+title in its paired XMP sidecar reports a canonical conflict. Writing the
+selected value with `StoragePolicy::embedded_only` updates the embedded
+metadata but leaves the differing sidecar value in place. A fresh read still
+reports the conflict, so the caller cannot confirm the selected value was
+applied.
+
+**Requested.** Provide an explicit way to resolve a canonical conflict across
+all contributing metadata carriers. The API should accept the chosen
+canonical value while libumm updates or removes superseded values according
+to its own mappings and storage rules. Report which carriers were changed,
+and do not report successful resolution while a fresh read still reports the
+conflict.
+
+**Acceptance criteria.** Add a paired JPEG/XMP test with different embedded
+and sidecar titles. Resolve once to each candidate and verify after rereading
+that the selected canonical value is present and the conflict is gone.
+Document durability and failure behavior when a resolution touches multiple
+carriers.
 
 ## Considered and not requested
 

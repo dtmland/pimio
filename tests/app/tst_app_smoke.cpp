@@ -134,17 +134,19 @@ void TestAppSmoke::detailPresentsCanonicalMetadataAndCapabilities()
     auto *inspector = window->findChild<QQuickItem *>(QStringLiteral("allMetadataInspector"));
     QVERIFY(inspector != nullptr);
     QTRY_VERIFY(inspector->property("visible").toBool());
-    auto *entryValue = window->findChild<QObject *>(QStringLiteral("unmappedEntryValue"));
+    auto *entryValue = findVisualItem(window->contentItem(),
+                                      QStringLiteral("unmappedEntryValue"));
     QVERIFY(entryValue != nullptr);
     QCOMPARE(entryValue->property("text").toString(), QStringLiteral("Example lens"));
     QVERIFY(entryValue->property("readOnly").toBool());
 
-    auto *chooseValue =
-            window->findChild<QQuickItem *>(QStringLiteral("chooseConflictValueButton"));
-    QVERIFY(chooseValue != nullptr);
-    QVERIFY(QMetaObject::invokeMethod(chooseValue, "clicked"));
-    QCOMPARE(session.chosenConflictProperty(), QStringLiteral("iptc.photo.title"));
-    QCOMPARE(session.chosenConflictSource(), 0);
+    auto *conflictNotice = findVisualItem(window->contentItem(),
+                                          QStringLiteral("conflictResolutionNotice"));
+    QVERIFY(conflictNotice != nullptr);
+    QVERIFY(conflictNotice->property("text").toString().contains(
+            QStringLiteral("read-only")));
+    QVERIFY(findVisualItem(window->contentItem(),
+                           QStringLiteral("chooseConflictValueButton")) == nullptr);
 }
 
 void TestAppSmoke::readyThumbnailUsesImageProvider()

@@ -11,9 +11,9 @@ was blocked on (U1, U2, U4, U5, U7–U14) are delivered in
 recorded in the upstream-requests file; U15's cross-platform zero-byte error
 was fixed in [v0.3.1](https://github.com/dtmland/libumm/releases/tag/v0.3.1).
 U3 (video technical values without ExifTool) and U6's embedded writes are not
-delivered. The current Pimio pin and implementation target is v0.3.1. The M0
-spike verified v0.3.0 behavior; follow-up CI on v0.3.1 passes on Linux,
-Windows, and macOS.
+delivered. U17 is now tracked as an M6 conflict-resolution blocker. The
+current Pimio pin and implementation target is v0.3.1. The M0 spike verified
+v0.3.0 behavior; follow-up CI on v0.3.1 passes on Linux, Windows, and macOS.
 
 Each increment below (M0–M8) is sized for one implementation session. Each
 one leaves `main` green and pushable. The increments are inserted before the
@@ -34,7 +34,7 @@ make a session overrun; split it if it does.
 | M4 | 3 | Projection columns and FTS from the new model | Schema change, rebuild tests, non-canonical FTS needs full reads |
 | M7 | 4 | Packaging in all contexts, notices, first-run ExifTool check | Four build contexts, Windows Sandbox, GPL source offer |
 | M1 | 4 | Pin in all four build contexts with contracts | Static Exiv2/Expat/zlib prerequisites; local container rebuild |
-| M6 | 4 | Canonical editor, "All metadata" panel, conflict UI, gating | QML and accessibility work; many reason states |
+| M6 | 4 | Canonical editor, "All metadata" panel, conflict UI, gating | QML and accessibility work; conflict choice blocked by U17 |
 | M3 | 5 | Reader adapter, worker pool, `readMany`/selective reads, upcasts; deletes the built-in reader | Concurrency and cancellation; rewriting the golden tests |
 | M5 | 5 | Writer adapter, sidecar writes committed with the original in one LORE revision, durable and cancel semantics | Save/rollback rules, library-item handling of sidecars, ExifTool-dependent tests |
 
@@ -402,14 +402,22 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
 - Add a collapsible **All metadata** inspector. It lists every non-canonical
   entry grouped by family, read-only, and can be copied. For types without a
   canonical mapping it is the only metadata panel.
-- Add a conflict display with "choose value" that writes the chosen canonical
-  value.
+- Display conflicting values and sources read-only. Add "choose value" only
+  after libumm can safely resolve conflicts across all contributing carriers
+  (U17).
 - Controls are enabled from `umm::propertyAccessAll(path)` and disabled with
   libumm's `AccessReason` text when unavailable (`backend_unavailable`,
   `container_read_only`, `policy_requires_sidecar`, `no_mapping_for_type`,
   `property_read_only`). "Install ExifTool to read or edit video and HEIC
   metadata" is one such reason.
 - Add manual-testing entries for these behaviors.
+
+**M6 implementation status:** The canonical editor, read-only inspector,
+per-property capability gating, and conflict-source display are implemented.
+Conflict selection remains blocked: with libumm v0.3.1, writing the selected
+value to embedded metadata leaves a disagreeing XMP sidecar in place and the
+conflict remains after rereading. M6 is not complete until U17 is delivered
+and adopted. Pimio does not modify sidecars or implement conflict resolution.
 
 ### M7 — Packaging, ExifTool discovery, notices, corresponding source
 

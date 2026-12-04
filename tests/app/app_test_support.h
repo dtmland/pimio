@@ -54,8 +54,8 @@ private:
 class SyntheticLibrarySession final : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(bool hasUnsavedEdits READ hasUnsavedEdits)
-    Q_PROPERTY(QString saveStatus READ saveStatus)
+    Q_PROPERTY(bool hasUnsavedEdits READ hasUnsavedEdits NOTIFY sessionStateChanged)
+    Q_PROPERTY(QString saveStatus READ saveStatus NOTIFY sessionStateChanged)
 
 public:
     explicit SyntheticLibrarySession(QObject *parent = nullptr);
@@ -63,25 +63,20 @@ public:
     bool hasUnsavedEdits() const;
     QString saveStatus() const;
     QVariantMap stagedMetadata() const;
-    QString chosenConflictProperty() const;
-    int chosenConflictSource() const;
 
     Q_INVOKABLE void requestMetadataDetails(const QString &mediaId);
     Q_INVOKABLE bool stageMetadataEdit(const QString &mediaId, const QVariantMap &values);
-    Q_INVOKABLE bool stageConflictValue(const QString &mediaId, const QString &propertyId,
-                                        int sourceIndex);
     Q_INVOKABLE bool stageRotation(const QString &, int);
     Q_INVOKABLE bool saveEdits(const QString &);
     Q_INVOKABLE bool cancelEdits();
 
 signals:
     void metadataDetailsReady(const QString &mediaId, const QVariantMap &details);
+    void sessionStateChanged();
 
 private:
     QVariantMap m_details;
     QVariantMap m_stagedMetadata;
-    QString m_chosenConflictProperty;
-    int m_chosenConflictSource = -1;
     bool m_hasUnsavedEdits = false;
 };
 

@@ -24,7 +24,7 @@ in the tracker once filed.
 
 > **Status update (2026-12-02):** libumm
 > [v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0) delivers
-> every request below except U3, with limits. The "Status in v0.3.0" column
+> every request below except U3, with limits. The "Current status" column
 > summarizes it; the detailed, per-request status and the design constraints
 > for pimio are in [libumm-upstream-requests.md](libumm-upstream-requests.md).
 > The request text below is kept as written against v0.1.2 for the record and
@@ -57,7 +57,7 @@ pimio is a local-first, time-centric photo and video organizer
 
 ## Summary
 
-| # | Request | Priority | Verified against v0.1.2 | Blocks | Status in v0.3.0 |
+| # | Request | Priority | Verified against v0.1.2 | Blocks | Current status |
 | --- | --- | --- | --- | --- | --- |
 | [U1](#u1-concurrent-reads--thread-safety-contract) | Concurrent reads / thread-safety contract | **Blocking** for scan throughput | Confirmed gap | M3, Inc 10 | Delivered, limits (Exiv2 stays serialized) |
 | [U9](#u9-cancellation-and-deadlines-per-call) | Cancellation and deadlines per call | Important | Confirmed gap | M3, M5, jobs | Delivered, limits |
@@ -73,6 +73,8 @@ pimio is a local-first, time-centric photo and video organizer
 | [U5](#u5-read-from-bytes-or-a-stream) | Read from bytes or a stream | Nice to have | Confirmed gap | Tests only | Delivered (bytes only) |
 | [U6](#u6-canonical-mappings-for-more-types) | Canonical mappings for BMP, MKV, AVI, WAV, ASF | Nice to have | Confirmed gap | Editing those types | Delivered, limits (sidecar-only editing) |
 | [U7](#u7-application-packaging-and-exiftool-configuration-guidance) | Packaging and ExifTool configuration guidance | Important | Partly documented | M7 | Delivered (install guide) |
+| [U16](#u16-cross-media-accessor-getter-transpositions) | Cross-media accessor getter transpositions | Important | Confirmed gap | M5/M6 | Open in v0.3.1 |
+| [U17](#u17-resolve-conflicts-across-metadata-carriers) | Resolve conflicts across metadata carriers | **Blocking** for M6 conflict choice | Confirmed gap in v0.3.1 | M6 | Open in v0.3.1 |
 
 Already in libumm, so **not** requested (pimio must use these as they are):
 GPS track import and capture-time matching (`importTrack`, `matchTrack` in
@@ -446,6 +448,41 @@ preserving each domain's registered value through `get(id)`. Filed as
 and creator writes and verifies the stored canonical values. The reader and
 typed core accessors retain libumm's current domain-specific representation;
 Pimio does not split joined keywords or decode creator structures.
+
+## U17. Resolve conflicts across metadata carriers
+
+**Priority:** Blocking for M6 conflict choice.
+
+**pimio use case.** The metadata inspector can show the canonical values and
+origins reported by libumm when an embedded block and a paired XMP sidecar
+disagree. A user must be able to select one candidate and save it without
+Pimio interpreting or rewriting either carrier.
+
+**Current behavior in v0.3.1.** A JPEG with an embedded title and a differing
+sidecar title reports a canonical conflict. `umm::write` with
+`StoragePolicy::embedded_only` writes the selected embedded value but leaves
+the sidecar's conflicting value in place. A fresh read still reports the
+conflict, so a caller cannot verify that the user's choice was applied.
+`metadata.embedded_write` reproduces this behavior and receives
+`The written property remains in conflict.` from the Pimio adapter.
+
+**Requested.** Provide an explicit way to resolve a canonical conflict across
+all contributing metadata carriers. The API should let the caller identify
+the chosen canonical value while libumm updates or removes superseded values
+using its own mapping and storage rules. It should report which carriers were
+changed and must not report successful resolution while a fresh read still
+reports the conflict. Filed as
+[dtmland/libumm#141](https://github.com/dtmland/libumm/issues/141).
+
+**Acceptance criteria.** Add a paired JPEG/XMP test with different embedded
+and sidecar titles. Resolve once to each candidate and verify after rereading
+that the chosen canonical value is present and the conflict is gone. Document
+durability and failure behavior for operations touching multiple carriers.
+
+**Interim in pimio.** M6 displays conflict sources read-only with a visible
+explanation and does not offer a choose/save control. Do not write sidecars,
+remove a sidecar, or implement conflict resolution in Pimio. Resume conflict
+choice after adopting a libumm release that provides the capability.
 
 ## U5. Read from bytes or a stream
 
