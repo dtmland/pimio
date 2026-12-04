@@ -1,14 +1,14 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-04 06:10:52 UTC
+- Generated: 2026-12-04 06:25:19 UTC
 - Repository: pimio
-- Commit: f1cb796
+- Commit: 9396afd
 
 ## Summary
 - Included files: 297
-- Total lines: 48864
-- Code lines: 38423
-- Blank lines: 7136
+- Total lines: 48907
+- Code lines: 38461
+- Blank lines: 7141
 - Comment lines: 3305
 
 ## By language
@@ -57,10 +57,10 @@
 | src/metadata/src/umm_metadata_reader.cpp | 561 | 512 | 49 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
+| tests/app/tst_app_smoke.cpp | 532 | 437 | 74 | 21 |
 | docs/plan/libumm-feature-requests.md | 530 | 382 | 126 | 22 |
 | src/app/qml/Main.qml | 527 | 422 | 57 | 48 |
 | src/settings/src/settings.cpp | 523 | 433 | 72 | 18 |
 | docs/plan/pimio-v1-tools-environment.md | 516 | 380 | 102 | 34 |
-| tests/app/tst_app_smoke.cpp | 506 | 416 | 69 | 21 |
 | src/lore/src/lore_durable_store_commit.cpp | 497 | 459 | 36 | 2 |
 | tests/lore/tst_lore_binary_content.cpp | 494 | 433 | 57 | 4 |
