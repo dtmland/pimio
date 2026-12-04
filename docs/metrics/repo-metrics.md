@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-04 06:25:19 UTC
+- Generated: 2026-12-04 14:32:29 UTC
 - Repository: pimio
-- Commit: 9396afd
+- Commit: 1892e85
 
 ## Summary
-- Included files: 297
-- Total lines: 48907
-- Code lines: 38461
-- Blank lines: 7141
-- Comment lines: 3305
+- Included files: 298
+- Total lines: 49022
+- Code lines: 38577
+- Blank lines: 7137
+- Comment lines: 3308
 
 ## By language
 
@@ -18,7 +18,7 @@
 | C++ | 113 |
 | C/C++ Header | 73 |
 | Markdown | 35 |
-| CMake | 33 |
+| CMake | 34 |
 | QML | 10 |
 | Shell | 10 |
 | PowerShell | 8 |
@@ -38,8 +38,8 @@
 | docs | 30 |
 | tools | 28 |
 | packaging | 7 |
+| cmake | 5 |
 | .github | 4 |
-| cmake | 4 |
 | CMakeLists.txt | 1 |
 | CMakePresets.json | 1 |
 | LICENSE | 1 |
@@ -52,8 +52,8 @@
 | src/app/src/library_session.cpp | 1285 | 1124 | 106 | 55 |
 | src/metadata/src/umm_metadata_writer.cpp | 955 | 904 | 51 | 0 |
 | docs/plan/pimio-v1-implementation.md | 729 | 546 | 152 | 31 |
+| .github/workflows/release.yml | 663 | 588 | 42 | 33 |
 | src/core/src/metadata.cpp | 642 | 566 | 76 | 0 |
-| .github/workflows/release.yml | 633 | 558 | 42 | 33 |
 | src/metadata/src/umm_metadata_reader.cpp | 561 | 512 | 49 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |

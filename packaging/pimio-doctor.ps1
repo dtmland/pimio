@@ -199,7 +199,7 @@ if ($dumpbin -and (Test-Path -LiteralPath $appBinary)) {
 
 Section 'Metadata backend'
 Say-Indented 'ExifTool enables video metadata, HEIC/HEIF reads, and additional format support.'
-Say-Indented 'Install the pinned helper from tools\get-exiftool\.'
+Say-Indented 'The release includes ExifTool; no separate Perl installation is required.'
 if (Test-Path -LiteralPath $appBinary) {
     $previousPlatform = $env:QT_QPA_PLATFORM
     $env:QT_QPA_PLATFORM = 'offscreen'

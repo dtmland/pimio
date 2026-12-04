@@ -205,7 +205,7 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIn('pimio_package_exiftool("${umm_SOURCE_DIR}")', umm)
         self.assertIn("UMM_EXIFTOOL_VERSION=", package)
         self.assertIn("UMM_EXIFTOOL_SHA256=", package)
-        self.assertIn('if(NOT _version STREQUAL "13.59")', package)
+        self.assertIn('if(WIN32 AND NOT _version STREQUAL "13.59")', package)
         self.assertIn('exiftool(-k).exe', package)
         self.assertNotIn("find_package(Perl", package)
         self.assertIn('tools/get-exiftool', umm)
@@ -232,6 +232,22 @@ class BuildWiringTests(unittest.TestCase):
         # Perl remains a build prerequisite for libaom's generated assembly.
         self.assertIn("perl", (ROOT / "tools/build/linux-packages.txt").read_text().splitlines())
         self.assertIn("PerlVersion", (ROOT / "tools/local-build/windows/pinned.ps1").read_text())
+
+    def test_windows_exiftool_pin_mismatch_fails_before_download(self):
+        with tempfile.TemporaryDirectory(prefix="pimio-exiftool-pin-") as directory:
+            root = Path(directory)
+            pin = root / "tools/build/backends.env"
+            pin.parent.mkdir(parents=True)
+            pin.write_text("UMM_EXIFTOOL_VERSION=99.99\n"
+                           "UMM_EXIFTOOL_SHA256=" + "a" * 64 + "\n")
+            script = root / "test.cmake"
+            module = (ROOT / "cmake/PimioExifTool.cmake").as_posix()
+            script.write_text(f'include("{module}")\nset(WIN32 TRUE)\n'
+                              f'pimio_package_exiftool("{root.as_posix()}")\n')
+            result = subprocess.run(["cmake", "-P", str(script)],
+                                    text=True, capture_output=True, timeout=30)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Update the Windows ExifTool archive checksum", result.stderr)
 
     def test_libumm_pin_lives_only_in_its_cmake_module(self):
         module = (ROOT / "cmake/PimioUmm.cmake").read_text()

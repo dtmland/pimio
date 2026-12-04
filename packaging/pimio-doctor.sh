@@ -207,7 +207,7 @@ fi
 
 section "Metadata backend"
 say "  ExifTool enables video metadata, HEIC/HEIF reads, and additional format support."
-say "  Install the pinned helper from tools/get-exiftool/."
+say "  The release includes ExifTool; Linux and macOS also require Perl on PATH."
 if [ -x "$app_binary" ]; then
     metadata_status=$(cd -- "$here" && QT_QPA_PLATFORM=offscreen \
         "$app_binary" --metadata-status 2>&1)
