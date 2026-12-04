@@ -373,15 +373,14 @@ Rectangle {
                             color: "#ffcc66"
                             text: qsTr("Conflict: %1").arg(modelData.propertyId)
                         }
-                            Repeater {
-                                model: modelData.sources
-                                delegate: TextField {
-                                    required property var modelData
-                                    width: expandedMetadata.width
-                                    readOnly: true
-                                    selectByMouse: true
-                                    text: "%1: %2".arg(modelData.origin).arg(modelData.value)
-                                }
+                        Repeater {
+                            model: modelData.sources
+                            delegate: TextField {
+                                required property var modelData
+                                width: expandedMetadata.width
+                                readOnly: true
+                                selectByMouse: true
+                                text: "%1: %2".arg(modelData.origin).arg(modelData.value)
                             }
                         }
                     }
