@@ -196,17 +196,32 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIn("xargs -a /tmp/pimio-linux-packages.txt", container)
         self.assertNotRegex(container, r"ARG (?:QT_\w+|AQTINSTALL_VERSION|UBUNTU_\w+)=")
 
-    def test_exiftool_is_pinned_and_shared_by_every_context(self):
-        module = (ROOT / "cmake/PimioExifTool.cmake").read_text()
-        self.assertRegex(module, r'PIMIO_EXIFTOOL_VERSION "[0-9]+\.[0-9]+"')
-        self.assertRegex(module, r'PIMIO_EXIFTOOL_SHA256\s+"[0-9a-f]{64}"')
-        self.assertIn("URL_HASH", module)
-        self.assertIn("find_package(Perl REQUIRED)", module)
-        self.assertIn("include(PimioExifTool)", (ROOT / "CMakeLists.txt").read_text())
-        self.assertIn("pimio_acquire_exiftool()", (ROOT / "CMakeLists.txt").read_text())
+    def test_exiftool_is_a_libumm_runtime_dependency_not_a_bundled_pin(self):
+        root = (ROOT / "CMakeLists.txt").read_text()
+        self.assertNotIn("PimioExifTool", root)
+        self.assertNotIn("pimio_acquire_exiftool", root)
+        self.assertFalse((ROOT / "cmake/PimioExifTool.cmake").exists())
+
+        metadata_cmake = (ROOT / "src/metadata/CMakeLists.txt").read_text()
+        self.assertNotIn("PIMIO_EXIFTOOL_", metadata_cmake)
+
+        umm = (ROOT / "cmake/PimioUmm.cmake").read_text()
+        self.assertIn('tools/get-exiftool', umm)
+        self.assertIn('tools/build/backends.env', umm)
+        self.assertIn("USE_SOURCE_PERMISSIONS", umm)
+
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("_deps/umm-src/tools/get-exiftool/install.sh", ci)
+        self.assertIn("_deps/umm-src/tools/get-exiftool/install.ps1", ci)
+        release = (ROOT / ".github/workflows/release.yml").read_text()
+        self.assertIn("share/doc/libumm/corresponding-source.json", release)
+        self.assertIn("GPL-source.tar.gz", release)
+        self.assertIn("share/doc/libumm/THIRD-PARTY-NOTICES.md", release)
+
+        # Perl remains a build prerequisite for libaom's generated assembly,
+        # but release artifacts must not include a Perl runtime or ExifTool.
         self.assertIn("perl", (ROOT / "tools/build/linux-packages.txt").read_text().splitlines())
-        self.assertIn("PerlVersion", (
-            ROOT / "tools/local-build/windows/pinned.ps1").read_text())
+        self.assertIn("PerlVersion", (ROOT / "tools/local-build/windows/pinned.ps1").read_text())
 
     def test_libumm_pin_lives_only_in_its_cmake_module(self):
         module = (ROOT / "cmake/PimioUmm.cmake").read_text()

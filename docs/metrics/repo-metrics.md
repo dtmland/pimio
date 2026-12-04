@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-04 05:18:59 UTC
+- Generated: 2026-12-04 06:10:52 UTC
 - Repository: pimio
-- Commit: c5de323
+- Commit: f1cb796
 
 ## Summary
 - Included files: 297
-- Total lines: 48180
-- Code lines: 37853
-- Blank lines: 7034
-- Comment lines: 3293
+- Total lines: 48864
+- Code lines: 38423
+- Blank lines: 7136
+- Comment lines: 3305
 
 ## By language
 
@@ -18,9 +18,9 @@
 | C++ | 113 |
 | C/C++ Header | 73 |
 | Markdown | 35 |
-| CMake | 34 |
+| CMake | 33 |
+| QML | 10 |
 | Shell | 10 |
-| QML | 9 |
 | PowerShell | 8 |
 | Text | 5 |
 | Batch | 3 |
@@ -33,13 +33,13 @@
 
 | Directory | Files |
 | --- | ---: |
-| src | 134 |
+| src | 135 |
 | tests | 85 |
 | docs | 30 |
 | tools | 28 |
 | packaging | 7 |
-| cmake | 5 |
 | .github | 4 |
+| cmake | 4 |
 | CMakeLists.txt | 1 |
 | CMakePresets.json | 1 |
 | LICENSE | 1 |
@@ -49,18 +49,18 @@
 
 | Path | Total lines | Code lines | Blank lines | Comment lines |
 | --- | ---: | ---: | ---: | ---: |
-| src/app/src/library_session.cpp | 1260 | 1101 | 104 | 55 |
+| src/app/src/library_session.cpp | 1285 | 1124 | 106 | 55 |
 | src/metadata/src/umm_metadata_writer.cpp | 955 | 904 | 51 | 0 |
 | docs/plan/pimio-v1-implementation.md | 729 | 546 | 152 | 31 |
 | src/core/src/metadata.cpp | 642 | 566 | 76 | 0 |
-| src/metadata/src/umm_metadata_reader.cpp | 596 | 545 | 51 | 0 |
+| .github/workflows/release.yml | 633 | 558 | 42 | 33 |
+| src/metadata/src/umm_metadata_reader.cpp | 561 | 512 | 49 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
-| .github/workflows/release.yml | 536 | 465 | 38 | 33 |
 | docs/plan/libumm-feature-requests.md | 530 | 382 | 126 | 22 |
+| src/app/qml/Main.qml | 527 | 422 | 57 | 48 |
+| src/settings/src/settings.cpp | 523 | 433 | 72 | 18 |
 | docs/plan/pimio-v1-tools-environment.md | 516 | 380 | 102 | 34 |
 | tests/app/tst_app_smoke.cpp | 506 | 416 | 69 | 21 |
-| src/app/qml/Main.qml | 500 | 397 | 55 | 48 |
 | src/lore/src/lore_durable_store_commit.cpp | 497 | 459 | 36 | 2 |
 | tests/lore/tst_lore_binary_content.cpp | 494 | 433 | 57 | 4 |
-| tests/core/tst_core_serialization.cpp | 487 | 409 | 66 | 12 |

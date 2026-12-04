@@ -48,6 +48,8 @@ class LibrarySession : public QObject
     Q_PROPERTY(QString currentLibraryLocation READ currentLibraryLocation
                        NOTIFY currentLibraryChanged)
     Q_PROPERTY(bool hasOpenLibrary READ hasOpenLibrary NOTIFY currentLibraryChanged)
+    Q_PROPERTY(bool metadataSetupRequired READ metadataSetupRequired
+                       NOTIFY metadataSetupRequiredChanged)
     Q_PROPERTY(QString lifecycleStatus READ lifecycleStatus NOTIFY lifecycleStatusChanged)
     Q_PROPERTY(bool hasUnsavedEdits READ hasUnsavedEdits NOTIFY unsavedEditsChanged)
     Q_PROPERTY(QString saveStatus READ saveStatus NOTIFY saveStatusChanged)
@@ -74,7 +76,7 @@ public:
     /// opening its stores and registering recursive filesystem watches are
     /// synchronous. The application therefore calls this only after its first
     /// window frame has been presented.
-    void start();
+    Q_INVOKABLE void start();
 
     bool canPromote() const;
     QString promotionStatus() const;
@@ -82,6 +84,7 @@ public:
     QString currentLibraryName() const;
     QString currentLibraryLocation() const;
     bool hasOpenLibrary() const;
+    bool metadataSetupRequired() const;
     QString lifecycleStatus() const;
     bool hasUnsavedEdits() const;
     QString saveStatus() const;
@@ -107,6 +110,7 @@ public:
     Q_INVOKABLE bool promoteToServer(const QString &remoteUrl);
 
 signals:
+    void metadataSetupRequiredChanged();
     void promotionAvailabilityChanged();
     void promotionStatusChanged();
     void currentLibraryChanged();

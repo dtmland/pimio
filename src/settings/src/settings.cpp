@@ -20,6 +20,8 @@ constexpr auto kScrollSpeedKey = "input/scrollSpeed";
 constexpr auto kScrollAccelerationKey = "input/scrollAcceleration";
 constexpr auto kKeyRepeatAccelerationKey = "input/keyRepeatAcceleration";
 constexpr auto kScanBatchSizeKey = "indexing/scanBatchSize";
+constexpr auto kExifToolPathKey = "metadata/exifToolPath";
+constexpr auto kExifToolSetupAcknowledgedKey = "metadata/exifToolSetupAcknowledged";
 
 constexpr int kDefaultTileSize = 176;
 constexpr int kMinimumTileSize = 96;
@@ -168,6 +170,8 @@ public:
     bool scrollAcceleration = kDefaultScrollAcceleration;
     bool keyRepeatAcceleration = kDefaultKeyRepeatAcceleration;
     int scanBatchSize = kDefaultScanBatchSize;
+    QString exifToolPath;
+    bool exifToolSetupAcknowledged = false;
 
     // Session.
     bool showTileDiagnostics = kDefaultShowTileDiagnostics;
@@ -366,6 +370,37 @@ int Settings::maximumScanBatchSize()
     return kMaximumScanBatchSize;
 }
 
+QString Settings::exifToolPath() const
+{
+    return d->exifToolPath;
+}
+
+void Settings::setExifToolPath(const QString &path)
+{
+    const QString normalized = path.trimmed();
+    if (normalized == d->exifToolPath) {
+        return;
+    }
+    d->exifToolPath = normalized;
+    d->store.setValue(QLatin1String(kExifToolPathKey), normalized);
+    emit exifToolPathChanged();
+}
+
+bool Settings::exifToolSetupAcknowledged() const
+{
+    return d->exifToolSetupAcknowledged;
+}
+
+void Settings::setExifToolSetupAcknowledged(bool acknowledged)
+{
+    if (acknowledged == d->exifToolSetupAcknowledged) {
+        return;
+    }
+    d->exifToolSetupAcknowledged = acknowledged;
+    d->store.setValue(QLatin1String(kExifToolSetupAcknowledgedKey), acknowledged);
+    emit exifToolSetupAcknowledgedChanged();
+}
+
 void Settings::resetToDefaults()
 {
     setTileSize(kDefaultTileSize);
@@ -375,6 +410,8 @@ void Settings::resetToDefaults()
     setScrollAcceleration(kDefaultScrollAcceleration);
     setKeyRepeatAcceleration(kDefaultKeyRepeatAcceleration);
     setScanBatchSize(kDefaultScanBatchSize);
+    setExifToolPath({});
+    setExifToolSetupAcknowledged(false);
     setShowTileDiagnostics(kDefaultShowTileDiagnostics);
 
     // The setters above only write the values that changed, so a file holding
@@ -387,6 +424,9 @@ void Settings::resetToDefaults()
     d->store.setValue(QLatin1String(kScrollAccelerationKey), d->scrollAcceleration);
     d->store.setValue(QLatin1String(kKeyRepeatAccelerationKey), d->keyRepeatAcceleration);
     d->store.setValue(QLatin1String(kScanBatchSizeKey), d->scanBatchSize);
+    d->store.setValue(QLatin1String(kExifToolPathKey), d->exifToolPath);
+    d->store.setValue(QLatin1String(kExifToolSetupAcknowledgedKey),
+                      d->exifToolSetupAcknowledged);
     flush();
 }
 
@@ -445,6 +485,19 @@ void Settings::reload()
     if (batch != d->scanBatchSize) {
         d->scanBatchSize = batch;
         emit scanBatchSizeChanged();
+    }
+
+    const QString exifToolPath = d->store.value(QLatin1String(kExifToolPathKey)).toString().trimmed();
+    if (exifToolPath != d->exifToolPath) {
+        d->exifToolPath = exifToolPath;
+        emit exifToolPathChanged();
+    }
+
+    const bool setupAcknowledged = readBool(
+            d->store, kExifToolSetupAcknowledgedKey, false);
+    if (setupAcknowledged != d->exifToolSetupAcknowledged) {
+        d->exifToolSetupAcknowledged = setupAcknowledged;
+        emit exifToolSetupAcknowledgedChanged();
     }
 }
 

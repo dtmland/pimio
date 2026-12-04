@@ -11,6 +11,7 @@ What is in this archive
   plugins\             Qt plugins, including plugins\platforms
   qml\                 QML modules the application imports
   translations\        Qt's own translations
+  tools\               libumm's pinned ExifTool acquisition helper
 
 How to run it
 -------------
@@ -19,6 +20,30 @@ How to run it
      C:\Users\<you>\pimio
   2. Double-click pimio.bat, or run it from a terminal:
      C:\Users\<you>\pimio\pimio.bat
+
+ExifTool metadata support
+-------------------------
+
+ExifTool is not bundled. It enables video metadata and HEIC/HEIF reads, plus
+additional format support. pimio checks for it before the first scan and lets
+you continue without it if needed.
+
+The included source-script helper can install the pinned copy when Perl is
+available:
+
+     powershell -ExecutionPolicy Bypass -File .\tools\get-exiftool\install.ps1
+
+Copy the printed ExifTool path into Settings > Metadata support. You can also
+use a standalone ExifTool executable and provide its path there. pimio-doctor
+reports the current availability.
+
+Licensing and source
+--------------------
+
+The pimio source is Apache-2.0. Release binaries that contain libumm/Exiv2
+are conveyed under GPL-3.0. The archive contains the license notices and
+corresponding-source manifest; the matching release also provides a
+GPL-source archive with the complete corresponding sources.
 
 The launcher works from any working directory. You can also run bin\pimio.exe
 directly, but only from the extracted directory itself: Qt finds its plugins

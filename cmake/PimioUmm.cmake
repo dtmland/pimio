@@ -59,6 +59,14 @@ function(pimio_acquire_umm)
     )
     FetchContent_MakeAvailable(umm)
 
+    # Ship libumm's pinned end-user acquisition helpers without redistributing
+    # ExifTool itself. The helper reads the corresponding upstream pin file.
+    install(DIRECTORY "${umm_SOURCE_DIR}/tools/get-exiftool"
+        DESTINATION tools
+        USE_SOURCE_PERMISSIONS)
+    install(FILES "${umm_SOURCE_DIR}/tools/build/backends.env"
+        DESTINATION tools/build)
+
     set(BUILD_SHARED_LIBS "${_saved_shared}")
     message(STATUS "libumm ${PIMIO_UMM_VERSION}: pinned source build")
 endfunction()

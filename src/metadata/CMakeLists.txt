@@ -20,8 +20,3 @@ target_link_libraries(pimio_metadata
         Qt6::Core
         umm::umm
 )
-
-target_compile_definitions(pimio_metadata PRIVATE
-    PIMIO_EXIFTOOL_SCRIPT="${PIMIO_EXIFTOOL_SCRIPT}"
-    PIMIO_EXIFTOOL_PERL="${PIMIO_EXIFTOOL_PERL}"
-)

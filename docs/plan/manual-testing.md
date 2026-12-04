@@ -362,6 +362,63 @@ once on a HiDPI display if one is available.
 
 ---
 
+## libumm M7 — ExifTool Setup and Release Packaging
+
+### MT-M7.1 — First-run ExifTool setup gates the first scan
+
+**Status**: Ready for sign-off.
+
+**Condition**: Fresh pimio profile, a library with a video, and ExifTool absent
+from the configured path, `UMM_EXIFTOOL`, and `PATH`.
+
+**Steps**
+
+1. Launch pimio with the library and confirm the ExifTool setup dialog appears.
+2. Observe the scan state before choosing an option.
+3. Choose **Continue without ExifTool** and inspect the video.
+4. Open Settings, enter a valid ExifTool executable path, and reopen the video.
+5. Restart pimio and inspect the saved path and `pimio-doctor` report.
+
+**Acceptance**
+
+- The first scan does not start before the user configures ExifTool or
+  explicitly continues without it.
+- Continuing without it starts the scan and the video reports libumm's
+  capability reason instead of empty metadata.
+- A valid path updates libumm for subsequent calls without restarting, and
+  ExifTool-dependent metadata becomes available.
+- The path survives restart; the doctor reports the linked libumm version,
+  ExifTool status, and affected capability groups.
+
+**Platforms**: Linux (X11/Wayland), macOS, Windows
+
+---
+
+### MT-M7.2 — ExifTool helpers work from a release archive
+
+**Status**: Ready for sign-off after the release archive is built.
+
+**Condition**: Fresh machine with no ExifTool installation.
+
+**Steps**
+
+1. Extract the platform's binary archive without moving its contents.
+2. Confirm `tools/get-exiftool/` and `tools/build/backends.env` are present.
+3. Run the platform's installer helper and configure the printed path in pimio.
+4. Run `pimio-doctor` before and after installing ExifTool.
+
+**Acceptance**
+
+- The helper installs the libumm-pinned ExifTool without modifying system
+  PATH or profiles.
+- Doctor reports ExifTool unavailable before setup and available afterwards.
+- The archive contains libumm notices and license texts but no ExifTool
+  executable or bundled Perl runtime.
+
+**Platforms**: Linux, macOS, Windows
+
+---
+
 ## General / Cross-increment
 
 ### MT-G.1 — Application does not modify originals during scan

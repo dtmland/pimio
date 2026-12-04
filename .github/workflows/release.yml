@@ -109,6 +109,42 @@ jobs:
           cmake --install build/default
           --prefix "${{ github.workspace }}/deploy"
 
+      - name: Create GPL corresponding-source offer (Linux)
+        if: matrix.name == 'Linux'
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/pimio-gpl-source"
+          mkdir -p "$bundle/third-party"
+          umm_source="build/default/_deps/umm-src"
+          python "$umm_source/tools/build/fetch_corresponding_source.py" \
+            --manifest deploy/share/doc/libumm/corresponding-source.json \
+            --output-dir "$bundle/third-party"
+          git archive --format=tar.gz \
+            --output "$bundle/pimio-source.tar.gz" "$GITHUB_REF_NAME"
+          tar -C "$umm_source" -czf "$bundle/libumm-source.tar.gz" .
+          cp deploy/share/doc/libumm/corresponding-source.json "$bundle/"
+          cp deploy/share/doc/libumm/LICENSE \
+            deploy/share/doc/libumm/NOTICE.md \
+            deploy/share/doc/libumm/THIRD-PARTY-NOTICES.md "$bundle/"
+          cp -R deploy/share/doc/libumm/licenses "$bundle/"
+          cat > "$bundle/README.txt" <<'EOF'
+          GPL-3.0 corresponding-source offer for this pimio binary release.
+          Contains the pimio source snapshot, the linked libumm source, the
+          pinned Exiv2/Expat/zlib source archives, their manifest, and notices.
+          ExifTool is not redistributed by pimio and is not included.
+          EOF
+          tar -C "$bundle" -czf \
+            "pimio-${GITHUB_REF_NAME}-GPL-source.tar.gz" .
+
+      - name: Upload GPL corresponding-source offer
+        if: matrix.name == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpl-source-offer
+          path: pimio-${{ github.ref_name }}-GPL-source.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Copy LORE library to deployment (Linux)
         if: matrix.name == 'Linux'
         run: |
@@ -207,7 +243,13 @@ jobs:
             plugins/platforms/libqoffscreen.so \
             plugins/imageformats/libqwebp.so plugins/imageformats/libqheif.so \
             licenses/libheif-COPYING.txt licenses/libde265-COPYING.txt \
-            licenses/qt-heic-image-plugin-LICENSE.txt \
+            licenses/qt-heic-image-plugin-LICENSE.txt licenses/pimio-LICENSE.txt \
+            share/doc/libumm/LICENSE share/doc/libumm/NOTICE.md \
+            share/doc/libumm/THIRD-PARTY-NOTICES.md \
+            share/doc/libumm/licenses/GPL-3.0.txt \
+            share/doc/libumm/corresponding-source.json \
+            tools/get-exiftool/install.sh tools/get-exiftool/install.ps1 \
+            tools/build/backends.env \
             qml/QtQuick pimio pimio-doctor README.txt; do
             if [ -e "deploy/$required" ]; then
               echo "ok      $required"
@@ -216,6 +258,10 @@ jobs:
               status=1
             fi
           done
+          if [ -e deploy/perl ] || [ -e deploy/share/pimio/exiftool ]; then
+            echo "Unexpected bundled Perl runtime or ExifTool tree"
+            status=1
+          fi
           # Every bundled ELF must resolve entirely from the archive plus the
           # base system. A "not found" here is the defect that reaches users as
           # "Could not load the Qt platform plugin".
@@ -248,7 +294,13 @@ jobs:
             pimio.app/Contents/Frameworks/libheif.1.dylib \
             pimio.app/Contents/Frameworks/libde265.0.dylib \
             licenses/libheif-COPYING.txt licenses/libde265-COPYING.txt \
-            licenses/qt-heic-image-plugin-LICENSE.txt \
+            licenses/qt-heic-image-plugin-LICENSE.txt licenses/pimio-LICENSE.txt \
+            share/doc/libumm/LICENSE share/doc/libumm/NOTICE.md \
+            share/doc/libumm/THIRD-PARTY-NOTICES.md \
+            share/doc/libumm/licenses/GPL-3.0.txt \
+            share/doc/libumm/corresponding-source.json \
+            tools/get-exiftool/install.sh tools/get-exiftool/install.ps1 \
+            tools/build/backends.env \
             pimio.app/Contents/Resources/qml/QtQuick \
             pimio pimio-doctor README.txt; do
             if [ -e "deploy/$required" ]; then
@@ -282,7 +334,13 @@ jobs:
             'plugins/platforms/qwindows.dll', 'plugins/platforms/qoffscreen.dll',
             'plugins/imageformats/qwebp.dll', 'plugins/imageformats/qheif.dll',
             'licenses/libheif-COPYING.txt', 'licenses/libde265-COPYING.txt',
-            'licenses/qt-heic-image-plugin-LICENSE.txt',
+            'licenses/qt-heic-image-plugin-LICENSE.txt', 'licenses/pimio-LICENSE.txt',
+            'share/doc/libumm/LICENSE', 'share/doc/libumm/NOTICE.md',
+            'share/doc/libumm/THIRD-PARTY-NOTICES.md',
+            'share/doc/libumm/licenses/GPL-3.0.txt',
+            'share/doc/libumm/corresponding-source.json',
+            'tools/get-exiftool/install.sh', 'tools/get-exiftool/install.ps1',
+            'tools/build/backends.env',
             'qml/QtQuick', 'pimio.bat', 'pimio-doctor.ps1', 'README.txt'
           )
           foreach ($item in $required) {
@@ -292,6 +350,11 @@ jobs:
               Write-Host "MISSING $item"
               $status = 1
             }
+          }
+          if ((Test-Path -LiteralPath 'deploy\perl') -or
+              (Test-Path -LiteralPath 'deploy\share\pimio\exiftool')) {
+            Write-Host 'Unexpected bundled Perl runtime or ExifTool tree'
+            $status = 1
           }
           exit $status
 
@@ -333,6 +396,13 @@ jobs:
               'plugins/imageformats/qheif.dll',
               'licenses/libheif-COPYING.txt', 'licenses/libde265-COPYING.txt',
               'licenses/qt-heic-image-plugin-LICENSE.txt',
+              'licenses/pimio-LICENSE.txt',
+              'share/doc/libumm/LICENSE', 'share/doc/libumm/NOTICE.md',
+              'share/doc/libumm/THIRD-PARTY-NOTICES.md',
+              'share/doc/libumm/licenses/GPL-3.0.txt',
+              'share/doc/libumm/corresponding-source.json',
+              'tools/get-exiftool/install.sh', 'tools/get-exiftool/install.ps1',
+              'tools/build/backends.env',
               'qml/QtQuick/')) {
             if ($entries | Where-Object { $_ -eq $item -or $_.StartsWith($item) }) {
               Write-Host "ok      $item"
@@ -505,6 +575,32 @@ jobs:
           pattern: binary-archive-*
           merge-multiple: true
 
+      - name: Download GPL source offer
+        uses: actions/download-artifact@v5
+        with:
+          name: gpl-source-offer
+          path: .
+
+      - name: Verify GPL source offer contents
+        run: |
+          set -euo pipefail
+          archive="pimio-${GITHUB_REF_NAME}-GPL-source.tar.gz"
+          entries="$(tar -tzf "$archive")"
+          for required in pimio-source.tar.gz libumm-source.tar.gz \
+            corresponding-source.json LICENSE NOTICE.md \
+            THIRD-PARTY-NOTICES.md licenses/GPL-3.0.txt; do
+            if ! printf '%s\n' "$entries" | grep -Fq "$required"; then
+              echo "Missing from corresponding-source offer: $required" >&2
+              exit 1
+            fi
+          done
+          for component in exiv2 expat zlib; do
+            if ! printf '%s\n' "$entries" | grep -q "third-party/${component}-"; then
+              echo "Missing $component source archive from corresponding-source offer" >&2
+              exit 1
+            fi
+          done
+
       - name: Create source snapshot asset
         run: >-
           git archive
@@ -531,6 +627,7 @@ jobs:
           gh release upload "${{ github.ref_name }}"
           --clobber
           "pimio-${{ github.ref_name }}-source-snapshot.tar.gz"
+          "pimio-${{ github.ref_name }}-GPL-source.tar.gz"
           "pimio-${{ github.ref_name }}-Linux-binaries.tar.gz"
           "pimio-${{ github.ref_name }}-Windows-binaries.zip"
           "pimio-${{ github.ref_name }}-macOS-binaries.tar.gz"

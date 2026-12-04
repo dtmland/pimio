@@ -98,7 +98,7 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
 | `scan::Scanner` | Calls the reader if `supports()` | **Kept**; calls go through one metadata worker (0008 §8) |
 | Projection columns + FTS | camera/rating/caption/lat-lon | **Retrofitted** to canonical-derived columns plus an FTS column for non-canonical text |
 | `DetailView.qml` editor | Caption/rating/tags | **Retrofitted** to a canonical editor plus a read-only "All metadata" panel |
-| `cmake/PimioExifTool.cmake`, ExifTool/Perl in archives | Bundled | **Removed** (if 0008 §7 is confirmed); runtime discovery |
+| `cmake/PimioExifTool.cmake`, ExifTool/Perl in archives | Bundled | **Removed**; runtime discovery and user configuration |
 | `tests/metadata/tst_metadata_golden.cpp` | Golden tests of parsers | **Rewritten** as adapter tests against libumm |
 | `tests/metadata/tst_metadata_write.cpp` | ExifTool round trip | **Rewritten** for `umm::write` round trip |
 | `tools/fixture_generator` EXIF builder | Writes fixtures | **Kept** (fixture independence is still useful) |
@@ -432,6 +432,16 @@ Manual platform sign-off remains in MT-6.8/6.9.
 
 ### M7 — Packaging, ExifTool discovery, notices, corresponding source
 
+- **Implemented (2026-12-04):** ExifTool is now discovered/configured through
+  libumm at runtime. First launch probes it before scanning and explicitly
+  blocks until it is available or the user continues without it; the path is
+  stored in Settings and changes reconfigure libumm. `--metadata-status` and
+  both `pimio-doctor` scripts report libumm/ExifTool status and affected
+  capability groups. Release archives install the upstream helper and pin
+  file, notices, pimio's license, and a GPL corresponding-source offer; they
+  do not include ExifTool or a Perl runtime. CI installs the pinned test
+  backend through libumm's helper. Cross-platform CI and archive verification
+  remain the acceptance gate.
 - Remove `cmake/PimioExifTool.cmake` and its `include`. Remove ExifTool and
   Perl staging from `release.yml` and the layout verification. Update the
   related build contracts. Bundling was rejected (0008 §7).

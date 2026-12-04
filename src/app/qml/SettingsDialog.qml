@@ -163,6 +163,45 @@ Dialog {
             }
         }
 
+        GroupBox {
+            title: qsTr("Metadata support")
+            Layout.fillWidth: true
+            visible: typeof metadataRuntime !== "undefined"
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 8
+
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: typeof metadataRuntime !== "undefined"
+                          && metadataRuntime.exifToolAvailable
+                          ? qsTr("ExifTool %1 is available.")
+                            .arg(metadataRuntime.exifToolVersion)
+                          : (typeof metadataRuntime !== "undefined"
+                             ? metadataRuntime.exifToolReason
+                             : "")
+                }
+
+                TextField {
+                    objectName: "settingsExifToolPath"
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("ExifTool executable path (empty uses PATH)")
+                    text: dialog.settings ? dialog.settings.exifToolPath : ""
+                    onEditingFinished: if (dialog.settings)
+                                           dialog.settings.exifToolPath = text.trim()
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Install a pinned copy with tools/get-exiftool/install.sh "
+                               + "or install.ps1. ExifTool is not bundled.")
+                }
+            }
+        }
+
         Button {
             objectName: "settingsResetButton"
             text: qsTr("Reset to defaults")

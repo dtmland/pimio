@@ -12,6 +12,8 @@ Window {
     // them; every read below falls back to the same default the C++ side
     // uses, so the window still works.
     property var settings: typeof appSettings === "undefined" ? null : appSettings
+    property var runtimeStatus: typeof metadataRuntime === "undefined"
+                                ? null : metadataRuntime
     // Set by LibrarySession when a real library is open; null in a test or a
     // build with no durable store, where nothing is ever scanning.
     property var activity: typeof libraryActivity === "undefined" ? null : libraryActivity
@@ -23,6 +25,7 @@ Window {
     readonly property bool browsingContextActive: !detail.visible && !settingsDialog.visible
                                                    && !promotionDialog.visible
                                                    && !libraryManagerDialog.visible
+                                                   && !exifToolSetupDialog.visible
 
     readonly property int tileSize: settings ? settings.tileSize : 176
     readonly property real scrollSpeed: settings ? settings.scrollSpeed : 2.0
@@ -37,7 +40,9 @@ Window {
     visible: true
 
     onActiveChanged: if (active) restoreGridFocus()
-    Component.onCompleted: restoreGridFocus()
+    Component.onCompleted: {
+        restoreGridFocus()
+    }
 
     // How far one held navigation key jumps. A single press always moves one
     // step; while the key repeats the step grows, so a long hold crosses a
@@ -479,6 +484,28 @@ Window {
         width: Math.min(520, root.width - 48)
         settings: root.settings
         onClosed: root.restoreGridFocus()
+    }
+
+    ExifToolSetupDialog {
+        id: exifToolSetupDialog
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(560, root.width - 48)
+        settings: root.settings
+        runtime: root.runtimeStatus
+        onContinueRequested: {
+            if (root.session)
+                root.session.start()
+            root.restoreGridFocus()
+        }
+    }
+
+    Connections {
+        target: root.session
+        ignoreUnknownSignals: true
+        function onMetadataSetupRequiredChanged() {
+            if (root.session && root.session.metadataSetupRequired)
+                exifToolSetupDialog.open()
+        }
     }
 
     PromotionDialog {

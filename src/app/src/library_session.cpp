@@ -361,6 +361,7 @@ public:
     QString managedLocation;
     bool prepared = false;
     bool started = false;
+    bool metadataSetupRequired = false;
     QString promotionStatus;
     QString lifecycleStatus;
     QString saveStatus;
@@ -414,6 +415,11 @@ QString LibrarySession::currentLibraryLocation() const
 bool LibrarySession::hasOpenLibrary() const
 {
     return !currentLibraryId().isEmpty() && d->store != nullptr;
+}
+
+bool LibrarySession::metadataSetupRequired() const
+{
+    return d->metadataSetupRequired;
 }
 
 QString LibrarySession::lifecycleStatus() const
@@ -572,6 +578,10 @@ void LibrarySession::shutdown()
     d->libraryPaths.clear();
     d->managedLocation.clear();
     d->started = false;
+    if (d->metadataSetupRequired) {
+        d->metadataSetupRequired = false;
+        emit metadataSetupRequiredChanged();
+    }
     if (d->activity) {
         d->activity->setScanning(false);
         d->activity->setIndexedCount(0);
@@ -849,7 +859,7 @@ bool LibrarySession::activateLibrary(const QString &location)
     d->libraryPaths.clear();
     d->activity->setScanning(true);
     start();
-    return hasOpenLibrary();
+    return hasOpenLibrary() || d->metadataSetupRequired;
 }
 
 bool LibrarySession::createLibrary(const QString &name, const QString &location)
@@ -865,7 +875,7 @@ bool LibrarySession::createLibrary(const QString &name, const QString &location)
     d->managedLocation = library->location;
     d->activity->setScanning(true);
     start();
-    return hasOpenLibrary();
+    return hasOpenLibrary() || d->metadataSetupRequired;
 }
 
 bool LibrarySession::openLibrary(const QString &location)
@@ -885,7 +895,7 @@ bool LibrarySession::openLibrary(const QString &location)
     d->managedLocation = library->location;
     d->activity->setScanning(true);
     start();
-    return hasOpenLibrary();
+    return hasOpenLibrary() || d->metadataSetupRequired;
 }
 
 void LibrarySession::closeLibrary()
@@ -1026,13 +1036,29 @@ void LibrarySession::start()
     if (!d->prepared || d->started) {
         return;
     }
-    d->started = true;
 
     QStringList normalizedPaths = normalizedLibraryPaths(d->libraryPaths);
     if (normalizedPaths.isEmpty() && d->managedLocation.isEmpty()) {
+        d->started = true;
         d->activity->setScanning(false);
         return;
     }
+
+    const settings::Settings &userSettings = applicationSettings();
+    if (!applicationMetadataRuntime().exifToolAvailable()
+        && !userSettings.exifToolSetupAcknowledged()) {
+        if (!d->metadataSetupRequired) {
+            d->metadataSetupRequired = true;
+            emit metadataSetupRequiredChanged();
+        }
+        d->activity->setScanning(false);
+        return;
+    }
+    if (d->metadataSetupRequired) {
+        d->metadataSetupRequired = false;
+        emit metadataSetupRequiredChanged();
+    }
+    d->started = true;
 
 #ifndef PIMIO_HAVE_LORE
     qCWarning(lcLibrary) << "Cannot open a library: this build has no durable store (LORE was "
@@ -1041,7 +1067,6 @@ void LibrarySession::start()
     d->activity->setScanning(false);
     return;
 #else
-    settings::Settings &userSettings = applicationSettings();
     QString repositoryDir = d->managedLocation;
     QStringList scanPaths = normalizedPaths;
     if (repositoryDir.isEmpty() && normalizedPaths.size() == 1

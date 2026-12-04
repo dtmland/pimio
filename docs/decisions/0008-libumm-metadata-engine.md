@@ -1,7 +1,8 @@
 # 0008 — libumm is pimio's only metadata engine
 
-Status: **accepted (direction); implementation pending.** The migration is
-scheduled in [libumm-migration.md](../plan/libumm-migration.md).
+Status: **accepted; M0–M7 implemented, cross-platform acceptance pending.**
+The migration and remaining cleanup are tracked in
+[libumm-migration.md](../plan/libumm-migration.md).
 
 Decision owner: repository maintainer.
 
@@ -161,16 +162,17 @@ Consequences for pimio distribution:
   Exiv2. A top-level `LICENSE` is added in M0.
 - HEVC patent review remains a separate release gate.
 
-### 7. ExifTool is located at runtime, not bundled (recommended)
+### 7. ExifTool is located at runtime, not bundled
 
 libumm never bundles or redistributes ExifTool. It finds ExifTool at runtime:
 first `BackendManager::configureExifTool`, then the `UMM_EXIFTOOL` environment
 variable, then `PATH`. When ExifTool is missing, libumm reports
 `backend_unavailable` / `unsupported_capability`. pimio follows the same model:
 
-- Stop fetching and installing ExifTool and Strawberry Perl in release
-  archives (`cmake/PimioExifTool.cmake`).
-- `pimio-doctor` and an in-app status show whether ExifTool was found and which
+- The source-pinned ExifTool fetch/install module has been removed. Release
+  archives include libumm's `tools/get-exiftool` helpers and its pin file, but
+  no ExifTool or Perl runtime.
+- `pimio-doctor` and the in-app status show whether ExifTool was found and which
   capabilities need it: all video reads and writes; all HEIC/HEIF reads (libumm
   v0.3.0 rejects Exiv2 HEIC reads); HEIC, AVIF, CR3, JXL, and GIF writes;
   extended reads. They link to libumm's `tools/get-exiftool` helpers.
@@ -182,8 +184,8 @@ variable, then `PATH`. When ExifTool is missing, libumm reports
   breaks, affected files show libumm's reason (`backend_unavailable`) instead
   of empty metadata; JPEG, PNG, TIFF, WebP, and most RAW still read through
   Exiv2.
-- A pimio setting may point to an ExifTool executable and is passed to
-  `configureExifTool`.
+- The stored ExifTool path setting is passed to `configureExifTool`; updates
+  apply to later metadata calls without restarting.
 
 **Decision:** ExifTool is not bundled; the user supplies it through the
 required configuration step above. Bundling is no longer an open alternative.

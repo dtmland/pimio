@@ -1,11 +1,13 @@
 #include "pimio/app/application.h"
 #include "pimio/app/library_session.h"
+#include "pimio/metadata/umm_runtime.h"
 
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
+#include <QTextStream>
 #include <QTimer>
 
 namespace {
@@ -30,6 +32,10 @@ int main(int argc, char *argv[])
         QStringLiteral("self-check"),
         QStringLiteral("Load the application shell, then exit without showing a window."));
     parser.addOption(selfCheckOption);
+    const QCommandLineOption metadataStatusOption(
+        QStringLiteral("metadata-status"),
+        QStringLiteral("Print runtime metadata backend availability and exit."));
+    parser.addOption(metadataStatusOption);
     const QCommandLineOption libraryOption(
         QStringLiteral("library"),
         QStringLiteral("Path to a library folder to scan, watch, and browse. May be given more "
@@ -37,6 +43,24 @@ int main(int argc, char *argv[])
         QStringLiteral("path"));
     parser.addOption(libraryOption);
     parser.process(application);
+
+    if (parser.isSet(metadataStatusOption)) {
+        const pimio::app::MetadataRuntimeStatus &runtime =
+                pimio::app::applicationMetadataRuntime();
+        QTextStream output(stdout);
+        output << "libumm version: " << pimio::metadata::linkedUmmVersion() << '\n';
+        output << "ExifTool available: " << (runtime.exifToolAvailable() ? "yes" : "no") << '\n';
+        output << "ExifTool-dependent metadata: video read/write, HEIC/HEIF reads, "
+                  "and additional format writes.\n";
+        if (!runtime.exifToolVersion().isEmpty()) {
+            output << "ExifTool version: " << runtime.exifToolVersion() << '\n';
+        }
+        if (!runtime.exifToolReason().isEmpty()) {
+            output << "ExifTool status: " << runtime.exifToolReason() << '\n';
+        }
+        output.flush();
+        return 0;
+    }
 
     QQmlApplicationEngine engine;
 

@@ -4,10 +4,8 @@
 
 #include <umm/umm.hpp>
 
-#include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
-#include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -18,7 +16,6 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
-#include <mutex>
 #include <string>
 #include <thread>
 #include <type_traits>
@@ -436,41 +433,9 @@ bool hasReadableCategory(const umm::CategoryAccess &categories)
            || categories.thumbnail != umm::Access::none;
 }
 
-void configureExifTool()
-{
-    static std::once_flag once;
-    std::call_once(once, [] {
-        umm::ExifToolConfig config;
-        const QString configured = qEnvironmentVariable("PIMIO_EXIFTOOL_EXECUTABLE");
-        if (!configured.isEmpty()) {
-            config.exiftool_script = filePath(configured);
-        } else {
-            const QString appDirectory = QCoreApplication::applicationDirPath();
-#ifdef Q_OS_MACOS
-            const QString packaged =
-                    QDir(appDirectory).filePath(QStringLiteral("../Resources/exiftool/exiftool"));
-#else
-            const QString packaged =
-                    QDir(appDirectory).filePath(QStringLiteral("../share/pimio/exiftool/exiftool"));
-#endif
-            config.exiftool_script = filePath(
-                    QFileInfo(packaged).isFile() ? packaged : QStringLiteral(PIMIO_EXIFTOOL_SCRIPT));
-        }
-
-        const QString configuredPerl = qEnvironmentVariable("PIMIO_PERL_EXECUTABLE");
-        config.perl_interpreter = filePath(
-                configuredPerl.isEmpty() ? QStringLiteral(PIMIO_EXIFTOOL_PERL) : configuredPerl);
-        config.max_processes = 1;
-        umm::BackendManager::instance().configureExifTool(std::move(config));
-    });
-}
-
 } // namespace
 
-UmmMetadataReader::UmmMetadataReader()
-{
-    UmmWorker::instance().run([] { configureExifTool(); });
-}
+UmmMetadataReader::UmmMetadataReader() = default;
 
 UmmMetadataReader::~UmmMetadataReader() = default;
 

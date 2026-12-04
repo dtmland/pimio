@@ -69,7 +69,7 @@ shows what is and is not available to me directly.
 | Tool | Purpose | Free? | My Env? | Notes |
 |---|---|---|---|---|
 | libumm | Canonical IPTC photo/video metadata read/write; read-only non-canonical view | ✅ Free (Apache-2.0 source) | ✅ Yes | pimio's only metadata engine ([../decisions/0008-libumm-metadata-engine.md](../decisions/0008-libumm-metadata-engine.md)). Statically includes Exiv2 (GPL-2.0-or-later), so binaries are conveyed under GPL-3.0 |
-| ExifTool | Out-of-process libumm backend (video, HEIC/AVIF writes) | ✅ Free (Artistic/GPL) | ✅ Yes | Located at runtime by libumm; not bundled (recommended, 0008 §7) |
+| ExifTool | Out-of-process libumm backend (video, HEIC/AVIF writes) | User supplied (Artistic/GPL) | No | Located at runtime by libumm; not bundled; first-run setup is implemented (0008 §7) |
 | libraw | RAW image decode | ✅ Free (LGPL/CDDL) | ✅ Yes | |
 | libjpeg-turbo | JPEG decode / lossless transform | ✅ Free | ✅ Yes | Needed for lossless EXIF-preserving rotation |
 | FFmpeg (LGPL build) | Video decode, thumbnails, trim | ✅ Free | ✅ Yes | GPL codecs are compatible with GPL-3.0 conveyance (0008) but still need review |
