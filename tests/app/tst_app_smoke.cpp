@@ -17,6 +17,7 @@
 #include <QQuickWindow>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 
 #ifndef PIMIO_FIXTURES_DIR
@@ -501,6 +502,31 @@ void TestAppSmoke::preparedLibraryShowsStartupFeedbackBeforeStorageOpens()
     QVERIFY(placeholder != nullptr);
     QTRY_VERIFY(busy->property("visible").toBool());
     QTRY_VERIFY(placeholder->property("visible").toBool());
+}
+
+void TestAppSmoke::metadataSetupBlocksTheFirstScanWhenExifToolIsUnavailable()
+{
+    QTemporaryDir temporary;
+    QVERIFY(temporary.isValid());
+
+    pimio::settings::Settings &settings = pimio::app::applicationSettings();
+    settings.setExifToolPath(QDir(temporary.path()).filePath(QStringLiteral("missing-exiftool")));
+    settings.setExifToolSetupAcknowledged(false);
+    pimio::app::MetadataRuntimeStatus &runtime = pimio::app::applicationMetadataRuntime();
+    QVERIFY(!runtime.exifToolAvailable());
+
+    pimio::app::LibrarySession session;
+    QQmlApplicationEngine engine;
+    session.prepare({temporary.path()}, engine);
+    QSignalSpy setupSpy(&session, &pimio::app::LibrarySession::metadataSetupRequiredChanged);
+
+    session.start();
+
+    QVERIFY(session.metadataSetupRequired());
+    QVERIFY(!session.hasOpenLibrary());
+    QCOMPARE(setupSpy.size(), 1);
+    settings.resetToDefaults();
+    runtime.refresh();
 }
 
 QTEST_MAIN(TestAppSmoke)
