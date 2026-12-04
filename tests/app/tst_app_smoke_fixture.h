@@ -11,6 +11,7 @@ private slots:
     void initTestCase();
     void mainQmlLoadsRootWindow();
     void gridTracksVisibleRangeAndOpensDetail();
+    void detailPresentsCanonicalMetadataAndCapabilities();
     void readyThumbnailUsesImageProvider();
     void detailLoadsModernImage_data();
     void detailLoadsModernImage();

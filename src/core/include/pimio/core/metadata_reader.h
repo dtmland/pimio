@@ -75,6 +75,7 @@ struct MetadataWriteRequest
     std::optional<MediaMetadata> originalMetadata;
     const std::atomic<bool> *cancellation = nullptr;
     std::shared_ptr<std::optional<MetadataWriteSidecar>> sidecarOutput;
+    std::shared_ptr<std::optional<MediaMetadata>> metadataOutput;
 };
 
 /// Portable metadata write boundary.

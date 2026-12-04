@@ -51,6 +51,38 @@ private:
     int m_nextPrependedId = 0;
 };
 
+class SyntheticLibrarySession final : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool hasUnsavedEdits READ hasUnsavedEdits NOTIFY sessionStateChanged)
+    Q_PROPERTY(QString saveStatus READ saveStatus NOTIFY sessionStateChanged)
+
+public:
+    explicit SyntheticLibrarySession(QObject *parent = nullptr);
+
+    bool hasUnsavedEdits() const;
+    QString saveStatus() const;
+    QVariantMap stagedMetadata() const;
+    QString chosenConflictProperty;
+    int chosenConflictSource = -1;
+
+    Q_INVOKABLE void requestMetadataDetails(const QString &mediaId);
+    Q_INVOKABLE bool stageMetadataEdit(const QString &mediaId, const QVariantMap &values);
+    Q_INVOKABLE bool stageConflictValue(const QString &, const QString &propertyId, int sourceIndex);
+    Q_INVOKABLE bool stageRotation(const QString &, int);
+    Q_INVOKABLE bool saveEdits(const QString &);
+    Q_INVOKABLE bool cancelEdits();
+
+signals:
+    void metadataDetailsReady(const QString &mediaId, const QVariantMap &details);
+    void sessionStateChanged();
+
+private:
+    QVariantMap m_details;
+    QVariantMap m_stagedMetadata;
+    bool m_hasUnsavedEdits = false;
+};
+
 QQuickItem *findVisualItem(QQuickItem *root, const QString &objectName);
 
 } // namespace pimio::tests::app_support

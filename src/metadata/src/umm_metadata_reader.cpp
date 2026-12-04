@@ -358,6 +358,14 @@ std::optional<core::MetadataReadResult> convertReadResult(const QString &absolut
         core::CanonicalPropertyValue converted;
         converted.value = value;
         converted.resolution = resolutionName(property->resolution);
+        const auto accessor = id == "iptc.photo.keywords" || id == "iptc.video.keywords"
+                                      ? source.keywords()
+                              : id == "iptc.photo.creator" || id == "iptc.video.creator"
+                                      ? source.creator()
+                                      : std::nullopt;
+        if (accessor) {
+            converted.accessorValue = toJson(accessor->value);
+        }
         for (const umm::SourceRef &sourceRef : property->sources) {
             converted.sources.append({originFor(sourceRef), value});
             if (sourceRef.container == "sidecar") {

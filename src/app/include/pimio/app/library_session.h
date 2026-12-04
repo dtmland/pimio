@@ -5,6 +5,7 @@
 #include <QList>
 #include <QObject>
 #include <QStringList>
+#include <QVariantMap>
 
 #include <memory>
 
@@ -92,8 +93,10 @@ public:
     Q_INVOKABLE bool moveLibrary(const QString &location);
     Q_INVOKABLE bool backupLibrary(const QString &archivePath);
     Q_INVOKABLE bool restoreLibrary(const QString &archivePath, const QString &location);
-    Q_INVOKABLE bool stageMetadataEdit(const QString &mediaId, const QString &caption,
-                                       int rating, const QStringList &tags);
+    Q_INVOKABLE void requestMetadataDetails(const QString &mediaId);
+    Q_INVOKABLE bool stageMetadataEdit(const QString &mediaId, const QVariantMap &values);
+    Q_INVOKABLE bool stageConflictValue(const QString &mediaId, const QString &propertyId,
+                                        int sourceIndex);
     Q_INVOKABLE bool stageRotation(const QString &mediaId, int clockwiseDegrees);
     Q_INVOKABLE bool stageCrop(const QString &mediaId, int x, int y, int width, int height);
     Q_INVOKABLE bool saveEdits(const QString &message);
@@ -110,6 +113,7 @@ signals:
     void lifecycleStatusChanged();
     void unsavedEditsChanged();
     void saveStatusChanged();
+    void metadataDetailsReady(const QString &mediaId, const QVariantMap &details);
 
 private:
     /// Pushes the current user settings (sort order, tile size, and scan

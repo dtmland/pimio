@@ -61,7 +61,12 @@ they contain.
   `src/metadata/`. Every context (CI, Release, Local Linux, Local Windows)
   consumes it through CMake, so no workflow or harness repeats the pin. `tests/build` asserts the pin exists once and is not repeated in any
   workflow or harness. `pimio_metadata` links `umm::umm` privately and
-  `metadata.umm_link` proves the linked version equals the pin. libumm owns its backend pins (Exiv2, ExifTool
+  `metadata.umm_link` proves the linked version equals the pin. Updating the
+  source pin requires clearing cached `PIMIO_UMM_*` values when reusing a build
+  directory (`cmake --preset default -U 'PIMIO_UMM_*'`). If an upgraded source
+  archive replaces libumm's nested dependency source directories, also clear
+  their stale FetchContent population stamps or configure in a clean build
+  directory. libumm owns its backend pins (Exiv2, ExifTool
   test version) in its own `tools/build/backends.env`; pimio does not copy
   them. No extra system packages are needed: M0 built libumm on Linux with system
   Expat/zlib hidden, so its FetchContent copies are used (Perl is already in

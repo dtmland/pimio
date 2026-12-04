@@ -56,11 +56,13 @@ QJsonValue canonicalValue(const MediaMetadata &metadata, const QString &photoId,
 {
     const QString id = propertyId(metadata.domain, photoId, videoId);
     if (const auto *property = metadata.canonicalProperty(id)) {
-        return property->value;
+        return property->accessorValue.isUndefined() ? property->value
+                                                     : property->accessorValue;
     }
     const QString alternateId = id == photoId ? videoId : photoId;
     if (const auto *property = metadata.canonicalProperty(alternateId)) {
-        return property->value;
+        return property->accessorValue.isUndefined() ? property->value
+                                                     : property->accessorValue;
     }
     return {};
 }
@@ -222,7 +224,12 @@ QJsonObject CanonicalPropertyValue::toJson() const
     for (const MetadataValueSource &source : sources) {
         sourceArray.append(source.toJson());
     }
-    return {{kValueKey, value}, {kResolutionKey, resolution}, {kSourcesKey, sourceArray}};
+    QJsonObject object{{kValueKey, value}, {kResolutionKey, resolution},
+                       {kSourcesKey, sourceArray}};
+    if (!accessorValue.isUndefined()) {
+        object.insert(QStringLiteral("accessorValue"), accessorValue);
+    }
+    return object;
 }
 
 CanonicalPropertyValue CanonicalPropertyValue::fromJson(const QJsonObject &object)
@@ -230,6 +237,7 @@ CanonicalPropertyValue CanonicalPropertyValue::fromJson(const QJsonObject &objec
     CanonicalPropertyValue property;
     property.value = object.value(kValueKey);
     property.resolution = object.value(kResolutionKey).toString();
+    property.accessorValue = object.value(QStringLiteral("accessorValue"));
     const QJsonArray sourceArray = object.value(kSourcesKey).toArray();
     for (const QJsonValue &source : sourceArray) {
         property.sources.append(MetadataValueSource::fromJson(source.toObject()));

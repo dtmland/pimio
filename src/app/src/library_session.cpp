@@ -36,10 +36,16 @@
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QMap>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QPointer>
+#include <QRunnable>
 #include <QScreen>
 #include <QStandardPaths>
+#include <QThreadPool>
 #include <QTimer>
 
 #include <algorithm>
@@ -103,6 +109,207 @@ QStringList normalizedLibraryPaths(const QStringList &libraryPaths)
         }
     }
     return normalized;
+}
+
+QString jsonValueText(const QJsonValue &value)
+{
+    if (value.isString()) {
+        return value.toString();
+    }
+    if (value.isObject()) {
+        return QString::fromUtf8(
+                QJsonDocument(value.toObject()).toJson(QJsonDocument::Compact));
+    }
+    if (value.isArray()) {
+        return QString::fromUtf8(
+                QJsonDocument(value.toArray()).toJson(QJsonDocument::Compact));
+    }
+    return value.toVariant().toString();
+}
+
+QString locationText(const std::optional<core::GeoLocation> &location)
+{
+    if (!location) {
+        return {};
+    }
+    return QStringLiteral("%1, %2")
+            .arg(QString::number(location->latitude(), 'g', 15),
+                 QString::number(location->longitude(), 'g', 15));
+}
+
+void appendEntry(QMap<QString, QVariantList> *families, const QString &family,
+                 const QString &key, const QString &value)
+{
+    QVariantList entries = families->value(family);
+    entries.append(QVariantMap{{QStringLiteral("key"), key},
+                               {QStringLiteral("value"), value}});
+    families->insert(family, std::move(entries));
+}
+
+QVariantList metadataFamilies(const core::MediaMetadata &metadata)
+{
+    QMap<QString, QVariantList> grouped;
+    for (const core::NonCanonicalMetadataEntry &entry : metadata.nonCanonicalEntries) {
+        appendEntry(&grouped, entry.family, entry.key, jsonValueText(entry.value));
+    }
+    if (!metadata.technical.cameraMake.isEmpty()) {
+        appendEntry(&grouped, QStringLiteral("Technical"), QStringLiteral("Camera make"),
+                    metadata.technical.cameraMake);
+    }
+    if (!metadata.technical.cameraModel.isEmpty()) {
+        appendEntry(&grouped, QStringLiteral("Technical"), QStringLiteral("Camera model"),
+                    metadata.technical.cameraModel);
+    }
+    if (!metadata.technical.lensModel.isEmpty()) {
+        appendEntry(&grouped, QStringLiteral("Technical"), QStringLiteral("Lens model"),
+                    metadata.technical.lensModel);
+    }
+    if (metadata.technical.pixelWidth > 0 && metadata.technical.pixelHeight > 0) {
+        appendEntry(&grouped, QStringLiteral("Technical"), QStringLiteral("Pixel size"),
+                    QStringLiteral("%1 x %2")
+                            .arg(metadata.technical.pixelWidth)
+                            .arg(metadata.technical.pixelHeight));
+    }
+    if (metadata.technical.durationMs > 0) {
+        appendEntry(&grouped, QStringLiteral("Technical"), QStringLiteral("Duration"),
+                    QString::number(metadata.technical.durationMs / 1000.0, 'f', 3));
+    }
+
+    QVariantList result;
+    for (auto it = grouped.cbegin(); it != grouped.cend(); ++it) {
+        result.append(QVariantMap{{QStringLiteral("family"), it.key()},
+                                  {QStringLiteral("entries"), it.value()}});
+    }
+    return result;
+}
+
+QVariantList metadataConflicts(const core::MediaMetadata &metadata)
+{
+    QVariantList result;
+    for (const core::MetadataConflict &conflict : metadata.conflicts) {
+        QVariantList sources;
+        for (const core::MetadataValueSource &source : conflict.sources) {
+            sources.append(QVariantMap{
+                    {QStringLiteral("origin"), core::toString(source.origin)},
+                    {QStringLiteral("value"), jsonValueText(source.value)}});
+        }
+        result.append(QVariantMap{{QStringLiteral("propertyId"), conflict.propertyId},
+                                  {QStringLiteral("sources"), sources}});
+    }
+    return result;
+}
+
+QVariantMap propertyIdsFor(core::MetadataDomain domain)
+{
+    const bool video = domain == core::MetadataDomain::Video;
+    return {{QStringLiteral("title"), video ? QStringLiteral("iptc.video.title")
+                                            : QStringLiteral("iptc.photo.title")},
+            {QStringLiteral("description"), video ? QStringLiteral("iptc.video.description")
+                                                  : QStringLiteral("iptc.photo.description")},
+            {QStringLiteral("keywords"), video ? QStringLiteral("iptc.video.keywords")
+                                               : QStringLiteral("iptc.photo.keywords")},
+            {QStringLiteral("rating"), video ? QStringLiteral("iptc.video.workflowRating")
+                                             : QStringLiteral("iptc.photo.imageRating")},
+            {QStringLiteral("creator"), video ? QStringLiteral("iptc.video.creator")
+                                              : QStringLiteral("iptc.photo.creator")},
+            {QStringLiteral("dateCreated"), video ? QStringLiteral("iptc.video.dateCreated")
+                                                  : QStringLiteral("iptc.photo.dateCreated")},
+            {QStringLiteral("location"), video ? QStringLiteral("iptc.video.locationShot")
+                                               : QStringLiteral("iptc.photo.locationCreated")}};
+}
+
+bool applyDateCreatedEdit(core::MediaMetadata *metadata, const QString &text,
+                          QString *errorMessage)
+{
+    if (text.isEmpty()) {
+        const QString propertyId =
+                metadata->domain == core::MetadataDomain::Video
+                        ? QStringLiteral("iptc.video.dateCreated")
+                        : QStringLiteral("iptc.photo.dateCreated");
+        metadata->setCanonicalProperty(
+                propertyId, {QJsonValue(QJsonValue::Null), QStringLiteral("resolved"), {}});
+        return true;
+    }
+
+    QDateTime wallClock = QDateTime::fromString(text, Qt::ISODateWithMs);
+    if (!wallClock.isValid()) {
+        wallClock = QDateTime::fromString(text, Qt::ISODate);
+    }
+    if (!wallClock.isValid()) {
+        *errorMessage = QObject::tr("Date created must be an ISO-8601 date and time.");
+        return false;
+    }
+    const core::CaptureTime oldTime = metadata->dateCreated();
+    const bool hasExplicitOffset = wallClock.timeSpec() != Qt::LocalTime;
+    const core::CaptureTime editedTime =
+            hasExplicitOffset
+                    ? core::CaptureTime::fromOffset(wallClock, wallClock.offsetFromUtc())
+                    : oldTime.hasKnownOffset()
+                              ? core::CaptureTime::fromOffset(
+                                        wallClock, *oldTime.utcOffsetSeconds())
+                              : core::CaptureTime::fromLocalWallClock(wallClock);
+    metadata->setDateCreated(editedTime);
+    return true;
+}
+
+bool applyLocationEdit(core::MediaMetadata *metadata, const QString &text,
+                       QString *errorMessage)
+{
+    if (text.isEmpty()) {
+        metadata->setLocationCreated(std::nullopt);
+        return true;
+    }
+    const QStringList coordinates = text.split(QLatin1Char(','));
+    bool latitudeOk = false;
+    bool longitudeOk = false;
+    const double latitude = coordinates.value(0).trimmed().toDouble(&latitudeOk);
+    const double longitude = coordinates.value(1).trimmed().toDouble(&longitudeOk);
+    auto location = coordinates.size() == 2 && latitudeOk && longitudeOk
+                            ? core::GeoLocation::create(latitude, longitude)
+                            : std::nullopt;
+    if (!location) {
+        *errorMessage = QObject::tr("Location must be a valid latitude, longitude pair.");
+        return false;
+    }
+    if (const auto previous = metadata->locationCreated()) {
+        location->setAltitudeMetres(previous->altitudeMetres());
+    }
+    metadata->setLocationCreated(location);
+    return true;
+}
+
+bool applyMetadataEdits(core::MediaMetadata *metadata, const QVariantMap &values,
+                        QString *errorMessage)
+{
+    if (values.contains(QStringLiteral("title"))) {
+        metadata->setTitle(values.value(QStringLiteral("title")).toString());
+    }
+    if (values.contains(QStringLiteral("description"))) {
+        metadata->setDescription(values.value(QStringLiteral("description")).toString());
+    }
+    if (values.contains(QStringLiteral("keywords"))) {
+        metadata->setKeywords(values.value(QStringLiteral("keywords")).toStringList());
+    }
+    if (values.contains(QStringLiteral("rating"))) {
+        const int rating = values.value(QStringLiteral("rating")).toInt();
+        if (rating < 0 || rating > 5) {
+            *errorMessage = QObject::tr("Rating must be between 0 and 5.");
+            return false;
+        }
+        metadata->setRating(rating);
+    }
+    if (values.contains(QStringLiteral("creator"))) {
+        metadata->setCreator(values.value(QStringLiteral("creator")).toString());
+    }
+    if (values.contains(QStringLiteral("dateCreated"))
+        && !applyDateCreatedEdit(
+                metadata, values.value(QStringLiteral("dateCreated")).toString().trimmed(),
+                errorMessage)) {
+        return false;
+    }
+    return !values.contains(QStringLiteral("location"))
+           || applyLocationEdit(metadata, values.value(QStringLiteral("location")).toString().trimmed(),
+                                errorMessage);
 }
 
 } // namespace
@@ -373,8 +580,79 @@ void LibrarySession::shutdown()
     emit currentLibraryChanged();
 }
 
-bool LibrarySession::stageMetadataEdit(const QString &mediaId, const QString &caption,
-                                       int rating, const QStringList &tags)
+void LibrarySession::requestMetadataDetails(const QString &mediaId)
+{
+    auto publishError = [this, &mediaId](const QString &message) {
+        emit metadataDetailsReady(mediaId, {{QStringLiteral("error"), message}});
+    };
+    if (!d->store || !d->metadataReader) {
+        publishError(tr("No Library is open."));
+        return;
+    }
+    const core::MediaId id(mediaId);
+    core::Error error;
+    const auto record = d->store->load(id, &error);
+    if (!record) {
+        publishError(tr("Could not load the item: %1").arg(error.message()));
+        return;
+    }
+    const QString absolutePath = d->store->originalPath(*record, &error);
+    if (absolutePath.isEmpty()) {
+        publishError(tr("Could not locate the original: %1").arg(error.message()));
+        return;
+    }
+
+    const QPointer<LibrarySession> guarded(this);
+    QThreadPool::globalInstance()->start(QRunnable::create(
+            [guarded, mediaId, absolutePath] {
+                QVariantMap details;
+                core::Error readError;
+                metadata::UmmMetadataReader reader;
+                const auto read = reader.read(absolutePath, &readError);
+                if (!read) {
+                    details.insert(QStringLiteral("error"), readError.message());
+                } else {
+                    const core::MediaMetadata &metadata = read->metadata;
+                    const core::CaptureTime captureTime = metadata.dateCreated();
+                    details.insert(QStringLiteral("title"), metadata.title());
+                    details.insert(QStringLiteral("description"), metadata.description());
+                    details.insert(QStringLiteral("keywords"), metadata.keywords());
+                    details.insert(QStringLiteral("rating"), metadata.rating());
+                    details.insert(QStringLiteral("creator"), metadata.creator());
+                    details.insert(
+                            QStringLiteral("dateCreated"),
+                            captureTime.isValid()
+                                    ? captureTime.wallClock().toString(Qt::ISODateWithMs)
+                                    : QString());
+                    details.insert(QStringLiteral("location"),
+                                   locationText(metadata.locationCreated()));
+                    details.insert(QStringLiteral("families"), metadataFamilies(metadata));
+                    details.insert(QStringLiteral("conflicts"), metadataConflicts(metadata));
+                    details.insert(QStringLiteral("propertyIds"),
+                                   propertyIdsFor(metadata.domain));
+                }
+
+                core::Error accessError;
+                metadata::UmmMetadataWriter writer;
+                details.insert(QStringLiteral("access"),
+                               writer.propertyAccess(absolutePath, &accessError));
+                if (accessError.isError()) {
+                    details.insert(QStringLiteral("accessError"), accessError.message());
+                }
+                if (guarded) {
+                    QMetaObject::invokeMethod(
+                            guarded.data(),
+                            [guarded, mediaId, details = std::move(details)] {
+                                if (guarded) {
+                                    emit guarded->metadataDetailsReady(mediaId, details);
+                                }
+                            },
+                            Qt::QueuedConnection);
+                }
+            }));
+}
+
+bool LibrarySession::stageMetadataEdit(const QString &mediaId, const QVariantMap &values)
 {
     if (!d->editService || !d->store) {
         d->saveStatus = tr("No Library is open.");
@@ -392,13 +670,64 @@ bool LibrarySession::stageMetadataEdit(const QString &mediaId, const QString &ca
         emit saveStatusChanged();
         return false;
     }
-    record->metadata.setDescription(caption);
-    record->metadata.setRating(rating);
-    record->metadata.setKeywords(tags);
+    QString validationError;
+    if (!applyMetadataEdits(&record->metadata, values, &validationError)) {
+        d->saveStatus = validationError;
+        emit saveStatusChanged();
+        return false;
+    }
     const bool staged =
             d->editService->stage(id, record->metadata, record->recipe, &error);
     d->saveStatus = staged ? tr("Edits staged.") : tr("Could not stage edits: %1")
                                                        .arg(error.message());
+    emit saveStatusChanged();
+    emit unsavedEditsChanged();
+    return staged;
+}
+
+bool LibrarySession::stageConflictValue(const QString &mediaId, const QString &propertyId,
+                                       int sourceIndex)
+{
+    if (!d->editService || !d->store) {
+        d->saveStatus = tr("No Library is open.");
+        emit saveStatusChanged();
+        return false;
+    }
+    core::Error error;
+    const core::MediaId id(mediaId);
+    const auto original = d->store->load(id, &error);
+    auto record = d->editService->staged(id);
+    if (!record) {
+        record = original;
+    }
+    if (!original || !record) {
+        d->saveStatus = tr("Could not load the item: %1").arg(error.message());
+        emit saveStatusChanged();
+        return false;
+    }
+    const auto conflict = std::find_if(
+            original->metadata.conflicts.cbegin(), original->metadata.conflicts.cend(),
+            [&propertyId](const core::MetadataConflict &item) {
+                return item.propertyId == propertyId;
+            });
+    if (conflict == original->metadata.conflicts.cend() || sourceIndex < 0
+        || sourceIndex >= conflict->sources.size()) {
+        d->saveStatus = tr("That metadata conflict is no longer available.");
+        emit saveStatusChanged();
+        return false;
+    }
+    const auto chosen = conflict->sources.at(sourceIndex);
+    record->metadata.setCanonicalProperty(
+            propertyId, {chosen.value, QStringLiteral("resolved"), {chosen}});
+    record->metadata.conflicts.erase(
+            std::remove_if(record->metadata.conflicts.begin(), record->metadata.conflicts.end(),
+                           [&propertyId](const core::MetadataConflict &item) {
+                               return item.propertyId == propertyId;
+                           }),
+            record->metadata.conflicts.end());
+    const bool staged = d->editService->stage(id, record->metadata, record->recipe, &error);
+    d->saveStatus = staged ? tr("Conflict choice staged.")
+                          : tr("Could not stage conflict choice: %1").arg(error.message());
     emit saveStatusChanged();
     emit unsavedEditsChanged();
     return staged;

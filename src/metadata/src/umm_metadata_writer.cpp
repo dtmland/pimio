@@ -4,6 +4,7 @@
 
 #include "umm_worker.h"
 
+#include <umm/capabilities.hpp>
 #include <umm/registry.hpp>
 #include <umm/umm.hpp>
 
@@ -420,6 +421,14 @@ bool sameValue(const core::CanonicalPropertyValue *left,
            || (left != nullptr && right != nullptr && left->value == right->value);
 }
 
+const core::MetadataConflict *conflictFor(const core::MediaMetadata &metadata, const QString &id)
+{
+    const auto it = std::find_if(
+            metadata.conflicts.cbegin(), metadata.conflicts.cend(),
+            [&id](const core::MetadataConflict &conflict) { return conflict.propertyId == id; });
+    return it == metadata.conflicts.cend() ? nullptr : &*it;
+}
+
 QList<QString> changedProperties(const core::MetadataWriteRequest &request,
                                  const core::MediaMetadata &current)
 {
@@ -428,6 +437,9 @@ QList<QString> changedProperties(const core::MetadataWriteRequest &request,
         for (auto it = request.originalMetadata->canonicalProperties.cbegin();
              it != request.originalMetadata->canonicalProperties.cend(); ++it) {
             propertyIds.insert(it.key());
+        }
+        for (const core::MetadataConflict &conflict : request.originalMetadata->conflicts) {
+            propertyIds.insert(conflict.propertyId);
         }
         for (auto it = request.metadata.canonicalProperties.cbegin();
              it != request.metadata.canonicalProperties.cend(); ++it) {
@@ -446,11 +458,63 @@ QList<QString> changedProperties(const core::MetadataWriteRequest &request,
                                        ? request.originalMetadata->canonicalProperty(id)
                                        : current.canonicalProperty(id);
         const auto *newValue = request.metadata.canonicalProperty(id);
-        if (!sameValue(oldValue, newValue)) {
+        const bool conflictResolved =
+                request.originalMetadata && conflictFor(*request.originalMetadata, id)
+                && !conflictFor(request.metadata, id);
+        if (!sameValue(oldValue, newValue) || conflictResolved) {
             changed.append(id);
         }
     }
     return changed;
+}
+
+bool writeCanonicalMetadata(const QString &path, const umm::Metadata &metadata,
+                            umm::StoragePolicy policy, const umm::CancelToken &cancel,
+                            core::Error *error)
+{
+    umm::WriteOptions options;
+    options.policy = policy;
+    options.durable = true;
+    options.cancel = cancel;
+    const auto written = umm::write(filePath(path), metadata, options);
+    if (!written) {
+        assignError(error, written.error(), path);
+        return false;
+    }
+    if (written.value().written.empty()) {
+        assignError(error, core::ErrorCode::UnsupportedMedia,
+                    QStringLiteral("libumm reported success without writing metadata."), path);
+        return false;
+    }
+    const auto expectedMethod = policy == umm::StoragePolicy::sidecar_only
+                                        ? umm::StorageDecision::Method::sidecar
+                                        : umm::StorageDecision::Method::embedded;
+    if (written.value().decision.method != expectedMethod) {
+        assignError(error, core::ErrorCode::Internal,
+                    QStringLiteral("libumm used an unexpected metadata storage method."), path);
+        return false;
+    }
+    return true;
+}
+
+bool resolveChoices(const QString &path, const QMap<QString, umm::Value> &choices,
+                    const umm::CancelToken &cancel, bool *sidecarChanged, core::Error *error)
+{
+    umm::ResolveOptions options;
+    options.durable = true;
+    options.cancel = cancel;
+    for (auto it = choices.cbegin(); it != choices.cend(); ++it) {
+        const auto resolved = umm::resolveConflict(
+                filePath(path), it.key().toStdString(), it.value(), options);
+        if (!resolved) {
+            assignError(error, resolved.error(), path);
+            return false;
+        }
+        for (const auto &carrier : resolved.value().carriers) {
+            *sidecarChanged = *sidecarChanged || carrier.container == "sidecar";
+        }
+    }
+    return true;
 }
 
 bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken &cancel,
@@ -458,6 +522,9 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
 {
     if (request.sidecarOutput) {
         *request.sidecarOutput = std::nullopt;
+    }
+    if (request.metadataOutput) {
+        *request.metadataOutput = std::nullopt;
     }
     if (cancel.cancelled()) {
         assignError(error, core::ErrorCode::Cancelled,
@@ -489,6 +556,9 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
     }
     const QList<QString> changed = changedProperties(request, before->metadata);
     if (changed.isEmpty()) {
+        if (request.metadataOutput) {
+            *request.metadataOutput = before->metadata;
+        }
         return true;
     }
 
@@ -502,6 +572,7 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
     }
     metadataResult = read.value();
     QMap<QString, std::optional<umm::Value>> expected;
+    QMap<QString, umm::Value> resolutions;
     std::optional<umm::StoragePolicy> writePolicy;
 
     for (const QString &id : changed) {
@@ -515,6 +586,33 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
                         QStringLiteral("Unknown canonical property: %1").arg(id),
                         request.absolutePath);
             return false;
+        }
+
+        const auto *originalConflict = conflictFor(
+                request.originalMetadata ? *request.originalMetadata : before->metadata, id);
+        if (originalConflict && !conflictFor(request.metadata, id)) {
+            const auto *currentConflict = conflictFor(before->metadata, id);
+            if (request.originalMetadata
+                && (!currentConflict || *currentConflict != *originalConflict)) {
+                assignError(error, core::ErrorCode::Conflict,
+                            QStringLiteral("The metadata conflict changed after editing began."),
+                            request.absolutePath);
+                return false;
+            }
+            const auto value = desired
+                                       ? valueFromJson(desired->value, definition->datatype,
+                                                       propertyId.toStdString())
+                                       : std::nullopt;
+            if (!value) {
+                assignError(error, core::ErrorCode::Internal,
+                            QStringLiteral("Could not convert conflict choice %1 to libumm.")
+                                    .arg(id),
+                            request.absolutePath);
+                return false;
+            }
+            resolutions.insert(id, *value);
+            expected.insert(id, *value);
+            continue;
         }
 
         const auto embeddedAccess = umm::propertyAccess(
@@ -666,32 +764,15 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
         expected.insert(id, *value);
     }
 
-    umm::WriteOptions options;
-    options.policy = writePolicy.value_or(umm::StoragePolicy::embedded_only);
-    options.durable = true;
-    options.cancel = cancel;
-    const auto written = umm::write(filePath(request.absolutePath), metadataResult, options);
-    if (!written) {
-        assignError(error, written.error(), request.absolutePath);
-        return false;
-    }
-    if (written.value().written.empty()) {
-        assignError(error, core::ErrorCode::UnsupportedMedia,
-                    QStringLiteral("libumm reported success without writing metadata."),
-                    request.absolutePath);
-        return false;
-    }
-    const umm::StorageDecision::Method expectedMethod =
-            options.policy == umm::StoragePolicy::sidecar_only
-                    ? umm::StorageDecision::Method::sidecar
-                    : umm::StorageDecision::Method::embedded;
-    if (written.value().decision.method != expectedMethod) {
-        assignError(error, core::ErrorCode::Internal,
-                    QStringLiteral("libumm used an unexpected metadata storage method."),
-                    request.absolutePath);
+    if (writePolicy && !writeCanonicalMetadata(
+                               request.absolutePath, metadataResult, *writePolicy, cancel, error)) {
         return false;
     }
 
+    bool sidecarChanged = writePolicy == umm::StoragePolicy::sidecar_only;
+    if (!resolveChoices(request.absolutePath, resolutions, cancel, &sidecarChanged, error)) {
+        return false;
+    }
     core::Error verificationError;
     const auto after = reader.read(request.absolutePath, &verificationError);
     if (!after) {
@@ -739,7 +820,7 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
             return false;
         }
     }
-    if (options.policy == umm::StoragePolicy::sidecar_only && request.sidecarOutput) {
+    if (sidecarChanged && request.sidecarOutput) {
         const auto path = umm::findSidecar(filePath(request.absolutePath));
         if (!path) {
             assignError(error, core::ErrorCode::CorruptData,
@@ -759,10 +840,64 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
         }
         *request.sidecarOutput = core::MetadataWriteSidecar{sidecarPath, sidecar->metadata};
     }
+    if (request.metadataOutput) {
+        *request.metadataOutput = after->metadata;
+    }
     return true;
 }
 
 } // namespace
+
+QVariantMap UmmMetadataWriter::propertyAccess(const QString &absolutePath,
+                                              core::Error *error) const
+{
+    core::Error localError;
+    if (error == nullptr) {
+        error = &localError;
+    }
+
+    return UmmWorker::instance().run([&absolutePath, error] {
+        const auto embedded = umm::propertyAccessAll(
+                filePath(absolutePath), umm::StoragePolicy::embedded_only);
+        if (!embedded) {
+            assignError(error, embedded.error(), absolutePath);
+            return QVariantMap{};
+        }
+        const auto sidecar = umm::propertyAccessAll(
+                filePath(absolutePath), umm::StoragePolicy::sidecar_only);
+        if (!sidecar) {
+            assignError(error, sidecar.error(), absolutePath);
+            return QVariantMap{};
+        }
+
+        const auto writable = [](const umm::PropertyAccess &access) {
+            return access.access == umm::Access::read_write
+                   || access.access == umm::Access::create;
+        };
+        const auto reasonText = [](const umm::PropertyAccess &access) {
+            if (!access.message.empty()) {
+                return fromUtf8(access.message);
+            }
+            return fromUtf8(std::string(umm::to_string(access.reason)));
+        };
+
+        QVariantMap result;
+        for (const umm::PropertyAccess &access : embedded.value()) {
+            QVariantMap value;
+            value.insert(QStringLiteral("embeddedWritable"), writable(access));
+            value.insert(QStringLiteral("embeddedReason"), reasonText(access));
+            result.insert(fromUtf8(access.id), std::move(value));
+        }
+        for (const umm::PropertyAccess &access : sidecar.value()) {
+            QVariantMap value = result.value(fromUtf8(access.id)).toMap();
+            value.insert(QStringLiteral("sidecarWritable"), writable(access));
+            value.insert(QStringLiteral("sidecarReason"), reasonText(access));
+            result.insert(fromUtf8(access.id), std::move(value));
+        }
+        *error = {};
+        return result;
+    });
+}
 
 bool UmmMetadataWriter::writeBatch(
         const QList<core::MetadataWriteRequest> &requests, core::Error *error)

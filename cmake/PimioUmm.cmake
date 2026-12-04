@@ -13,10 +13,10 @@
 # libumm is built statically with its private Exiv2. Binaries containing it are
 # conveyed under GPL-3.0 (see docs/dependency-bom.md).
 
-set(PIMIO_UMM_VERSION "0.3.1" CACHE STRING
+set(PIMIO_UMM_VERSION "0.3.2" CACHE STRING
     "Pinned libumm release consumed by pimio. Changing this requires a new checksum.")
 
-set(PIMIO_UMM_SHA256 "5e972bf0facf3cdd70eba27ca12ed794be70309fd1a6af49fe8ad61ff35abed6"
+set(PIMIO_UMM_SHA256 "f11c619c268402a6be0ab3cc53146076c90afb259a0a384a78cffaaba1c42a5f"
     CACHE STRING "SHA-256 of the libumm source archive (from the release SHA256SUMS).")
 
 set(PIMIO_UMM_URL

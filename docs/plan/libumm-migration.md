@@ -5,15 +5,18 @@ This plan moves every metadata read and write in pimio onto
 [0008](../decisions/0008-libumm-metadata-engine.md). Gaps found in libumm are
 tracked in [libumm-upstream-requests.md](libumm-upstream-requests.md).
 
-**Revised 2026-12-03 for libumm v0.3.1.** The feature requests that this plan
+**Revised 2026-12-04 for libumm v0.3.2.** The feature requests that this plan
 was blocked on (U1, U2, U4, U5, U7–U14) are delivered in
 [v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0), with limits
 recorded in the upstream-requests file; U15's cross-platform zero-byte error
 was fixed in [v0.3.1](https://github.com/dtmland/libumm/releases/tag/v0.3.1).
 U3 (video technical values without ExifTool) and U6's embedded writes are not
-delivered. The current Pimio pin and implementation target is v0.3.1. The M0
-spike verified v0.3.0 behavior; follow-up CI on v0.3.1 passes on Linux,
-Windows, and macOS.
+delivered. U16 (cross-media getter transpositions) and U17 (multi-carrier
+conflict resolution) are delivered and adopted in v0.3.2. The current Pimio
+pin and implementation target is v0.3.2. The M0 spike verified v0.3.0
+behavior; follow-up CI on v0.3.1 passed on Linux, Windows, and macOS.
+Local v0.3.2 verification passes the metadata, editing, core, projection,
+and app suites using distro Qt 6.4.2.
 
 Each increment below (M0–M8) is sized for one implementation session. Each
 one leaves `main` green and pushable. The increments are inserted before the
@@ -34,7 +37,7 @@ make a session overrun; split it if it does.
 | M4 | 3 | Projection columns and FTS from the new model | Schema change, rebuild tests, non-canonical FTS needs full reads |
 | M7 | 4 | Packaging in all contexts, notices, first-run ExifTool check | Four build contexts, Windows Sandbox, GPL source offer |
 | M1 | 4 | Pin in all four build contexts with contracts | Static Exiv2/Expat/zlib prerequisites; local container rebuild |
-| M6 | 4 | Canonical editor, "All metadata" panel, conflict UI, gating | QML and accessibility work; many reason states |
+| M6 | 4 | Canonical editor, "All metadata" panel, conflict UI, gating | QML and accessibility work; U16/U17 adopted in v0.3.2 |
 | M3 | 5 | Reader adapter, worker pool, `readMany`/selective reads, upcasts; deletes the built-in reader | Concurrency and cancellation; rewriting the golden tests |
 | M5 | 5 | Writer adapter, sidecar writes committed with the original in one LORE revision, durable and cancel semantics | Save/rollback rules, library-item handling of sidecars, ExifTool-dependent tests |
 
@@ -63,7 +66,7 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
 5. **libumm types stay inside `src/metadata/`.** `pimio::core`, projection,
    editing, app, and QML depend on pimio's own canonical model. Tests above the
    metadata module keep using fakes.
-6. **One pin.** The current libumm version (0.3.1), URL, and SHA-256 live only
+6. **One pin.** The current libumm version (0.3.2), URL, and SHA-256 live only
    in `cmake/PimioUmm.cmake`. v0.3.x is a pre-release and its C++ ABI is not
    stable (`SOVERSION` 0.3), so each pin bump is a deliberate change that
    reruns the adapter tests; `AccessReason` strings are stable only within a
@@ -202,12 +205,13 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
 ### M1 — Build integration of the libumm pin in every context
 
 - Add `cmake/PimioUmm.cmake` to hold the single libumm pin (version, URL,
-  SHA-256) and `pimio_acquire_umm()`. The current pin is libumm 0.3.1, source
-  archive `libumm-0.3.1-src.tar.gz` with the SHA-256 from the release
+  SHA-256) and `pimio_acquire_umm()`. The current pin is libumm 0.3.2, source
+  archive `libumm-0.3.2-src.tar.gz` with the SHA-256 from the release
   `SHA256SUMS` (recorded in the upstream-requests file). It uses FetchContent
   with `URL_HASH`, `BUILD_SHARED_LIBS OFF`, and `UMM_BUILD_TESTS OFF`, and
   links `umm::umm`. The original M1 pin was 0.3.0; it was updated after the
-  U15 fix was released and verified in Pimio CI.
+  U15 fix was released and verified in Pimio CI, then updated to 0.3.2 to
+  adopt U16 and U17.
   Follow umm's `CMakeLists.txt` and its `tools/build/libumm.env` pattern,
   adapted to pimio's rule that pins live in `cmake/`. Use
   `UMM_REQUIRE_EXIV2=ON`; leave `UMM_REQUIRE_EXIFTOOL` OFF at configure time
@@ -391,8 +395,11 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   writes; a Save test confirms the sidecar and original commit together. The
   committed HEIC sample has no media payload, so it cannot validate an HEIC
   write; no real RAW/HEIC write sample is currently in the fixture corpus.
-  Cross-media video keyword/creator getter normalization remains tracked as
-  upstream request U16; Pimio does not add its own cast.
+  With v0.3.2, the reader uses libumm's cross-media keyword/creator getters
+  for typed display and projection while retaining the raw registered
+  canonical values. The `accessorValue` snapshot is serialized with each
+  relevant canonical property; no Pimio-side transposition is added. Recreate
+  alpha test libraries to populate the new snapshots; no migration is provided.
 
 ### M6 — UI: canonical editor, read-only "All metadata", capability gating
 
@@ -402,14 +409,26 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
 - Add a collapsible **All metadata** inspector. It lists every non-canonical
   entry grouped by family, read-only, and can be copied. For types without a
   canonical mapping it is the only metadata panel.
-- Add a conflict display with "choose value" that writes the chosen canonical
-  value.
+- Display conflicting values and sources with "choose value". Save passes
+  the chosen raw canonical value to libumm's `resolveConflict` with
+  `durable = true`, reconciles existing contributing carriers only, and
+  verifies a fresh read before committing.
 - Controls are enabled from `umm::propertyAccessAll(path)` and disabled with
   libumm's `AccessReason` text when unavailable (`backend_unavailable`,
   `container_read_only`, `policy_requires_sidecar`, `no_mapping_for_type`,
   `property_read_only`). "Install ExifTool to read or edit video and HEIC
   metadata" is one such reason.
 - Add manual-testing entries for these behaviors.
+
+**M6 implementation status:** The canonical editor, read-only inspector,
+per-property capability gating, and conflict selection are implemented.
+The v0.3.1 U17 blocker is resolved by adopting v0.3.2. Changed originals and
+libumm-reported sidecars commit in one checkpoint, with readback metadata
+stored in the durable records. A failed Save restores both carriers and
+retains the original staged choice for retry. Automated tests cover choosing
+each title candidate (including the current value), multi-keyword video and
+creator display, raw canonical type preservation, and rollback/retry.
+Manual platform sign-off remains in MT-6.8/6.9.
 
 ### M7 — Packaging, ExifTool discovery, notices, corresponding source
 
@@ -429,7 +448,7 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   `pimio-doctor` reports ExifTool status and libumm capabilities and points
   to libumm's `tools/get-exiftool` helpers.
 - CI installs ExifTool for tests, using the libumm/umm `get-exiftool` script
-  with the ExifTool pin libumm records (13.59 for v0.3.1). That way
+  with the ExifTool pin libumm records (13.59 for v0.3.2). That way
   ExifTool-dependent tests run without shipping ExifTool.
 - Ship libumm's `share/doc/libumm/` (LICENSE, NOTICE.md,
   THIRD-PARTY-NOTICES.md, licenses/, corresponding-source.json) in every

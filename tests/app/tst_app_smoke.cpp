@@ -24,6 +24,7 @@
 #endif
 
 using pimio::tests::app_support::findVisualItem;
+using pimio::tests::app_support::SyntheticLibrarySession;
 using pimio::tests::app_support::SyntheticMediaModel;
 
 void TestAppSmoke::initTestCase()
@@ -90,6 +91,68 @@ void TestAppSmoke::gridTracksVisibleRangeAndOpensDetail()
     QCOMPARE(detail->property("mediaId").toString(), QStringLiteral("item-0"));
     QCOMPARE(detail->property("absolutePath").toString(),
              QStringLiteral("/library/item-0.jpg"));
+}
+
+void TestAppSmoke::detailPresentsCanonicalMetadataAndCapabilities()
+{
+    SyntheticMediaModel model(1);
+    SyntheticLibrarySession session;
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("mediaLibraryModel"), &model);
+    engine.rootContext()->setContextProperty(QStringLiteral("librarySession"), &session);
+    QVERIFY(pimio::app::loadMainQml(engine));
+
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    QVERIFY(window != nullptr);
+    QVERIFY(QMetaObject::invokeMethod(window, "showDetail", Q_ARG(QVariant, 0)));
+
+    auto *title = window->findChild<QQuickItem *>(QStringLiteral("canonicalTitleEditor"));
+    auto *description =
+            window->findChild<QQuickItem *>(QStringLiteral("canonicalDescriptionEditor"));
+    auto *stage = window->findChild<QQuickItem *>(QStringLiteral("stageMetadataButton"));
+    auto *allMetadata = window->findChild<QQuickItem *>(QStringLiteral("allMetadataButton"));
+    QVERIFY(title != nullptr);
+    QVERIFY(description != nullptr);
+    QVERIFY(stage != nullptr);
+    QVERIFY(allMetadata != nullptr);
+
+    QTRY_COMPARE(title->property("text").toString(), QStringLiteral("Original title"));
+    QVERIFY(title->isEnabled());
+    QVERIFY(!description->isEnabled());
+    auto *accessReasons = window->findChild<QObject *>(QStringLiteral("metadataAccessReasons"));
+    QVERIFY(accessReasons != nullptr);
+    QVERIFY(accessReasons->property("text").toString().contains(
+            QStringLiteral("backend_unavailable")));
+
+    title->setProperty("text", QStringLiteral("Edited title"));
+    QVERIFY(QMetaObject::invokeMethod(stage, "clicked"));
+    const QVariantMap expectedEdits{
+            {QStringLiteral("title"), QStringLiteral("Edited title")}};
+    QCOMPARE(session.stagedMetadata(), expectedEdits);
+
+    QVERIFY(QMetaObject::invokeMethod(allMetadata, "clicked"));
+    auto *inspector = window->findChild<QQuickItem *>(QStringLiteral("allMetadataInspector"));
+    QVERIFY(inspector != nullptr);
+    QTRY_VERIFY(inspector->property("visible").toBool());
+    auto *entryValue = findVisualItem(window->contentItem(),
+                                      QStringLiteral("unmappedEntryValue"));
+    QVERIFY(entryValue != nullptr);
+    QCOMPARE(entryValue->property("text").toString(), QStringLiteral("Example lens"));
+    QVERIFY(entryValue->property("readOnly").toBool());
+
+    auto *chooseValue = findVisualItem(window->contentItem(),
+                                       QStringLiteral("chooseConflictValueButton"));
+    QVERIFY(chooseValue != nullptr);
+    QVERIFY(chooseValue->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(chooseValue, "clicked"));
+    QCOMPARE(session.chosenConflictProperty, QStringLiteral("iptc.photo.title"));
+    QCOMPARE(session.chosenConflictSource, 0);
+    auto *save = window->findChild<QObject *>(QStringLiteral("saveMetadataButton"));
+    QVERIFY(save != nullptr);
+    QVERIFY(QMetaObject::invokeMethod(save, "clicked"));
+    QTRY_VERIFY(findVisualItem(window->contentItem(),
+                               QStringLiteral("chooseConflictValueButton")) == nullptr);
+    QCOMPARE(title->property("text").toString(), QStringLiteral("Edited title"));
 }
 
 void TestAppSmoke::readyThumbnailUsesImageProvider()
