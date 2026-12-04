@@ -486,6 +486,9 @@ jobs:
           status="$("$target/pimio" --metadata-status)"
           printf '%s\n' "$status"
           printf '%s\n' "$status" | grep -q '^ExifTool available: yes$'
+          invalid_status="$(PIMIO_EXIFTOOL_EXECUTABLE="$target/missing-exiftool" \
+            "$target/pimio" --metadata-status)"
+          printf '%s\n' "$invalid_status" | grep -q '^ExifTool available: no$'
           # The binary must report the tag it was released under, so a release
           # download never shows an older baked-in default in the title bar.
           expected="${GITHUB_REF_NAME#v}"
@@ -563,6 +566,16 @@ jobs:
             -WorkingDirectory $target -TimeoutSeconds 120 -CaptureOutput
           if (-not ($metadata -contains 'ExifTool available: yes')) {
             throw "Bundled ExifTool is unavailable: $($metadata -join ' ')"
+          }
+          $env:PIMIO_EXIFTOOL_EXECUTABLE = Join-Path $target 'missing-exiftool.exe'
+          try {
+            $metadata = Invoke-CheckedProcess (Join-Path $target 'bin\pimio.exe') '--metadata-status' `
+              -WorkingDirectory $target -TimeoutSeconds 120 -CaptureOutput
+            if (-not ($metadata -contains 'ExifTool available: no')) {
+              throw "Invalid ExifTool override was not reported: $($metadata -join ' ')"
+            }
+          } finally {
+            Remove-Item Env:PIMIO_EXIFTOOL_EXECUTABLE
           }
           # The binary must report the tag it was released under.
           $expected = $env:GITHUB_REF_NAME -replace '^v', ''
