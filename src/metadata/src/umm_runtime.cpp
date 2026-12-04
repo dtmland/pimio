@@ -6,6 +6,9 @@
 #include <umm/version.hpp>
 
 #include <QByteArray>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
 
 #include <filesystem>
 #include <utility>
@@ -49,6 +52,21 @@ void configureExifTool(const QString &executablePath)
             const QString environmentPath = qEnvironmentVariable("PIMIO_EXIFTOOL_EXECUTABLE");
             if (!environmentPath.isEmpty()) {
                 config.exiftool_script = filePath(environmentPath);
+            } else if (qEnvironmentVariableIsEmpty("UMM_EXIFTOOL")) {
+                const QDir appDirectory(QCoreApplication::applicationDirPath());
+#ifdef Q_OS_MACOS
+                const QString bundled = appDirectory.filePath(
+                        QStringLiteral("../Resources/exiftool/exiftool"));
+#elif defined(Q_OS_WIN)
+                const QString bundled = appDirectory.filePath(
+                        QStringLiteral("../share/pimio/exiftool/exiftool.exe"));
+#else
+                const QString bundled = appDirectory.filePath(
+                        QStringLiteral("../share/pimio/exiftool/exiftool"));
+#endif
+                if (QFileInfo::exists(bundled)) {
+                    config.exiftool_script = filePath(bundled);
+                }
             }
         }
 

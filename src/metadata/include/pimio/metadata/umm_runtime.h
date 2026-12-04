@@ -16,7 +16,7 @@ struct ExifToolStatus
 QString linkedUmmVersion();
 
 /// Configures libumm's ExifTool backend and reports the result of its probe.
-/// An empty path lets libumm use UMM_EXIFTOOL and PATH discovery.
+/// An empty path uses environment overrides, the packaged copy, then PATH.
 void configureExifTool(const QString &executablePath);
 ExifToolStatus exifToolStatus();
 

@@ -187,7 +187,7 @@ Dialog {
                 TextField {
                     objectName: "settingsExifToolPath"
                     Layout.fillWidth: true
-                    placeholderText: qsTr("ExifTool executable path (empty uses PATH)")
+                    placeholderText: qsTr("ExifTool executable path (empty uses bundled copy)")
                     text: dialog.settings ? dialog.settings.exifToolPath : ""
                     onEditingFinished: if (dialog.settings)
                                            dialog.settings.exifToolPath = text.trim()
@@ -196,8 +196,8 @@ Dialog {
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: qsTr("Install a pinned copy with tools/get-exiftool/install.sh "
-                               + "or install.ps1. ExifTool is not bundled.")
+                    text: qsTr("Leave the path empty to use the bundled ExifTool. "
+                               + "On Linux and macOS it requires Perl on PATH.")
                 }
             }
         }

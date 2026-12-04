@@ -122,6 +122,8 @@ jobs:
           git archive --format=tar.gz \
             --output "$bundle/pimio-source.tar.gz" "$GITHUB_REF_NAME"
           tar -C "$umm_source" -czf "$bundle/libumm-source.tar.gz" .
+          tar -C build/default/_deps/pimio_exiftool_source-src \
+            -czf "$bundle/exiftool-source.tar.gz" .
           cp deploy/share/doc/libumm/corresponding-source.json "$bundle/"
           cp deploy/share/doc/libumm/LICENSE \
             deploy/share/doc/libumm/NOTICE.md \
@@ -131,7 +133,7 @@ jobs:
           GPL-3.0 corresponding-source offer for this pimio binary release.
           Contains the pimio source snapshot, the linked libumm source, the
           pinned Exiv2/Expat/zlib source archives, their manifest, and notices.
-          ExifTool is not redistributed by pimio and is not included.
+          The ExifTool source used for the bundled runtime is also included.
           EOF
           tar -C "$bundle" -czf \
             "pimio-${GITHUB_REF_NAME}-GPL-source.tar.gz" .
@@ -244,6 +246,8 @@ jobs:
             plugins/imageformats/libqwebp.so plugins/imageformats/libqheif.so \
             licenses/libheif-COPYING.txt licenses/libde265-COPYING.txt \
             licenses/qt-heic-image-plugin-LICENSE.txt licenses/pimio-LICENSE.txt \
+            licenses/ExifTool-LICENSE.txt share/pimio/exiftool/exiftool \
+            share/pimio/exiftool/lib/Image/ExifTool.pm \
             share/doc/libumm/LICENSE share/doc/libumm/NOTICE.md \
             share/doc/libumm/THIRD-PARTY-NOTICES.md \
             share/doc/libumm/licenses/GPL-3.0.txt \
@@ -258,8 +262,8 @@ jobs:
               status=1
             fi
           done
-          if [ -e deploy/perl ] || [ -e deploy/share/pimio/exiftool ]; then
-            echo "Unexpected bundled Perl runtime or ExifTool tree"
+          if [ -e deploy/perl ]; then
+            echo "Unexpected separately bundled Perl runtime"
             status=1
           fi
           # Every bundled ELF must resolve entirely from the archive plus the
@@ -295,6 +299,9 @@ jobs:
             pimio.app/Contents/Frameworks/libde265.0.dylib \
             licenses/libheif-COPYING.txt licenses/libde265-COPYING.txt \
             licenses/qt-heic-image-plugin-LICENSE.txt licenses/pimio-LICENSE.txt \
+            licenses/ExifTool-LICENSE.txt \
+            pimio.app/Contents/Resources/exiftool/exiftool \
+            pimio.app/Contents/Resources/exiftool/lib/Image/ExifTool.pm \
             share/doc/libumm/LICENSE share/doc/libumm/NOTICE.md \
             share/doc/libumm/THIRD-PARTY-NOTICES.md \
             share/doc/libumm/licenses/GPL-3.0.txt \
@@ -335,6 +342,8 @@ jobs:
             'plugins/imageformats/qwebp.dll', 'plugins/imageformats/qheif.dll',
             'licenses/libheif-COPYING.txt', 'licenses/libde265-COPYING.txt',
             'licenses/qt-heic-image-plugin-LICENSE.txt', 'licenses/pimio-LICENSE.txt',
+            'licenses/ExifTool-LICENSE.txt', 'share/pimio/exiftool/exiftool.exe',
+            'share/pimio/exiftool/exiftool_files',
             'share/doc/libumm/LICENSE', 'share/doc/libumm/NOTICE.md',
             'share/doc/libumm/THIRD-PARTY-NOTICES.md',
             'share/doc/libumm/licenses/GPL-3.0.txt',
@@ -351,9 +360,8 @@ jobs:
               $status = 1
             }
           }
-          if ((Test-Path -LiteralPath 'deploy\perl') -or
-              (Test-Path -LiteralPath 'deploy\share\pimio\exiftool')) {
-            Write-Host 'Unexpected bundled Perl runtime or ExifTool tree'
+          if (Test-Path -LiteralPath 'deploy\perl') {
+            Write-Host 'Unexpected separate Perl installation'
             $status = 1
           }
           exit $status
@@ -396,7 +404,8 @@ jobs:
               'plugins/imageformats/qheif.dll',
               'licenses/libheif-COPYING.txt', 'licenses/libde265-COPYING.txt',
               'licenses/qt-heic-image-plugin-LICENSE.txt',
-              'licenses/pimio-LICENSE.txt',
+              'licenses/pimio-LICENSE.txt', 'licenses/ExifTool-LICENSE.txt',
+              'share/pimio/exiftool/exiftool.exe', 'share/pimio/exiftool/exiftool_files/',
               'share/doc/libumm/LICENSE', 'share/doc/libumm/NOTICE.md',
               'share/doc/libumm/THIRD-PARTY-NOTICES.md',
               'share/doc/libumm/licenses/GPL-3.0.txt',
@@ -451,7 +460,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            libgl1 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libpulse0
+            libgl1 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libpulse0 perl
 
       - name: Extract, run pimio-doctor, and launch offscreen (Linux and macOS)
         if: matrix.archive == 'tar.gz'
@@ -474,6 +483,9 @@ jobs:
           cd /
           "$target/pimio-doctor"
           "$target/pimio" --self-check
+          status="$("$target/pimio" --metadata-status)"
+          printf '%s\n' "$status"
+          printf '%s\n' "$status" | grep -q '^ExifTool available: yes$'
           # The binary must report the tag it was released under, so a release
           # download never shows an older baked-in default in the title bar.
           expected="${GITHUB_REF_NAME#v}"
@@ -547,6 +559,11 @@ jobs:
             -WorkingDirectory $target -TimeoutSeconds 120
           Invoke-CheckedProcess cmd.exe "/d /c call `"$((Join-Path $target 'pimio.bat'))`" --self-check" `
             -WorkingDirectory $target -TimeoutSeconds 120
+          $metadata = Invoke-CheckedProcess (Join-Path $target 'bin\pimio.exe') '--metadata-status' `
+            -WorkingDirectory $target -TimeoutSeconds 120 -CaptureOutput
+          if (-not ($metadata -contains 'ExifTool available: yes')) {
+            throw "Bundled ExifTool is unavailable: $($metadata -join ' ')"
+          }
           # The binary must report the tag it was released under.
           $expected = $env:GITHUB_REF_NAME -replace '^v', ''
           $reported = Invoke-CheckedProcess (Join-Path $target 'bin\pimio.exe') '--version' `
@@ -586,7 +603,7 @@ jobs:
           set -euo pipefail
           archive="pimio-${GITHUB_REF_NAME}-GPL-source.tar.gz"
           entries="$(tar -tzf "$archive")"
-          for required in pimio-source.tar.gz libumm-source.tar.gz \
+          for required in pimio-source.tar.gz libumm-source.tar.gz exiftool-source.tar.gz \
             corresponding-source.json LICENSE NOTICE.md \
             THIRD-PARTY-NOTICES.md licenses/GPL-3.0.txt; do
             if ! printf '%s\n' "$entries" | grep -Fq "$required"; then

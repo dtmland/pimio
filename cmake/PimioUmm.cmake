@@ -59,8 +59,11 @@ function(pimio_acquire_umm)
     )
     FetchContent_MakeAvailable(umm)
 
-    # Ship libumm's pinned end-user acquisition helpers without redistributing
-    # ExifTool itself. The helper reads the corresponding upstream pin file.
+    # libumm does not package ExifTool; pimio supplies it as a runtime process.
+    include(PimioExifTool)
+    pimio_package_exiftool("${umm_SOURCE_DIR}")
+
+    # Retain libumm's acquisition helpers for optional external installations.
     install(DIRECTORY "${umm_SOURCE_DIR}/tools/get-exiftool"
         DESTINATION tools
         USE_SOURCE_PERMISSIONS)

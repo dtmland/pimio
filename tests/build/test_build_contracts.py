@@ -196,16 +196,18 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIn("xargs -a /tmp/pimio-linux-packages.txt", container)
         self.assertNotRegex(container, r"ARG (?:QT_\w+|AQTINSTALL_VERSION|UBUNTU_\w+)=")
 
-    def test_exiftool_is_a_libumm_runtime_dependency_not_a_bundled_pin(self):
-        root = (ROOT / "CMakeLists.txt").read_text()
-        self.assertNotIn("PimioExifTool", root)
-        self.assertNotIn("pimio_acquire_exiftool", root)
-        self.assertFalse((ROOT / "cmake/PimioExifTool.cmake").exists())
-
+    def test_exiftool_bundle_uses_libumm_source_pin(self):
         metadata_cmake = (ROOT / "src/metadata/CMakeLists.txt").read_text()
         self.assertNotIn("PIMIO_EXIFTOOL_", metadata_cmake)
 
         umm = (ROOT / "cmake/PimioUmm.cmake").read_text()
+        package = (ROOT / "cmake/PimioExifTool.cmake").read_text()
+        self.assertIn('pimio_package_exiftool("${umm_SOURCE_DIR}")', umm)
+        self.assertIn("UMM_EXIFTOOL_VERSION=", package)
+        self.assertIn("UMM_EXIFTOOL_SHA256=", package)
+        self.assertIn('if(NOT _version STREQUAL "13.59")', package)
+        self.assertIn('exiftool(-k).exe', package)
+        self.assertNotIn("find_package(Perl", package)
         self.assertIn('tools/get-exiftool', umm)
         self.assertIn('tools/build/backends.env', umm)
         self.assertIn("USE_SOURCE_PERMISSIONS", umm)
@@ -225,8 +227,9 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIn("GPL-source.tar.gz", release)
         self.assertIn("share/doc/libumm/THIRD-PARTY-NOTICES.md", release)
 
-        # Perl remains a build prerequisite for libaom's generated assembly,
-        # but release artifacts must not include a Perl runtime or ExifTool.
+        self.assertIn("share/pimio/exiftool/exiftool.exe", release)
+        self.assertIn("ExifTool available: yes", release)
+        # Perl remains a build prerequisite for libaom's generated assembly.
         self.assertIn("perl", (ROOT / "tools/build/linux-packages.txt").read_text().splitlines())
         self.assertIn("PerlVersion", (ROOT / "tools/local-build/windows/pinned.ps1").read_text())
 

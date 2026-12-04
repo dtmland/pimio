@@ -21,7 +21,7 @@ Dialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: qsTr("ExifTool enables metadata for video, HEIC/HEIF, and other formats. "
-                       + "Install it from the included libumm helper or provide its executable path.")
+                       + "The bundled copy could not be used. Check its status or choose another.")
         }
 
         Label {
@@ -39,7 +39,7 @@ Dialog {
             id: executablePath
             objectName: "exifToolExecutablePath"
             Layout.fillWidth: true
-            placeholderText: qsTr("ExifTool executable path (empty uses PATH)")
+            placeholderText: qsTr("ExifTool executable path (empty uses bundled copy)")
             text: dialog.settings ? dialog.settings.exifToolPath : ""
             onEditingFinished: if (dialog.settings)
                                    dialog.settings.exifToolPath = text.trim()
@@ -48,8 +48,12 @@ Dialog {
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: qsTr("The helpers are in tools/get-exiftool. Windows users may also use "
-                       + "the standalone ExifTool executable.")
+            text: qsTr("On Linux and macOS, the bundled ExifTool requires Perl on PATH.")
+        }
+
+        Button {
+            text: qsTr("Check again")
+            onClicked: if (dialog.runtime) dialog.runtime.refresh()
         }
 
         RowLayout {
