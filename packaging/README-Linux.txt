@@ -33,17 +33,11 @@ self-contained. If you want pimio on your PATH, add a symbolic link to the
 ExifTool metadata support
 -------------------------
 
-ExifTool is not bundled. It enables video metadata and HEIC/HEIF reads, plus
-additional format support. pimio checks for it before the first scan and lets
-you continue without it if needed.
-
-Install the pinned copy with the included helper:
-
-  ./tools/get-exiftool/install.sh
-
-Copy the printed ExifTool path into Settings > Metadata support, or set
-UMM_EXIFTOOL to that path before starting pimio. The helper uses Perl, which is
-available on most Linux systems. pimio-doctor reports its current availability.
+ExifTool is bundled and enables video metadata, HEIC/HEIF reads, and additional
+format support. It requires Perl on PATH (install the `perl` system package).
+pimio uses the bundled copy automatically; Settings > Metadata support or
+UMM_EXIFTOOL can select another. If unavailable, pimio shows the reason before
+scanning and lets you continue without it. pimio-doctor reports its status.
 
 Licensing and source
 --------------------

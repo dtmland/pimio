@@ -24,18 +24,11 @@ How to run it
 ExifTool metadata support
 -------------------------
 
-ExifTool is not bundled. It enables video metadata and HEIC/HEIF reads, plus
-additional format support. pimio checks for it before the first scan and lets
-you continue without it if needed.
-
-The included source-script helper can install the pinned copy when Perl is
-available:
-
-     powershell -ExecutionPolicy Bypass -File .\tools\get-exiftool\install.ps1
-
-Copy the printed ExifTool path into Settings > Metadata support. You can also
-use a standalone ExifTool executable and provide its path there. pimio-doctor
-reports the current availability.
+ExifTool is bundled and enables video metadata, HEIC/HEIF reads, and additional
+format support. No separate Perl installation is required. pimio uses its
+bundled copy automatically; Settings > Metadata support or UMM_EXIFTOOL can
+select another. If unavailable, pimio shows the reason before scanning and
+lets you continue without it. pimio-doctor reports its status.
 
 Licensing and source
 --------------------

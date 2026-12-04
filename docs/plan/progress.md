@@ -135,16 +135,16 @@ upstream requests (concurrency, capability reasons, technical fields,
 cancellation, selective reads, shift helpers, durable writes) are delivered,
 so M0 is now a verification spike and M1 adopts the 0.3.0 pin. Increments
 9–12 build on the migrated model. The M0 maintainer decisions are resolved: pimio source is Apache-2.0
-(2026-12-03), ExifTool is located at runtime with a required user
-configuration step (0008 §7), sidecar merging follows libumm and sidecars are
+(2026-12-03), ExifTool is bundled and configured at runtime (0008 §7),
+sidecar merging follows libumm and sidecars are
 library items (0008 §5), and writes use embedded storage wherever available
 with libumm-written sidecars only where there is no embedded writer (0007).
 M0–M2 and M4–M6 are implemented. M3's adapter, parser removal,
 batched/selective scan reads, and shared metadata worker are in place; M3 and
 M7 remain in progress pending multi-platform CI confirmation. M7 now probes
 ExifTool before the first scan, provides the path setting and doctor status,
-installs libumm's acquisition helper and legal notices, and creates a GPL
-corresponding-source offer without bundling ExifTool or Perl.
+installs ExifTool, libumm's acquisition helper and legal notices, and creates a
+GPL corresponding-source offer. Cross-platform bundle verification is pending.
 
 ### Increment 9 — Timestamp repair and organization — Not started
 
@@ -165,7 +165,7 @@ optional map-provider adapter.
 ### Increment 12 — Resilience, performance, packaging, RC — In progress
 
 Landed: unsigned release archives from `.github/workflows/release.yml` with
-Qt, LORE, libumm notices and corresponding source (ExifTool is not bundled),
+Qt, LORE, libumm notices and corresponding source, and bundled ExifTool,
 launchers, `pimio-doctor`, layout
 verification, and packaged offscreen launch smoke on all three platforms;
 shared packaging assets under `packaging/`; extensive fault and recovery

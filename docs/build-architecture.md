@@ -65,7 +65,8 @@ they contain.
   Expat/zlib hidden, so its FetchContent copies are used. Its
   `tools/get-exiftool` helper and `tools/build/backends.env` pin are installed
   into release archives; CI uses that same helper for ExifTool-dependent
-  tests. ExifTool is never bundled.
+  tests. `cmake/PimioExifTool.cmake` packages the same source pin for Linux
+  and macOS, and a separately checksummed Windows portable distribution.
 - **[`packaging/`](../packaging/)** — the launcher, `README.txt`, and
   `pimio-doctor` that ship at the root of every archive. Installed by
   `cmake --install`, so a local install reproduces the released tree.
@@ -164,13 +165,13 @@ as a pinned, checksum-verified artifact alongside CMake, Ninja, NASM, and MinGit
 Linux build contexts explicitly request Perl in the common list rather than
 depending on incidental packages in a runner or base image.
 
-**ExifTool.** It is an optional runtime process found by libumm using the
-configured executable, `UMM_EXIFTOOL`, or `PATH`. Users install/configure it
-through pimio's first-run prompt; release archives ship libumm's pinned
-acquisition helper, but not ExifTool or a Perl runtime. CI installs the
-upstream-pinned tool for metadata tests through libumm's helper. Perl remains
-a build prerequisite for libaom's generated assembly, so its shared Linux and
-Windows local-build provisioning is unchanged.
+**ExifTool.** Release archives bundle it as a runtime process, configured
+through libumm. An explicit setting or environment override takes precedence;
+otherwise pimio uses its bundled copy. Linux and macOS need Perl on `PATH`;
+the Windows portable distribution needs no separately installed Perl. A failed
+probe opens the setup prompt instead of silently disabling metadata. CI also
+installs the upstream-pinned tool for tests through libumm's helper. Perl
+remains a build prerequisite for libaom's generated assembly.
 
 **Bundled image decoders.** AVIF and HEIC are acquired and configured centrally
 by `cmake/PimioImageFormats.cmake`; no context installs a system codec package.

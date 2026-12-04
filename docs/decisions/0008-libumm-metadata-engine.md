@@ -162,35 +162,27 @@ Consequences for pimio distribution:
   Exiv2. A top-level `LICENSE` is added in M0.
 - HEVC patent review remains a separate release gate.
 
-### 7. ExifTool is located at runtime, not bundled
+### 7. Bundle ExifTool; configure libumm at runtime
 
-libumm never bundles or redistributes ExifTool. It finds ExifTool at runtime:
-first `BackendManager::configureExifTool`, then the `UMM_EXIFTOOL` environment
-variable, then `PATH`. When ExifTool is missing, libumm reports
-`backend_unavailable` / `unsupported_capability`. pimio follows the same model:
+**Maintainer decision (2026-12-04):** pimio ships ExifTool for convenience.
+This changes pimio's packaging policy, not libumm's metadata engine or
+libumm's own policy of not distributing ExifTool.
 
-- The source-pinned ExifTool fetch/install module has been removed. Release
-  archives include libumm's `tools/get-exiftool` helpers and its pin file, but
-  no ExifTool or Perl runtime.
-- `pimio-doctor` and the in-app status show whether ExifTool was found and which
-  capabilities need it: all video reads and writes; all HEIC/HEIF reads (libumm
-  v0.3.0 rejects Exiv2 HEIC reads); HEIC, AVIF, CR3, JXL, and GIF writes;
-  extended reads. They link to libumm's `tools/get-exiftool` helpers.
-- **Required configuration step (maintainer direction, 2026-12-02).** Because
-  v0.3.0 has no Exiv2-only read path for video and HEIC/HEIF, pimio treats
-  ExifTool as a required runtime prerequisite that the user supplies. A
-  first-run check verifies it (`configureExifTool` plus a probe) before the
-  first scan, and `pimio-doctor` repeats the check. If it is absent or later
-  breaks, affected files show libumm's reason (`backend_unavailable`) instead
-  of empty metadata; JPEG, PNG, TIFF, WebP, and most RAW still read through
-  Exiv2.
-- The stored ExifTool path setting is passed to `configureExifTool`; updates
-  apply to later metadata calls without restarting.
-
-**Decision:** ExifTool is not bundled; the user supplies it through the
-required configuration step above. Bundling is no longer an open alternative.
-Every ExifTool-only feature must still degrade visibly, with libumm's reason,
-when ExifTool is missing.
+- Use libumm's ExifTool source pin. Windows ships a checksum-verified
+  self-contained Windows distribution, including its accompanying files; no
+  separately installed Perl is required. Linux and macOS ship the ExifTool
+  script and libraries, using Perl discovered on the user's `PATH`, not the
+  build machine's Perl path.
+- A saved path overrides `PIMIO_EXIFTOOL_EXECUTABLE`, then `UMM_EXIFTOOL`;
+  otherwise use the bundled copy, or libumm's `PATH` discovery when it is
+  absent. Explicit invalid paths do not silently fall back.
+- Probe before scanning. A working bundled copy needs no setup prompt; if the
+  backend is unavailable, show its reason and let the user configure a path
+  or explicitly continue without it. Updates apply to subsequent metadata
+  calls without a restart. `pimio-doctor` reports status.
+- Ship ExifTool's license and corresponding source, and review the complete
+  Windows distribution's licensing before release. Missing/broken ExifTool
+  must degrade visibly with libumm's reason.
 
 ### 8. Threading
 
@@ -208,7 +200,6 @@ The following go away once the migration is complete:
   `iso_bmff_reader`, `xmp_reader`, `media_signature`, `field_set`);
 - the `BuiltinMetadataReader`;
 - `ExifToolMetadataWriter`;
-- `cmake/PimioExifTool.cmake`;
 - pimio's own sidecar precedence logic.
 
 The fixed `core::MediaMetadata` fields (caption, rating, tags, camera, location,

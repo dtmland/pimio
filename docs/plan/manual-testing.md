@@ -368,12 +368,15 @@ once on a HiDPI display if one is available.
 
 **Status**: Ready for sign-off.
 
-**Condition**: Fresh pimio profile, a library with a video, and ExifTool absent
-from the configured path, `UMM_EXIFTOOL`, and `PATH`.
+**Condition**: Fresh pimio profile and a library with a video. First verify
+the bundled ExifTool works; then make it unavailable in a disposable extracted
+archive, with ExifTool absent from `UMM_EXIFTOOL` and `PATH`.
 
 **Steps**
 
-1. Launch pimio with the library and confirm the ExifTool setup dialog appears.
+1. Launch pimio with the intact archive and confirm no setup dialog appears.
+   Make its bundled ExifTool unavailable, then launch it again and confirm the
+   setup dialog appears.
 2. Observe the scan state before choosing an option.
 3. Choose **Continue without ExifTool** and inspect the video.
 4. Open Settings, enter a valid ExifTool executable path, and reopen the video.
@@ -394,7 +397,7 @@ from the configured path, `UMM_EXIFTOOL`, and `PATH`.
 
 ---
 
-### MT-M7.2 — ExifTool helpers work from a release archive
+### MT-M7.2 — Bundled ExifTool works from a release archive
 
 **Status**: Ready for sign-off after the release archive is built.
 
@@ -404,16 +407,14 @@ from the configured path, `UMM_EXIFTOOL`, and `PATH`.
 
 1. Extract the platform's binary archive without moving its contents.
 2. Confirm `tools/get-exiftool/` and `tools/build/backends.env` are present.
-3. Run the platform's installer helper and configure the printed path in pimio.
-4. Run `pimio-doctor` before and after installing ExifTool.
+3. Run `pimio-doctor` and open a library without setting an ExifTool path.
+4. On Windows, repeat on a clean machine without a separately installed Perl.
 
 **Acceptance**
 
-- The helper installs the libumm-pinned ExifTool without modifying system
-  PATH or profiles.
-- Doctor reports ExifTool unavailable before setup and available afterwards.
-- The archive contains libumm notices and license texts but no ExifTool
-  executable or bundled Perl runtime.
+- Doctor reports the bundled ExifTool available without setup.
+- The archive contains libumm and ExifTool notices and the complete ExifTool
+  runtime. Linux and macOS require Perl on PATH; Windows does not.
 
 **Platforms**: Linux, macOS, Windows
 
