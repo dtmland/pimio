@@ -102,6 +102,122 @@ void SyntheticMediaModel::removeLeadingRows(int count)
     endRemoveRows();
 }
 
+SyntheticLibrarySession::SyntheticLibrarySession(QObject *parent)
+    : QObject(parent)
+{
+    const QVariantMap propertyIds{
+            {QStringLiteral("title"), QStringLiteral("iptc.photo.title")},
+            {QStringLiteral("description"), QStringLiteral("iptc.photo.description")},
+            {QStringLiteral("keywords"), QStringLiteral("iptc.photo.keywords")},
+            {QStringLiteral("rating"), QStringLiteral("iptc.photo.imageRating")},
+            {QStringLiteral("creator"), QStringLiteral("iptc.photo.creator")},
+            {QStringLiteral("dateCreated"), QStringLiteral("iptc.photo.dateCreated")},
+            {QStringLiteral("location"), QStringLiteral("iptc.photo.locationCreated")}};
+    QVariantMap access;
+    for (const QVariant &value : propertyIds) {
+        access.insert(value.toString(),
+                      QVariantMap{{QStringLiteral("embeddedWritable"), true},
+                                  {QStringLiteral("sidecarWritable"), false}});
+    }
+    access.insert(QStringLiteral("iptc.photo.description"),
+                  QVariantMap{{QStringLiteral("embeddedWritable"), false},
+                              {QStringLiteral("sidecarWritable"), false},
+                              {QStringLiteral("embeddedReason"),
+                               QStringLiteral("backend_unavailable")},
+                              {QStringLiteral("sidecarReason"),
+                               QStringLiteral("backend_unavailable")}});
+    m_details = {
+        {QStringLiteral("title"), QStringLiteral("Original title")},
+        {QStringLiteral("description"), QStringLiteral("Description")},
+        {QStringLiteral("keywords"), QStringList{QStringLiteral("one"), QStringLiteral("two")}},
+        {QStringLiteral("rating"), 3},
+        {QStringLiteral("creator"), QStringLiteral("Photographer")},
+        {QStringLiteral("dateCreated"), QStringLiteral("2026-01-02T03:04:05.000")},
+        {QStringLiteral("location"), QStringLiteral("37.5, -122.2")},
+        {QStringLiteral("propertyIds"), propertyIds},
+        {QStringLiteral("access"), access},
+        {QStringLiteral("conflicts"),
+         QVariantList{QVariantMap{
+                 {QStringLiteral("propertyId"), QStringLiteral("iptc.photo.title")},
+                 {QStringLiteral("sources"),
+                  QVariantList{
+                          QVariantMap{{QStringLiteral("origin"), QStringLiteral("embedded")},
+                                       {QStringLiteral("value"), QStringLiteral("Embedded title")}},
+                          QVariantMap{{QStringLiteral("origin"), QStringLiteral("sidecar")},
+                                       {QStringLiteral("value"), QStringLiteral("Sidecar title")}}}}}}},
+        {QStringLiteral("families"),
+         QVariantList{QVariantMap{
+                 {QStringLiteral("family"), QStringLiteral("Exif.Photo")},
+                 {QStringLiteral("entries"),
+                  QVariantList{QVariantMap{{QStringLiteral("key"), QStringLiteral("LensModel")},
+                                           {QStringLiteral("value"),
+                                            QStringLiteral("Example lens")}}}}}}}};
+}
+
+bool SyntheticLibrarySession::hasUnsavedEdits() const
+{
+    return m_hasUnsavedEdits;
+}
+
+QString SyntheticLibrarySession::saveStatus() const
+{
+    return m_hasUnsavedEdits ? QStringLiteral("Edits staged.") : QString();
+}
+
+QVariantMap SyntheticLibrarySession::stagedMetadata() const
+{
+    return m_stagedMetadata;
+}
+
+QString SyntheticLibrarySession::chosenConflictProperty() const
+{
+    return m_chosenConflictProperty;
+}
+
+int SyntheticLibrarySession::chosenConflictSource() const
+{
+    return m_chosenConflictSource;
+}
+
+void SyntheticLibrarySession::requestMetadataDetails(const QString &mediaId)
+{
+    emit metadataDetailsReady(mediaId, m_details);
+}
+
+bool SyntheticLibrarySession::stageMetadataEdit(const QString &, const QVariantMap &values)
+{
+    m_stagedMetadata = values;
+    m_hasUnsavedEdits = true;
+    return true;
+}
+
+bool SyntheticLibrarySession::stageConflictValue(const QString &, const QString &propertyId,
+                                                 int sourceIndex)
+{
+    m_chosenConflictProperty = propertyId;
+    m_chosenConflictSource = sourceIndex;
+    m_hasUnsavedEdits = true;
+    return true;
+}
+
+bool SyntheticLibrarySession::stageRotation(const QString &, int)
+{
+    m_hasUnsavedEdits = true;
+    return true;
+}
+
+bool SyntheticLibrarySession::saveEdits(const QString &)
+{
+    m_hasUnsavedEdits = false;
+    return true;
+}
+
+bool SyntheticLibrarySession::cancelEdits()
+{
+    m_hasUnsavedEdits = false;
+    return true;
+}
+
 QVariantMap SyntheticMediaModel::itemAt(int row) const
 {
     if (row < 0 || row >= m_ids.size()) {

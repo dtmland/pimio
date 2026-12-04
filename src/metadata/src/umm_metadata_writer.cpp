@@ -4,6 +4,7 @@
 
 #include "umm_worker.h"
 
+#include <umm/capabilities.hpp>
 #include <umm/registry.hpp>
 #include <umm/umm.hpp>
 
@@ -429,6 +430,9 @@ QList<QString> changedProperties(const core::MetadataWriteRequest &request,
              it != request.originalMetadata->canonicalProperties.cend(); ++it) {
             propertyIds.insert(it.key());
         }
+        for (const core::MetadataConflict &conflict : request.originalMetadata->conflicts) {
+            propertyIds.insert(conflict.propertyId);
+        }
         for (auto it = request.metadata.canonicalProperties.cbegin();
              it != request.metadata.canonicalProperties.cend(); ++it) {
             propertyIds.insert(it.key());
@@ -440,13 +444,22 @@ QList<QString> changedProperties(const core::MetadataWriteRequest &request,
         }
     }
 
+    const auto hasConflict = [](const core::MediaMetadata &metadata, const QString &id) {
+        return std::any_of(metadata.conflicts.cbegin(), metadata.conflicts.cend(),
+                           [&id](const core::MetadataConflict &conflict) {
+                               return conflict.propertyId == id;
+                           });
+    };
     QList<QString> changed;
     for (const QString &id : propertyIds) {
         const auto *oldValue = request.originalMetadata
                                        ? request.originalMetadata->canonicalProperty(id)
                                        : current.canonicalProperty(id);
         const auto *newValue = request.metadata.canonicalProperty(id);
-        if (!sameValue(oldValue, newValue)) {
+        const bool conflictResolved =
+                request.originalMetadata && hasConflict(*request.originalMetadata, id)
+                && !hasConflict(request.metadata, id);
+        if (!sameValue(oldValue, newValue) || conflictResolved) {
             changed.append(id);
         }
     }
@@ -763,6 +776,57 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
 }
 
 } // namespace
+
+QVariantMap UmmMetadataWriter::propertyAccess(const QString &absolutePath,
+                                              core::Error *error) const
+{
+    core::Error localError;
+    if (error == nullptr) {
+        error = &localError;
+    }
+
+    return UmmWorker::instance().run([&absolutePath, error] {
+        const auto embedded = umm::propertyAccessAll(
+                filePath(absolutePath), umm::StoragePolicy::embedded_only);
+        if (!embedded) {
+            assignError(error, embedded.error(), absolutePath);
+            return QVariantMap{};
+        }
+        const auto sidecar = umm::propertyAccessAll(
+                filePath(absolutePath), umm::StoragePolicy::sidecar_only);
+        if (!sidecar) {
+            assignError(error, sidecar.error(), absolutePath);
+            return QVariantMap{};
+        }
+
+        const auto writable = [](const umm::PropertyAccess &access) {
+            return access.access == umm::Access::read_write
+                   || access.access == umm::Access::create;
+        };
+        const auto reasonText = [](const umm::PropertyAccess &access) {
+            if (!access.message.empty()) {
+                return fromUtf8(access.message);
+            }
+            return fromUtf8(std::string(umm::to_string(access.reason)));
+        };
+
+        QVariantMap result;
+        for (const umm::PropertyAccess &access : embedded.value()) {
+            QVariantMap value;
+            value.insert(QStringLiteral("embeddedWritable"), writable(access));
+            value.insert(QStringLiteral("embeddedReason"), reasonText(access));
+            result.insert(fromUtf8(access.id), std::move(value));
+        }
+        for (const umm::PropertyAccess &access : sidecar.value()) {
+            QVariantMap value = result.value(fromUtf8(access.id)).toMap();
+            value.insert(QStringLiteral("sidecarWritable"), writable(access));
+            value.insert(QStringLiteral("sidecarReason"), reasonText(access));
+            result.insert(fromUtf8(access.id), std::move(value));
+        }
+        *error = {};
+        return result;
+    });
+}
 
 bool UmmMetadataWriter::writeBatch(
         const QList<core::MetadataWriteRequest> &requests, core::Error *error)

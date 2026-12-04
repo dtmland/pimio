@@ -179,6 +179,60 @@ QtQuick, QtQuick.Controls, and QtQuick.Window modules installed.
 
 ---
 
+### MT-6.8 — Canonical metadata editor and access reasons
+
+**Status**: Ready for sign-off.
+
+**Condition**: A managed library containing one writable JPEG and one video,
+with ExifTool unavailable for the video.
+
+**Steps**
+
+1. Open each item in the detail view and wait for metadata to load.
+2. Edit the title, description, keywords, rating, creator, date created, and
+   location on the JPEG, then stage and save the changes.
+3. Open the video and inspect the disabled metadata controls and their access
+   reasons.
+
+**Acceptance**
+
+- The same canonical editor appears for the photo and video.
+- Writable properties can be staged and saved; unsupported properties are
+  disabled with libumm's reason rather than appearing as editable empty fields.
+- The video reports the ExifTool/backend limitation explicitly.
+- The saved values are visible after closing and reopening the item.
+
+**Platforms**: Linux (X11/Wayland), macOS, Windows
+
+---
+
+### MT-6.9 — Read-only metadata and conflict choice
+
+**Status**: Ready for sign-off.
+
+**Condition**: A managed JPEG with non-canonical EXIF values and a canonical
+value conflict between embedded metadata and its XMP sidecar.
+
+**Steps**
+
+1. Open the JPEG and expand **All metadata**.
+2. Select and copy a non-canonical value.
+3. Choose one candidate in the displayed canonical conflict, then save.
+4. Close and reopen the item.
+
+**Acceptance**
+
+- Non-canonical entries are grouped by metadata family, read-only, and can be
+  selected and copied.
+- Each conflict candidate is labeled by source and can be chosen only when
+  libumm reports the canonical property writable.
+- The selected value is written through libumm and the conflict no longer
+  appears after reopening.
+
+**Platforms**: Linux (X11/Wayland), macOS, Windows
+
+---
+
 ## Increment 7.5 — Browsing Controls and Settings
 
 Automated tests cover what these controls compute — the step a held key
