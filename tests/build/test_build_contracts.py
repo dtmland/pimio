@@ -209,6 +209,13 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIn('tools/get-exiftool', umm)
         self.assertIn('tools/build/backends.env', umm)
         self.assertIn("USE_SOURCE_PERMISSIONS", umm)
+        for asset in (
+            "LICENSE", "NOTICE.md", "THIRD-PARTY-NOTICES.md",
+            "tools/build/corresponding-source.json",
+        ):
+            self.assertIn(f'"${{umm_SOURCE_DIR}}/{asset}"', umm)
+        self.assertIn("share/doc/libumm", umm)
+        self.assertIn('DESTINATION share/doc/libumm/licenses', umm)
 
         ci = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("_deps/umm-src/tools/get-exiftool/install.sh", ci)

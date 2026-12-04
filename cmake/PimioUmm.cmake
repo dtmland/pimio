@@ -66,6 +66,15 @@ function(pimio_acquire_umm)
         USE_SOURCE_PERMISSIONS)
     install(FILES "${umm_SOURCE_DIR}/tools/build/backends.env"
         DESTINATION tools/build)
+    install(FILES
+        "${umm_SOURCE_DIR}/LICENSE"
+        "${umm_SOURCE_DIR}/NOTICE.md"
+        "${umm_SOURCE_DIR}/THIRD-PARTY-NOTICES.md"
+        "${umm_SOURCE_DIR}/tools/build/corresponding-source.json"
+        DESTINATION share/doc/libumm)
+    install(DIRECTORY "${umm_SOURCE_DIR}/licenses/"
+        DESTINATION share/doc/libumm/licenses
+        FILES_MATCHING PATTERN "*.txt")
 
     set(BUILD_SHARED_LIBS "${_saved_shared}")
     message(STATUS "libumm ${PIMIO_UMM_VERSION}: pinned source build")
