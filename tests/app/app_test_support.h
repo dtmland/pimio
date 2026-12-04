@@ -63,9 +63,12 @@ public:
     bool hasUnsavedEdits() const;
     QString saveStatus() const;
     QVariantMap stagedMetadata() const;
+    QString chosenConflictProperty;
+    int chosenConflictSource = -1;
 
     Q_INVOKABLE void requestMetadataDetails(const QString &mediaId);
     Q_INVOKABLE bool stageMetadataEdit(const QString &mediaId, const QVariantMap &values);
+    Q_INVOKABLE bool stageConflictValue(const QString &, const QString &propertyId, int sourceIndex);
     Q_INVOKABLE bool stageRotation(const QString &, int);
     Q_INVOKABLE bool saveEdits(const QString &);
     Q_INVOKABLE bool cancelEdits();

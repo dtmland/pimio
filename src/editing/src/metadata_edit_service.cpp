@@ -182,6 +182,7 @@ std::optional<core::Checkpoint> MetadataEditService::save(const QString &message
     QList<core::MetadataWriteRequest> writes;
     QHash<QString, QString> editedPaths;
     QHash<QString, std::shared_ptr<std::optional<core::MetadataWriteSidecar>>> sidecarOutputs;
+    QHash<QString, std::shared_ptr<std::optional<core::MediaMetadata>>> metadataOutputs;
     for (auto edit = m_edits.begin(); edit != m_edits.end(); ++edit) {
         const auto current = m_store.load(edit->original.id, error);
         if (!current || *current != edit->original) {
@@ -213,8 +214,11 @@ std::optional<core::Checkpoint> MetadataEditService::save(const QString &message
         auto sidecarOutput =
                 std::make_shared<std::optional<core::MetadataWriteSidecar>>();
         sidecarOutputs.insert(edit.key(), sidecarOutput);
+        auto metadataOutput = std::make_shared<std::optional<core::MediaMetadata>>();
+        metadataOutputs.insert(edit.key(), metadataOutput);
         writes.append({sourcePath, edit->edited.metadata, edit->original.fingerprint,
-                       edit->original.metadata, cancellation, std::move(sidecarOutput)});
+                       edit->original.metadata, cancellation, std::move(sidecarOutput),
+                       std::move(metadataOutput)});
     }
     if (!m_writer.writeBatch(writes, error)) {
         restoreAfterFailedSave(m_store, error);
@@ -234,6 +238,10 @@ std::optional<core::Checkpoint> MetadataEditService::save(const QString &message
         }
         edit->edited.fingerprint =
                 core::ContentFingerprint(QStringLiteral("sha256"), digest);
+        const auto metadataOutput = metadataOutputs.value(edit.key());
+        if (metadataOutput && *metadataOutput) {
+            edit->edited.metadata = **metadataOutput;
+        }
         if (!m_store.stage(edit->edited, error)) {
             restoreAfterFailedSave(m_store, error);
             return std::nullopt;

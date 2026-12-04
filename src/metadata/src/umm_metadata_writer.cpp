@@ -421,6 +421,14 @@ bool sameValue(const core::CanonicalPropertyValue *left,
            || (left != nullptr && right != nullptr && left->value == right->value);
 }
 
+bool hasConflict(const core::MediaMetadata &metadata, const QString &id)
+{
+    return std::any_of(metadata.conflicts.cbegin(), metadata.conflicts.cend(),
+                       [&id](const core::MetadataConflict &conflict) {
+                           return conflict.propertyId == id;
+                       });
+}
+
 QList<QString> changedProperties(const core::MetadataWriteRequest &request,
                                  const core::MediaMetadata &current)
 {
@@ -444,12 +452,6 @@ QList<QString> changedProperties(const core::MetadataWriteRequest &request,
         }
     }
 
-    const auto hasConflict = [](const core::MediaMetadata &metadata, const QString &id) {
-        return std::any_of(metadata.conflicts.cbegin(), metadata.conflicts.cend(),
-                           [&id](const core::MetadataConflict &conflict) {
-                               return conflict.propertyId == id;
-                           });
-    };
     QList<QString> changed;
     for (const QString &id : propertyIds) {
         const auto *oldValue = request.originalMetadata
@@ -471,6 +473,9 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
 {
     if (request.sidecarOutput) {
         *request.sidecarOutput = std::nullopt;
+    }
+    if (request.metadataOutput) {
+        *request.metadataOutput = std::nullopt;
     }
     if (cancel.cancelled()) {
         assignError(error, core::ErrorCode::Cancelled,
@@ -515,6 +520,7 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
     }
     metadataResult = read.value();
     QMap<QString, std::optional<umm::Value>> expected;
+    QMap<QString, umm::Value> resolutions;
     std::optional<umm::StoragePolicy> writePolicy;
 
     for (const QString &id : changed) {
@@ -528,6 +534,24 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
                         QStringLiteral("Unknown canonical property: %1").arg(id),
                         request.absolutePath);
             return false;
+        }
+
+        if (hasConflict(request.originalMetadata.value_or(before->metadata), id)
+            && !hasConflict(request.metadata, id)) {
+            const auto value = desired
+                                       ? valueFromJson(desired->value, definition->datatype,
+                                                       propertyId.toStdString())
+                                       : std::nullopt;
+            if (!value) {
+                assignError(error, core::ErrorCode::Internal,
+                            QStringLiteral("Could not convert conflict choice %1 to libumm.")
+                                    .arg(id),
+                            request.absolutePath);
+                return false;
+            }
+            resolutions.insert(id, *value);
+            expected.insert(id, *value);
+            continue;
         }
 
         const auto embeddedAccess = umm::propertyAccess(
@@ -679,32 +703,50 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
         expected.insert(id, *value);
     }
 
-    umm::WriteOptions options;
-    options.policy = writePolicy.value_or(umm::StoragePolicy::embedded_only);
-    options.durable = true;
-    options.cancel = cancel;
-    const auto written = umm::write(filePath(request.absolutePath), metadataResult, options);
-    if (!written) {
-        assignError(error, written.error(), request.absolutePath);
-        return false;
-    }
-    if (written.value().written.empty()) {
-        assignError(error, core::ErrorCode::UnsupportedMedia,
-                    QStringLiteral("libumm reported success without writing metadata."),
-                    request.absolutePath);
-        return false;
-    }
-    const umm::StorageDecision::Method expectedMethod =
-            options.policy == umm::StoragePolicy::sidecar_only
-                    ? umm::StorageDecision::Method::sidecar
-                    : umm::StorageDecision::Method::embedded;
-    if (written.value().decision.method != expectedMethod) {
-        assignError(error, core::ErrorCode::Internal,
-                    QStringLiteral("libumm used an unexpected metadata storage method."),
-                    request.absolutePath);
-        return false;
+    if (writePolicy) {
+        umm::WriteOptions options;
+        options.policy = *writePolicy;
+        options.durable = true;
+        options.cancel = cancel;
+        const auto written = umm::write(filePath(request.absolutePath), metadataResult, options);
+        if (!written) {
+            assignError(error, written.error(), request.absolutePath);
+            return false;
+        }
+        if (written.value().written.empty()) {
+            assignError(error, core::ErrorCode::UnsupportedMedia,
+                        QStringLiteral("libumm reported success without writing metadata."),
+                        request.absolutePath);
+            return false;
+        }
+        const umm::StorageDecision::Method expectedMethod =
+                options.policy == umm::StoragePolicy::sidecar_only
+                        ? umm::StorageDecision::Method::sidecar
+                        : umm::StorageDecision::Method::embedded;
+        if (written.value().decision.method != expectedMethod) {
+            assignError(error, core::ErrorCode::Internal,
+                        QStringLiteral("libumm used an unexpected metadata storage method."),
+                        request.absolutePath);
+            return false;
+        }
     }
 
+    bool sidecarChanged = writePolicy == umm::StoragePolicy::sidecar_only;
+    for (auto it = resolutions.cbegin(); it != resolutions.cend(); ++it) {
+        umm::ResolveOptions resolveOptions;
+        resolveOptions.durable = true;
+        resolveOptions.cancel = cancel;
+        const auto resolved = umm::resolveConflict(
+                filePath(request.absolutePath), it.key().toStdString(), it.value(),
+                resolveOptions);
+        if (!resolved) {
+            assignError(error, resolved.error(), request.absolutePath);
+            return false;
+        }
+        for (const auto &carrier : resolved.value().carriers) {
+            sidecarChanged = sidecarChanged || carrier.container == "sidecar";
+        }
+    }
     core::Error verificationError;
     const auto after = reader.read(request.absolutePath, &verificationError);
     if (!after) {
@@ -752,7 +794,7 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
             return false;
         }
     }
-    if (options.policy == umm::StoragePolicy::sidecar_only && request.sidecarOutput) {
+    if (sidecarChanged && request.sidecarOutput) {
         const auto path = umm::findSidecar(filePath(request.absolutePath));
         if (!path) {
             assignError(error, core::ErrorCode::CorruptData,
@@ -771,6 +813,9 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
             return false;
         }
         *request.sidecarOutput = core::MetadataWriteSidecar{sidecarPath, sidecar->metadata};
+    }
+    if (request.metadataOutput) {
+        *request.metadataOutput = after->metadata;
     }
     return true;
 }

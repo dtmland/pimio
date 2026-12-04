@@ -140,13 +140,13 @@ void TestAppSmoke::detailPresentsCanonicalMetadataAndCapabilities()
     QCOMPARE(entryValue->property("text").toString(), QStringLiteral("Example lens"));
     QVERIFY(entryValue->property("readOnly").toBool());
 
-    auto *conflictNotice = findVisualItem(window->contentItem(),
-                                          QStringLiteral("conflictResolutionNotice"));
-    QVERIFY(conflictNotice != nullptr);
-    QVERIFY(conflictNotice->property("text").toString().contains(
-            QStringLiteral("read-only")));
-    QVERIFY(findVisualItem(window->contentItem(),
-                           QStringLiteral("chooseConflictValueButton")) == nullptr);
+    auto *chooseValue = findVisualItem(window->contentItem(),
+                                       QStringLiteral("chooseConflictValueButton"));
+    QVERIFY(chooseValue != nullptr);
+    QVERIFY(chooseValue->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(chooseValue, "clicked"));
+    QCOMPARE(session.chosenConflictProperty, QStringLiteral("iptc.photo.title"));
+    QCOMPARE(session.chosenConflictSource, 0);
 }
 
 void TestAppSmoke::readyThumbnailUsesImageProvider()

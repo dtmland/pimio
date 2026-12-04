@@ -189,6 +189,16 @@ bool SyntheticLibrarySession::stageRotation(const QString &, int)
     return true;
 }
 
+bool SyntheticLibrarySession::stageConflictValue(const QString &, const QString &propertyId,
+                                                int sourceIndex)
+{
+    chosenConflictProperty = propertyId;
+    chosenConflictSource = sourceIndex;
+    m_hasUnsavedEdits = true;
+    emit sessionStateChanged();
+    return true;
+}
+
 bool SyntheticLibrarySession::saveEdits(const QString &)
 {
     m_hasUnsavedEdits = false;

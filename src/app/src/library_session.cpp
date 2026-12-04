@@ -685,6 +685,48 @@ bool LibrarySession::stageMetadataEdit(const QString &mediaId, const QVariantMap
     return staged;
 }
 
+bool LibrarySession::stageConflictValue(const QString &mediaId, const QString &propertyId,
+                                       int sourceIndex)
+{
+    if (!d->editService || !d->store) {
+        d->saveStatus = tr("No Library is open.");
+        emit saveStatusChanged();
+        return false;
+    }
+    core::Error error;
+    const core::MediaId id(mediaId);
+    auto record = d->editService->staged(id);
+    if (!record) {
+        record = d->store->load(id, &error);
+    }
+    if (!record) {
+        d->saveStatus = tr("Could not load the item: %1").arg(error.message());
+        emit saveStatusChanged();
+        return false;
+    }
+    const auto conflict = std::find_if(
+            record->metadata.conflicts.cbegin(), record->metadata.conflicts.cend(),
+            [&propertyId](const core::MetadataConflict &item) {
+                return item.propertyId == propertyId;
+            });
+    if (conflict == record->metadata.conflicts.cend() || sourceIndex < 0
+        || sourceIndex >= conflict->sources.size()) {
+        d->saveStatus = tr("That metadata conflict is no longer available.");
+        emit saveStatusChanged();
+        return false;
+    }
+    const auto chosen = conflict->sources.at(sourceIndex);
+    record->metadata.setCanonicalProperty(
+            propertyId, {chosen.value, QStringLiteral("resolved"), {chosen}});
+    record->metadata.conflicts.erase(conflict);
+    const bool staged = d->editService->stage(id, record->metadata, record->recipe, &error);
+    d->saveStatus = staged ? tr("Conflict choice staged.")
+                          : tr("Could not stage conflict choice: %1").arg(error.message());
+    emit saveStatusChanged();
+    emit unsavedEditsChanged();
+    return staged;
+}
+
 bool LibrarySession::stageRotation(const QString &mediaId, int clockwiseDegrees)
 {
     if (!d->editService || !d->store) {

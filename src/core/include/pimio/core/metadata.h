@@ -53,6 +53,8 @@ struct CanonicalPropertyValue
     QJsonValue value;
     QString resolution;
     QList<MetadataValueSource> sources;
+    /// Optional libumm cross-media accessor value; value retains the registered type.
+    QJsonValue accessorValue = QJsonValue::Undefined;
 
     bool operator==(const CanonicalPropertyValue &other) const = default;
 

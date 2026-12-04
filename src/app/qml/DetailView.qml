@@ -356,17 +356,10 @@ Rectangle {
                 width: parent.width
                 visible: false
                 spacing: 4
-                Label {
-                    objectName: "conflictResolutionNotice"
-                    width: parent.width
-                    visible: (detail.metadataDetails.conflicts || []).length > 0
-                    text: qsTr("Conflicts are read-only until libumm can safely resolve values across metadata sources.")
-                    color: "#aaaaaa"
-                    wrapMode: Text.Wrap
-                }
                 Repeater {
                     model: detail.metadataDetails.conflicts || []
                     delegate: Column {
+                        id: conflictDelegate
                         required property var modelData
                         width: expandedMetadata.width
                         Label {
@@ -375,12 +368,18 @@ Rectangle {
                         }
                         Repeater {
                             model: modelData.sources
-                            delegate: TextField {
+                            delegate: Button {
+                                objectName: "chooseConflictValueButton"
                                 required property var modelData
+                                required property int index
                                 width: expandedMetadata.width
-                                readOnly: true
-                                selectByMouse: true
-                                text: "%1: %2".arg(modelData.origin).arg(modelData.value)
+                                text: qsTr("Choose %1: %2")
+                                      .arg(modelData.origin).arg(modelData.value)
+                                enabled: detail.session !== null
+                                         && detail.canWriteForProperty(
+                                             conflictDelegate.modelData.propertyId)
+                                onClicked: detail.session.stageConflictValue(
+                                    detail.mediaId, conflictDelegate.modelData.propertyId, index)
                             }
                         }
                     }
