@@ -110,6 +110,7 @@ private slots:
     void permissionLossAndInterruptedWriteRemainRecoverable();
     void concurrentSidecarConflictRestoresOriginal();
     void sidecarAndOriginalCommitTogether();
+    void conflictResolutionCommitsAndRestoresBothCarriers();
 };
 
 void TestMetadataEditService::batchSaveUsesOneWriterCall()
@@ -370,6 +371,79 @@ void TestMetadataEditService::sidecarAndOriginalCommitTogether()
     QVERIFY(savedSidecar.has_value());
     QCOMPARE(savedSidecar->managedOriginalPath, QStringLiteral("originals/original.xmp"));
     QCOMPARE(savedSidecar->metadata.rating(), 3);
+}
+
+void TestMetadataEditService::conflictResolutionCommitsAndRestoresBothCarriers()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("original.jpg"));
+    const QDir fixtures(QStringLiteral(PIMIO_FIXTURES_DIR));
+    QVERIFY(QFile::copy(fixtures.filePath(QStringLiteral("images/jpeg-no-exif.jpg")), path));
+    core::Error error;
+    metadata::UmmMetadataReader reader;
+    metadata::UmmMetadataWriter writer;
+    auto read = reader.read(path, &error);
+    QVERIFY2(read.has_value(), qPrintable(error.message()));
+    auto metadata = read->metadata;
+    metadata.setTitle(QStringLiteral("Embedded title"));
+    QVERIFY2(writer.write(path, metadata, fingerprint(path), &error),
+             qPrintable(error.message()));
+    const QString sidecarPath = directory.filePath(QStringLiteral("original.xmp"));
+    QVERIFY(QFile::copy(fixtures.filePath(QStringLiteral("sidecars/jpeg-exif-offset.xmp")),
+                        sidecarPath));
+    read = reader.read(path, &error);
+    QVERIFY2(read.has_value(), qPrintable(error.message()));
+    const auto sidecarRead = reader.read(sidecarPath, &error);
+    QVERIFY2(sidecarRead.has_value(), qPrintable(error.message()));
+    const QByteArray originalBytes = contents(path);
+    const QByteArray sidecarBytes = contents(sidecarPath);
+
+    testing::FakeClock clock(QDateTime::fromString(QStringLiteral("2026-09-11T00:00:00Z"),
+                                                   Qt::ISODate));
+    testing::MemoryDurableStore store(clock);
+    auto record = managedRecord(path);
+    record.managedOriginalPath = QStringLiteral("originals/original.jpg");
+    record.metadata = read->metadata;
+    auto sidecar = managedRecord(sidecarPath);
+    sidecar.id = core::MediaId(QStringLiteral("sidecar-1"));
+    sidecar.managedOriginalPath = QStringLiteral("originals/original.xmp");
+    sidecar.metadata = sidecarRead->metadata;
+    QVERIFY(store.stage(record, &error));
+    QVERIFY(store.stage(sidecar, &error));
+    store.setOriginalPath(record.id, path);
+    store.setOriginalPath(sidecar.id, sidecarPath);
+    QVERIFY(store.commit(QStringLiteral("Import"), &error).has_value());
+    const QString id = QStringLiteral("iptc.photo.title");
+    metadata = record.metadata;
+    const auto conflict = std::find_if(
+            metadata.conflicts.cbegin(), metadata.conflicts.cend(),
+            [&id](const core::MetadataConflict &item) { return item.propertyId == id; });
+    QVERIFY(conflict != metadata.conflicts.cend());
+    const auto chosen = std::find_if(
+            conflict->sources.cbegin(), conflict->sources.cend(),
+            [](const core::MetadataValueSource &source) {
+                return source.origin == core::MetadataOrigin::Sidecar;
+            });
+    QVERIFY(chosen != conflict->sources.cend());
+    metadata.setCanonicalProperty(id, {chosen->value, QStringLiteral("resolved"), {*chosen}});
+    metadata.conflicts.erase(conflict);
+
+    editing::MetadataEditService edits(store, writer);
+    QVERIFY(edits.stage(record.id, metadata, record.recipe, &error));
+    store.failNextCommit(core::ErrorCode::OutOfSpace);
+    QVERIFY(!edits.save(QStringLiteral("Resolve conflict"), &error));
+    QCOMPARE(contents(path), originalBytes);
+    QCOMPARE(contents(sidecarPath), sidecarBytes);
+    QVERIFY(edits.hasStagedEdits());
+    QVERIFY2(edits.save(QStringLiteral("Resolve conflict"), &error).has_value(),
+             qPrintable(error.message()));
+    QCOMPARE(store.history(10, &error).size(), 2);
+    QCOMPARE(store.listIds(&error).size(), 2);
+    QCOMPARE(store.load(record.id, &error)->metadata.title(), QStringLiteral("Sidecar title"));
+    QCOMPARE(store.load(sidecar.id, &error)->metadata.title(), QStringLiteral("Sidecar title"));
+    QCOMPARE(store.load(sidecar.id, &error)->fingerprint, fingerprint(sidecarPath));
+    QCOMPARE(store.load(record.id, &error)->metadata, reader.read(path, &error)->metadata);
 }
 
 QTEST_GUILESS_MAIN(TestMetadataEditService)

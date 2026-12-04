@@ -538,6 +538,22 @@ bool writeOne(const core::MetadataWriteRequest &request, const umm::CancelToken 
 
         if (hasConflict(request.originalMetadata.value_or(before->metadata), id)
             && !hasConflict(request.metadata, id)) {
+            const auto conflictFor = [&id](const core::MediaMetadata &metadata) {
+                return std::find_if(
+                        metadata.conflicts.cbegin(), metadata.conflicts.cend(),
+                        [&id](const core::MetadataConflict &item) {
+                            return item.propertyId == id;
+                        });
+            };
+            if (request.originalMetadata
+                && (conflictFor(before->metadata) == before->metadata.conflicts.cend()
+                    || *conflictFor(before->metadata)
+                               != *conflictFor(*request.originalMetadata))) {
+                assignError(error, core::ErrorCode::Conflict,
+                            QStringLiteral("The metadata conflict changed after editing began."),
+                            request.absolutePath);
+                return false;
+            }
             const auto value = desired
                                        ? valueFromJson(desired->value, definition->datatype,
                                                        propertyId.toStdString())

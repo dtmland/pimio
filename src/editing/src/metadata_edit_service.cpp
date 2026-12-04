@@ -236,13 +236,14 @@ std::optional<core::Checkpoint> MetadataEditService::save(const QString &message
             restoreAfterFailedSave(m_store, error);
             return std::nullopt;
         }
-        edit->edited.fingerprint =
+        core::MediaRecord saved = edit->edited;
+        saved.fingerprint =
                 core::ContentFingerprint(QStringLiteral("sha256"), digest);
         const auto metadataOutput = metadataOutputs.value(edit.key());
         if (metadataOutput && *metadataOutput) {
-            edit->edited.metadata = **metadataOutput;
+            saved.metadata = **metadataOutput;
         }
-        if (!m_store.stage(edit->edited, error)) {
+        if (!m_store.stage(saved, error)) {
             restoreAfterFailedSave(m_store, error);
             return std::nullopt;
         }

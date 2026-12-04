@@ -695,21 +695,22 @@ bool LibrarySession::stageConflictValue(const QString &mediaId, const QString &p
     }
     core::Error error;
     const core::MediaId id(mediaId);
+    const auto original = d->store->load(id, &error);
     auto record = d->editService->staged(id);
     if (!record) {
-        record = d->store->load(id, &error);
+        record = original;
     }
-    if (!record) {
+    if (!original || !record) {
         d->saveStatus = tr("Could not load the item: %1").arg(error.message());
         emit saveStatusChanged();
         return false;
     }
     const auto conflict = std::find_if(
-            record->metadata.conflicts.cbegin(), record->metadata.conflicts.cend(),
+            original->metadata.conflicts.cbegin(), original->metadata.conflicts.cend(),
             [&propertyId](const core::MetadataConflict &item) {
                 return item.propertyId == propertyId;
             });
-    if (conflict == record->metadata.conflicts.cend() || sourceIndex < 0
+    if (conflict == original->metadata.conflicts.cend() || sourceIndex < 0
         || sourceIndex >= conflict->sources.size()) {
         d->saveStatus = tr("That metadata conflict is no longer available.");
         emit saveStatusChanged();
@@ -718,7 +719,12 @@ bool LibrarySession::stageConflictValue(const QString &mediaId, const QString &p
     const auto chosen = conflict->sources.at(sourceIndex);
     record->metadata.setCanonicalProperty(
             propertyId, {chosen.value, QStringLiteral("resolved"), {chosen}});
-    record->metadata.conflicts.erase(conflict);
+    record->metadata.conflicts.erase(
+            std::remove_if(record->metadata.conflicts.begin(), record->metadata.conflicts.end(),
+                           [&propertyId](const core::MetadataConflict &item) {
+                               return item.propertyId == propertyId;
+                           }),
+            record->metadata.conflicts.end());
     const bool staged = d->editService->stage(id, record->metadata, record->recipe, &error);
     d->saveStatus = staged ? tr("Conflict choice staged.")
                           : tr("Could not stage conflict choice: %1").arg(error.message());
