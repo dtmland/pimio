@@ -2,9 +2,11 @@
 
 
 ## MODES
+[Organized summary: operating modes](scratch-organized.md#1-operating-modes)
 Pimio should support two different types of modes: Browser, Library
 
 ## Browser Mode
+[Organized summary: Browser mode](scratch-organized.md#browser-mode)
 
 This is the standard operating mode of pimio. By default upon first-time launch (with no specicial invocation) pimio might open to the users home directory 'Pictures' folder. In browser mode pimio behaves much more like picasa did. It displays a folder hierarchy in a side bar and allows user to navigate files and directories to view images/videos from the directories in the tile view similar to how picasa did. 
 
@@ -15,28 +17,34 @@ Pimio does all of this in browser mode without creating any lore repositories or
 In file browser mode the lore features of pimio are entirely absent and irrelevant. If pimio encounters a pimio library directory in the course of its directory navigation or heirarchy - pimio should detect this and not treat it as a standard directory whose contents should be recursed and displayed like any other standard directory in the pimio view. The 'Browser' file scanner should stop scanning at that directory because it is a library. This has some implication the the 'Browser' mode file scanner and any file scanner that library mode might have should be unique from one another in some fashion (even if they share code somehow). The library directory should sort of be displayed as an object that if the user attempts to select it open it then pimio would prompt the user asking if they would like to open the library which would then switch pimio from 'Browser' mode to 'Library' mode.
 
 ### Browser Mode - Pseudo Version Control
+[Organized summary: Picasa compatibility](scratch-organized.md#4-picasa-compatibility-and-import-history)
 
 The legacy picasa application used a pseudo version control process with its picasa.ini files and .picasaoriginals subdirectories. In 'Browser' mode pimio should not only support reading of these files but fully adopts them as the 'primary method' of how pimio behaves when in 'Browser' mode. It will emulate the behavior of picasa in this sense both creating and writing to the ini files as needed as well as the .picasaoriginals directories. It will only write fields into the ini files that picasa knew about - such that any modifications made to a directory and all of its subdirectories could be in theory opened by picasa and it would be none the wiser! 
 
 
 ## Library Mode
+[Organized summary: Library mode](scratch-organized.md#library-mode)
 
 Pimio is not in library mode by default - the user should either do one of the following to be in library mode: create a new library, or open an existing library. Several methods should be available to open a library with a simple example being using the 'File -> Open Library' menu. In library mode pimio no longer behaves like a file browser like the 'Browser' mode. It of course does not display a folder heiarchy in the side bar it instead displays some kind of timeline navigation widget view as the focus for pimio libraries is chronologically organized media - similar to how modern Apple Photos app behaves. After creating a new pimio library, it starts out empty and the user is instructed to add/import photos/videos whether by pointing to directories or dragging photos or direcoties onto the application. Library mode is where pimio starts to care about lore version control. It creates the lore repository as an integral part of the pimio library. It will eventually offer the ability to connect to remote lore servers for pulling down remote libraries (and eventually collaboration). Any media that is 'added/imported' into the library is of course copied into the relevant library directory to be part of the lore repository. By default libraries should be created in the some location that is not buried away from the user - pimio should created them in the standard user home directory pictures or photos folders. Pimio can of course offer the option to move the location of the library, as it is simple a directory. The user can close a library in pimio by choosing 'File -> Close Library' and then pimio simply returns to standard 'Browser' mode perhaps in the most recently open directory location by pimio. One creative idea I thought about is that if a user imports a file or directory into the library - and this is accompanied with the 'Browser' mode sidecar ini files or '.originals' folders whether at the root of the imported directory or recurisvely found throughout - pimio should detect the presense of these files and insteaed of just whole adding them into the lore repository pimio should instead translate the spirit of the ini file modifications and '.originals' into a version control of the media where the original file represents the first commit of the median and then a subsequent commit represents the modified file that sits above the '.originals' directory. In this fashion a lore repository within a pimio library should never store the ini files or the directory that housed the '.originals' - but only the original media file itself. 
 
 Advanced image detecting and processing features
+[Organized summary: media capabilities and conversion](scratch-organized.md#2-media-capabilities-and-conversion)
 
 It could be that some of the advanced features like processing using opencv and modern LLM models simply prefer media formats both image and video be in modern formats - and that attempting to run processing of media on older formats would require a silly temporary file or cpu heavy streaming process to go back and forth on the media type in order to perform processing. For this reason it may be prudent to limit the pimio library type to certain media formats - and more critically limit the available special processing to those certain formats also. If special processing is limited to certain media types it might be prudent to limit the special processing to library mode in general? If are not going to require that restriction then at least it must somehow be communicated to the user that some media types do not support special processing. Whether these media types are simply marked in some special way to signify their unsupported nature (whether legacy types or other various 'view-only' types). I sort of view three hypothetical groups of media types: 'Pimio View-Only' media (whether unknown formats, or known formats whether legacy or not - that do not support modifications for metadata etc), 'Pimio Supported' (known and supported modifications), 'Pimio Preferred' (supported types but also most commonly used for special processing, and optionally also modern high efficieny compression available).
 
 Library mode import conversion process
+[Organized summary: library import conversion](scratch-organized.md#library-import-conversion)
 
 While browser mode is happy to open and view all supported file types and does not require or attempt to influence the user about converting file types (thought they can choose to convert if they want but when doing this pimio should slighty nudge that they might want to try out library mode), library mode is different. Library mode wants to have media converted to modern formats in order to improve capability and compatibility for advanced features. For any given new library, pimio will have its default types enabled as types which should be used for all needed conversions on imported media. It is not yet known at the moment in the design of pimio, but if there end up being multiple types that qualify for the 'Pimio Preferred' media types then perhaps the user can be given the option to decide which 'Pimio Preferred' types the library conversion process should use instead of just using the default set of 'Pimio Preferred' types. Another implied step of the library import process is the picasa version history transposition into lore. This is explained in another section.
 
 
 Conversion Conundrum in version history
+[Organized summary: conversion and file history](scratch-organized.md#conversion-and-file-history)
 
 With the implied ability to version control media there is a slight conundrum when it comes to a certain type of operation while working with media especially image and video: conversion from one format to another. Not only does this imply a complete non-matching jump of all binary data but also implies a unique file object should exist that represents the before and after. Nothing really surprising or unique about this, it is what just about any user would expect. However, when it comes to version tracking of media, I keep thinking that it would be nice to see this operation show up as simply another step in the history of any given file. For example if a video is converted from wmv to mp4 (often with two files now existing and in common workflows the older wmv file typically being simply deleted) - and then later the mp4 has several modifications and edits - it would be great that if instead, in pimio, in the presented history of the mp4 version of the file that the first operation was a conversion from wmv to mp4 - and that in theory the user could go all the way back to the original wmv is desired for whatever reason. In pure version control semantics this doesn't quite jive because there were two unique files and trying to represent these as part of the same linear history where one is an earlier version of the other doesn't really make sense. I suppose if the file object is not named without its typical file extension one could simply have a bare file that starts out as wmv content and then later is mp4 content and the version control process would likely be ok with that? The only other alternative is that the version contorl is actually tracking a .wmv and then later a .mp4 file and that it somehow notes that they are linked and that pimio can look for that note and perform some kind of nice representation of this fact that they should be presented in the same linear history. In general just not sure what decision should be made here.
 
 Library Structure
+[Organized summary: library storage and Lore](scratch-organized.md#3-library-storage-and-lore)
 
 As mentioned before the pimio library object is simply a directory with files and subdirectories within. At some level within there is a lore repository that keeps track of version history for the library. This lore repository durable store concept has pros and cons - great for keeping track of granular modifications to the library and the ability to revert to revisions but not so great for the ballooning storage required to accomplish this. From the users perspective the size of the pimio library would, in worst case, at times be about ~2x the size of the media which they have imported because we have the checked out copy and the repository blobs that represent the lore repository. The trade-off here is acceptable - especially when it comes to the future possibility of using a lore server and the collaboration functions that could be achieved. Biting the bullet now on high storage costs seems like an acceptable compromise.
 
@@ -46,6 +54,7 @@ Initially I had thought that by default all objects should immediately be commit
 
 
 ## Embracing Picasa Patterns
+[Organized summary: Picasa compatibility and import history](scratch-organized.md#4-picasa-compatibility-and-import-history)
 
 The implementation of the picasa ini file support should be implemented in two parts. First, a simple set of operations like rotate and resize should be supported. Later when other features are added to Pimio in a later implementation phase such as color corrections etc - then pimio would add corresponding support for any of those operations as the picasa.ini file defines - and in the short term it doesn’t mind that they show up in an existing ini for example it just wouldn’t be able to do anything with them.
 
@@ -53,6 +62,7 @@ https://github.com/dtmland/picasa-legacy/blob/main/overview.md#64-picasa-non-des
 https://github.com/dtmland/picasa-legacy/blob/main/ini/format.md#picasa-ini-file-format
 
 ### The Pimio Replay & Ingestion Pipeline
+[Organized summary: proposed library import replay pipeline](scratch-organized.md#proposed-library-import-replay-pipeline)
 
 > [!WARNING]
 > TODO: This section 'The Pimio Replay & Ingestion Pipeline' and its 'phases' does yet include the fact that this "replay & ingestion" process only applies specifically to importing media into a Pimio library. It is not as relevant for 'Browser' mode. The section wording and explanation needs to be updated to account for this.
@@ -126,14 +136,17 @@ Once the pipeline finishes, Pimio permanently purges the legacy `.picasa.ini` fi
 
 
 ## Add-Ons Manager
+[Organized summary: add-ons and optional components](scratch-organized.md#7-add-ons-and-optional-components)
 
 Pimio should feature an add-ons manager. This can support both pimio delivered add-ons and user created add-ons. One of the initial use cases for the add-on manager is to download semi-required components - artifacts that we don't want to deliver with the pimio installer but that are non-the-less required for advanced pimio operations to work. If the add-ons are not downloaded then pimio would simply represent these advanced functions as disabled - perhaps greying out any relevant UI controls and providing useful 'disabled' behavior or messages on the MCP interface. There are several motivations for the need for an add-ons manager and artifacts that are not delivered with pimio install artifacts - in most cases it will be because of file size concerns - model files for LLMs or other large models files. Another type of add-on might be an offline tile set for an offline capability for the standard pimio gps map view. Besides large files, other motivations are components that we want to have updated over time without having to rev new versions of pimio itself - the user selecting manual timezone database is a good example of this. Other possible examples for having an add-on manager is for artifacts with license restrictions that cannot be included with pimio for licensing reasons. Finally, as mentioned in the beginning, user created add-ons would also be a good use case. While the add-ons manager might by default try to download any given add directly from the internet - it should also offer the user the option to manually provide the artifact themselves for offline installations.
 
 ## Detection and Processing features
+[Organized summary: detection, classification, and groups of interest](scratch-organized.md#5-detection-classification-and-groups-of-interest)
 
 Whether supporterd by opencv or other modern model weights: pimio should have the ability to detect the date on old film based photos that had the little red date superimposed onto the bottom corner of the photo.
 
 ### Groups of Interest (GOI)
+[Organized summary: groups of interest](scratch-organized.md#groups-of-interest)
 
 Need to develop a concept of and I quote “group of interest” - in other words, a set of media the is identified using some unique pattern that they have in common or that they share in some form or another that could cue Pimio into knowing how they might be related in some way, if that way is not yet determined.
 
@@ -144,6 +157,7 @@ Another example again, referring to photos that may have been originally film, p
 Photographic artifacts or specific metadata signatures that can determine whether: The image is “analog” (scanned from negative or print photograph - so no meaningful timestamps) or “digital” (older digital point-and-shoot camera with erroneous timestamps)The image is a “digital” capture of an “analog” photo (using a cell phone to snap a shot of a print photograph)
 
 ## GUI Layout and Function
+[Organized summary: custom sorting and chronological ordering](scratch-organized.md#6-custom-sorting-and-chronological-ordering)
 
 ### Custom Sorting
 
@@ -156,6 +170,7 @@ While we will explore more of this later, one of the primary motivations behind 
 
 
 ## Designing for future Pimio Server
+[Organized summary: future Pimio server](scratch-organized.md#8-future-pimio-server)
 
 While the desktop installations of pimio should have full functionality on their own - it seems that perhaps a pimio server can supplement and add capability that is not possible with a single desktop instance. While the pimio server is out of scope for v1, the v1 desktop pimio should design for the future to accommodate features that will come in the future pimio server.
 

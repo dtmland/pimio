@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-09-11 12:22:57 UTC
+- Generated: 2026-12-05 17:26:52 UTC
 - Repository: pimio
-- Commit: 12c0ea6
+- Commit: 86bcd47
 
 ## Summary
-- Included files: 295
-- Total lines: 44404
-- Code lines: 34390
-- Blank lines: 6636
-- Comment lines: 3378
+- Included files: 298
+- Total lines: 45041
+- Code lines: 34766
+- Blank lines: 6831
+- Comment lines: 3444
 
 ## By language
 
@@ -18,7 +18,7 @@
 | C++ | 115 |
 | C/C++ Header | 77 |
 | CMake | 33 |
-| Markdown | 29 |
+| Markdown | 32 |
 | Shell | 10 |
 | QML | 9 |
 | PowerShell | 8 |
@@ -36,7 +36,7 @@
 | src | 141 |
 | tests | 84 |
 | tools | 28 |
-| docs | 24 |
+| docs | 27 |
 | packaging | 7 |
 | .github | 4 |
 | cmake | 4 |
