@@ -65,8 +65,9 @@ they contain.
   Expat/zlib hidden, so its FetchContent copies are used. Its
   `tools/get-exiftool` helper and `tools/build/backends.env` pin are installed
   into release archives; CI uses that same helper for ExifTool-dependent
-  tests. `cmake/PimioExifTool.cmake` packages the same source pin for Linux
-  and macOS, and a separately checksummed Windows portable distribution.
+  tests. `cmake/PimioExifTool.cmake` packages ExifTool 13.64 from GitHub source
+  on Linux/macOS and a checksum-verified 13.64 Windows portable ZIP from
+  `pimio-deps`. CI continues using libumm's 13.59 helper for tests.
 - **[`packaging/`](../packaging/)** — the launcher, `README.txt`, and
   `pimio-doctor` that ship at the root of every archive. Installed by
   `cmake --install`, so a local install reproduces the released tree.

@@ -196,16 +196,24 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIn("xargs -a /tmp/pimio-linux-packages.txt", container)
         self.assertNotRegex(container, r"ARG (?:QT_\w+|AQTINSTALL_VERSION|UBUNTU_\w+)=")
 
-    def test_exiftool_bundle_uses_libumm_source_pin(self):
+    def test_exiftool_bundle_uses_reviewed_runtime_pins(self):
         metadata_cmake = (ROOT / "src/metadata/CMakeLists.txt").read_text()
         self.assertNotIn("PIMIO_EXIFTOOL_", metadata_cmake)
 
         umm = (ROOT / "cmake/PimioUmm.cmake").read_text()
         package = (ROOT / "cmake/PimioExifTool.cmake").read_text()
-        self.assertIn('pimio_package_exiftool("${umm_SOURCE_DIR}")', umm)
-        self.assertIn("UMM_EXIFTOOL_VERSION=", package)
-        self.assertIn("UMM_EXIFTOOL_SHA256=", package)
-        self.assertIn('if(WIN32 AND NOT _version STREQUAL "13.59")', package)
+        self.assertIn("pimio_package_exiftool()", umm)
+        self.assertIn('set(_version "13.64")', package)
+        self.assertIn("6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a", package)
+        self.assertIn(
+            "https://github.com/dtmland/pimio-deps/releases/download/"
+            "exiftool-13.64-windows-x64-47484841691-1/exiftool-13.64_64.zip",
+            package,
+        )
+        self.assertIn(
+            "72c29c44d1e860eebcaefa71692d979af9858fe9a6d7d791a5e7f1dac77804af",
+            package,
+        )
         self.assertIn('exiftool(-k).exe', package)
         self.assertNotIn("find_package(Perl", package)
         self.assertIn('tools/get-exiftool', umm)
@@ -232,22 +240,6 @@ class BuildWiringTests(unittest.TestCase):
         # Perl remains a build prerequisite for libaom's generated assembly.
         self.assertIn("perl", (ROOT / "tools/build/linux-packages.txt").read_text().splitlines())
         self.assertIn("PerlVersion", (ROOT / "tools/local-build/windows/pinned.ps1").read_text())
-
-    def test_windows_exiftool_pin_mismatch_fails_before_download(self):
-        with tempfile.TemporaryDirectory(prefix="pimio-exiftool-pin-") as directory:
-            root = Path(directory)
-            pin = root / "tools/build/backends.env"
-            pin.parent.mkdir(parents=True)
-            pin.write_text("UMM_EXIFTOOL_VERSION=99.99\n"
-                           "UMM_EXIFTOOL_SHA256=" + "a" * 64 + "\n")
-            script = root / "test.cmake"
-            module = (ROOT / "cmake/PimioExifTool.cmake").as_posix()
-            script.write_text(f'include("{module}")\nset(WIN32 TRUE)\n'
-                              f'pimio_package_exiftool("{root.as_posix()}")\n')
-            result = subprocess.run(["cmake", "-P", str(script)],
-                                    text=True, capture_output=True, timeout=30)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Update the Windows ExifTool archive checksum", result.stderr)
 
     def test_libumm_pin_lives_only_in_its_cmake_module(self):
         module = (ROOT / "cmake/PimioUmm.cmake").read_text()

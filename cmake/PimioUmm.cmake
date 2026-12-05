@@ -61,7 +61,7 @@ function(pimio_acquire_umm)
 
     # libumm does not package ExifTool; pimio supplies it as a runtime process.
     include(PimioExifTool)
-    pimio_package_exiftool("${umm_SOURCE_DIR}")
+    pimio_package_exiftool()
 
     # Retain libumm's acquisition helpers for optional external installations.
     install(DIRECTORY "${umm_SOURCE_DIR}/tools/get-exiftool"

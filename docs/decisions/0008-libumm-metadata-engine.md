@@ -168,11 +168,13 @@ Consequences for pimio distribution:
 This changes pimio's packaging policy, not libumm's metadata engine or
 libumm's own policy of not distributing ExifTool.
 
-- Use libumm's ExifTool source pin. Windows ships a checksum-verified
-  self-contained Windows distribution, including its accompanying files; no
-  separately installed Perl is required. Linux and macOS ship the ExifTool
-  script and libraries, using Perl discovered on the user's `PATH`, not the
-  build machine's Perl path.
+- Bundle ExifTool 13.64 on all platforms. Linux and macOS ship the upstream
+  GitHub source archive's script and libraries, using Perl discovered on the
+  user's `PATH`, not the build machine's Perl path. Windows ships the
+  checksum-verified portable distribution from the pinned pimio-deps release,
+  including its bundled Perl runtime; no separately installed Perl is needed.
+  libumm's 13.59 pin remains the version used by its acquisition helper and
+  metadata tests; pimio's packaged runtime pin is independently reviewed.
 - A saved path overrides `PIMIO_EXIFTOOL_EXECUTABLE`, then `UMM_EXIFTOOL`;
   otherwise use the bundled copy, or libumm's `PATH` discovery when it is
   absent. Explicit invalid paths do not silently fall back.

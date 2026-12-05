@@ -1,34 +1,19 @@
-# ExifTool source version and checksum are owned by libumm's backends.env.
-# The official Windows portable ZIP has a different checksum. This checksum is
-# for 13.59 (ScoopInstaller/Main 64d0c995, exiftool.json) and must be
-# reviewed when libumm updates its ExifTool pin.
-function(pimio_package_exiftool umm_source)
-    file(STRINGS "${umm_source}/tools/build/backends.env" _version_line
-        REGEX "^UMM_EXIFTOOL_VERSION=")
-    file(STRINGS "${umm_source}/tools/build/backends.env" _sha_line
-        REGEX "^UMM_EXIFTOOL_SHA256=")
-    string(REPLACE "UMM_EXIFTOOL_VERSION=" "" _version "${_version_line}")
-    string(REPLACE "UMM_EXIFTOOL_SHA256=" "" _sha "${_sha_line}")
-    string(LENGTH "${_sha}" _sha_length)
-    if(NOT _version OR NOT _sha MATCHES "^[0-9a-f]+$" OR NOT _sha_length EQUAL 64)
-        message(FATAL_ERROR "Invalid libumm ExifTool source pin")
-    endif()
-    if(WIN32 AND NOT _version STREQUAL "13.59")
-        message(FATAL_ERROR "Update the Windows ExifTool archive checksum for ${_version}")
-    endif()
-
+# Runtime ExifTool 13.64 is newer than libumm's test-tool pin. Keep this
+# packaging pin aligned across platforms; CI tests still use libumm's helper.
+function(pimio_package_exiftool)
+    set(_version "13.64")
     include(FetchContent)
     FetchContent_Declare(pimio_exiftool_source
         URL "https://github.com/exiftool/exiftool/archive/refs/tags/${_version}.tar.gz"
-        URL_HASH "SHA256=${_sha}"
+        URL_HASH "SHA256=6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a"
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         SOURCE_SUBDIR pimio-no-cmake-project)
     FetchContent_MakeAvailable(pimio_exiftool_source)
 
     if(WIN32)
         FetchContent_Declare(pimio_exiftool_windows
-            URL "https://download.sourceforge.net/project/exiftool/files/exiftool-${_version}_64.zip"
-            URL_HASH "SHA256=44b512b25af500724ba579d0a53c8fc5851628b692dd5e5d94ae4a15c2cba9ec"
+            URL "https://github.com/dtmland/pimio-deps/releases/download/exiftool-13.64-windows-x64-47484841691-1/exiftool-13.64_64.zip"
+            URL_HASH "SHA256=72c29c44d1e860eebcaefa71692d979af9858fe9a6d7d791a5e7f1dac77804af"
             DOWNLOAD_EXTRACT_TIMESTAMP TRUE
             SOURCE_SUBDIR pimio-no-cmake-project)
         FetchContent_MakeAvailable(pimio_exiftool_windows)

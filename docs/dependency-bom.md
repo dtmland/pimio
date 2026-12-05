@@ -56,7 +56,7 @@ acquisition helpers and pin file as well as ExifTool.
 | Exiv2 | 0.28.9 (pinned by libumm `tools/build/backends.env`) | In-process EXIF/IPTC/XMP backend | Statically linked inside libumm | GPL-2.0-or-later, so the binary is **conveyed under GPL-3.0** | https://github.com/Exiv2/exiv2 | No | Yes |
 | Expat | as pinned by libumm | XMP parsing for Exiv2 | Statically linked inside libumm | MIT | per libumm `corresponding-source.json` | No | Yes |
 | zlib | as pinned by libumm | Compression for Exiv2 | Statically linked inside libumm | Zlib | per libumm `corresponding-source.json` | No | Yes |
-| ExifTool | 13.59 (libumm source pin; Windows ZIP checksum in `cmake/PimioExifTool.cmake`) | Out-of-process backend: video, HEIC/AVIF/CR3/JXL/GIF writes, extended reads | Bundled process; optional setting or environment override | Perl Artistic License or GPL | https://exiftool.org | No | **Yes** |
+| ExifTool | 13.64 (pimio runtime pin in `cmake/PimioExifTool.cmake`; libumm tests remain pinned to 13.59) | Out-of-process backend: video, HEIC/AVIF/CR3/JXL/GIF writes, extended reads | Bundled process; Windows portable ZIP includes Perl | Perl Artistic License or GPL | https://exiftool.org | No | **Yes** |
 
 **GPL-3.0 conveyance.** Exiv2 is GPL-2.0-or-later, and libumm offers no
 Exiv2-free build. Every pimio binary that contains libumm is therefore conveyed
