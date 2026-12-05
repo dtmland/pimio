@@ -1,45 +1,38 @@
-include(FetchContent)
-
-set(PIMIO_EXIFTOOL_VERSION "13.59" CACHE STRING
-    "ExifTool version used for embedded metadata writes")
-set(PIMIO_EXIFTOOL_SHA256
-    "87d3317882fdae9cb4dcfe57a96a378d0132ffc02c731315bf128b19ddcf7aac"
-    CACHE STRING "SHA-256 of the pinned ExifTool source archive")
-
-function(pimio_acquire_exiftool)
-    find_package(Perl REQUIRED)
-
-    FetchContent_Declare(
-        pimio_exiftool
-        URL "https://github.com/exiftool/exiftool/archive/refs/tags/${PIMIO_EXIFTOOL_VERSION}.tar.gz"
-        URL_HASH "SHA256=${PIMIO_EXIFTOOL_SHA256}"
-        SOURCE_SUBDIR pimio-no-cmake-project
-    )
-    FetchContent_MakeAvailable(pimio_exiftool)
-
-    set(PIMIO_EXIFTOOL_SCRIPT "${pimio_exiftool_SOURCE_DIR}/exiftool"
-        CACHE INTERNAL "Path to the pinned ExifTool script")
-    set(PIMIO_EXIFTOOL_PERL "${PERL_EXECUTABLE}"
-        CACHE INTERNAL "Perl interpreter used to run ExifTool")
-
-    if(APPLE)
-        set(_exiftool_destination "pimio.app/Contents/Resources/exiftool")
-    else()
-        set(_exiftool_destination "share/pimio/exiftool")
-    endif()
-    install(PROGRAMS "${pimio_exiftool_SOURCE_DIR}/exiftool"
-        DESTINATION "${_exiftool_destination}")
-    install(DIRECTORY "${pimio_exiftool_SOURCE_DIR}/lib/"
-        DESTINATION "${_exiftool_destination}/lib")
-    install(FILES "${pimio_exiftool_SOURCE_DIR}/LICENSE"
-        DESTINATION licenses RENAME ExifTool-LICENSE.txt)
+# Runtime ExifTool 13.64 is newer than libumm's test-tool pin. Keep this
+# packaging pin aligned across platforms; CI tests still use libumm's helper.
+function(pimio_package_exiftool)
+    set(_version "13.64")
+    include(FetchContent)
+    FetchContent_Declare(pimio_exiftool_source
+        URL "https://github.com/exiftool/exiftool/archive/refs/tags/${_version}.tar.gz"
+        URL_HASH "SHA256=6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a"
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        SOURCE_SUBDIR pimio-no-cmake-project)
+    FetchContent_MakeAvailable(pimio_exiftool_source)
 
     if(WIN32)
-        get_filename_component(_perl_bin "${PERL_EXECUTABLE}" DIRECTORY)
-        get_filename_component(_perl_root "${_perl_bin}" DIRECTORY)
-        file(GLOB _perl_runtime_dlls "${_perl_bin}/*.dll")
-        install(PROGRAMS "${PERL_EXECUTABLE}" DESTINATION perl/bin)
-        install(FILES ${_perl_runtime_dlls} DESTINATION perl/bin)
-        install(DIRECTORY "${_perl_root}/lib/" DESTINATION perl/lib)
+        FetchContent_Declare(pimio_exiftool_windows
+            URL "https://github.com/dtmland/pimio-deps/releases/download/exiftool-13.64-windows-x64-47484841691-1/exiftool-13.64_64.zip"
+            URL_HASH "SHA256=72c29c44d1e860eebcaefa71692d979af9858fe9a6d7d791a5e7f1dac77804af"
+            DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+            SOURCE_SUBDIR pimio-no-cmake-project)
+        FetchContent_MakeAvailable(pimio_exiftool_windows)
+        install(DIRECTORY "${pimio_exiftool_windows_SOURCE_DIR}/"
+            DESTINATION share/pimio/exiftool
+            PATTERN "exiftool(-k).exe" EXCLUDE)
+        install(PROGRAMS "${pimio_exiftool_windows_SOURCE_DIR}/exiftool(-k).exe"
+            DESTINATION share/pimio/exiftool RENAME exiftool.exe)
+    else()
+        if(APPLE)
+            set(_destination "pimio.app/Contents/Resources/exiftool")
+        else()
+            set(_destination "share/pimio/exiftool")
+        endif()
+        install(PROGRAMS "${pimio_exiftool_source_SOURCE_DIR}/exiftool"
+            DESTINATION "${_destination}")
+        install(DIRECTORY "${pimio_exiftool_source_SOURCE_DIR}/lib/"
+            DESTINATION "${_destination}/lib")
     endif()
+    install(FILES "${pimio_exiftool_source_SOURCE_DIR}/LICENSE"
+        DESTINATION licenses RENAME ExifTool-LICENSE.txt)
 endfunction()

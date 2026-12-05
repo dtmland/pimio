@@ -24,7 +24,6 @@ Legal review is a release gate. CI cannot certify it.
 | libde265 | 1.1.1 | HEVC decoder only | Dynamically linked into libheif | LGPL-3.0-or-later | https://github.com/strukturag/libde265/releases/tag/v1.1.1 | Yes (build-only CMake target rename) | Yes |
 | qt-heic-image-plugin | 0.7.1 | Qt 6 HEIC/HEIF image I/O adapter, read capability enabled | Dynamically loaded Qt image plugin | LGPL-2.0-or-later | https://github.com/novomesk/qt-heic-image-plugin/releases/tag/v0.7.1 | No | Yes |
 | LORE (`liblore`) | 0.14.0 | C API, offline and local-only | Dynamically loaded shared library, resolved at runtime through `QLibrary` | MIT | https://github.com/EpicGames/lore/releases/tag/v0.14.0 | No | Yes |
-| ExifTool | 13.59 | Embedded XMP writes for rating, caption, and tags (to be replaced by libumm; bundling removed in migration M7 if 0008 §7 is confirmed) | Separate Perl process; never linked into pimio | Perl Artistic License or GPL (pimio redistributes under Artistic terms) | https://github.com/exiftool/exiftool/releases/tag/13.59 | No | Yes |
 
 Qt is used under the LGPL dynamic-linking path. The application must keep Qt
 replaceable by the user, ship the required license text and notices, and avoid
@@ -43,26 +42,21 @@ LGPL components are shipped as separate shared libraries/plugins with their
 license texts so users can replace them. HEVC patent review remains a release
 gate that CI cannot certify.
 
-Metadata today is read by `pimio::metadata`, parsers written for this
-project, and written by the separately executed ExifTool distribution. The
-ExifTool source archive is checksum-pinned by `cmake/PimioExifTool.cmake`.
-Release archives include the unmodified script, modules, and license. Windows
-archives also carry the Perl runtime already used by the build environment,
-while Linux and macOS use the platform Perl interpreter. **This is being
-replaced.** [Decision 0008](decisions/0008-libumm-metadata-engine.md) makes
+All metadata reads and writes go through libumm. ExifTool is a bundled runtime
+backend, with an optional user override. [Decision 0008](decisions/0008-libumm-metadata-engine.md) makes
 libumm the only metadata engine and supersedes
-[0002](decisions/0002-metadata-adapter.md). See the planned rows below and
-[plan/libumm-migration.md](plan/libumm-migration.md).
+[0002](decisions/0002-metadata-adapter.md). Release archives include libumm's
+acquisition helpers and pin file as well as ExifTool.
 
-### Planned metadata stack (decision 0008; lands in migration M1/M7)
+### Metadata stack (decision 0008; migration M1–M7)
 
 | Component | Version | Features enabled | Boundary | License | Source | Modified? | Redistributed? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| libumm | 0.3.0 (pin in `cmake/PimioUmm.cmake`) | Canonical IPTC photo/video read/write, read-only non-canonical view | Statically linked into `pimio_metadata` | Apache-2.0 (confirmed upstream 2026-12-02; binaries with Exiv2 are GPL-3.0) | https://github.com/dtmland/libumm/releases/tag/v0.3.0 | No | Yes |
+| libumm | 0.3.2 (pin in `cmake/PimioUmm.cmake`) | Canonical IPTC photo/video read/write, read-only non-canonical view | Statically linked into `pimio_metadata` | Apache-2.0 (binaries with Exiv2 are GPL-3.0) | https://github.com/dtmland/libumm/releases/tag/v0.3.2 | No | Yes |
 | Exiv2 | 0.28.9 (pinned by libumm `tools/build/backends.env`) | In-process EXIF/IPTC/XMP backend | Statically linked inside libumm | GPL-2.0-or-later, so the binary is **conveyed under GPL-3.0** | https://github.com/Exiv2/exiv2 | No | Yes |
 | Expat | as pinned by libumm | XMP parsing for Exiv2 | Statically linked inside libumm | MIT | per libumm `corresponding-source.json` | No | Yes |
 | zlib | as pinned by libumm | Compression for Exiv2 | Statically linked inside libumm | Zlib | per libumm `corresponding-source.json` | No | Yes |
-| ExifTool | 13.59 tested (libumm pin) | Out-of-process backend: video, HEIC/AVIF/CR3/JXL/GIF writes, extended reads | Separate process found at runtime (setting → `UMM_EXIFTOOL` → `PATH`) | Perl Artistic License or GPL | https://exiftool.org | No | **No** (recommended; maintainer confirmation in 0008 §7) |
+| ExifTool | 13.64 (pimio runtime pin in `cmake/PimioExifTool.cmake`; libumm tests remain pinned to 13.59) | Out-of-process backend: video, HEIC/AVIF/CR3/JXL/GIF writes, extended reads | Bundled process; Windows portable ZIP includes Perl | Perl Artistic License or GPL | https://exiftool.org | No | **Yes** |
 
 **GPL-3.0 conveyance.** Exiv2 is GPL-2.0-or-later, and libumm offers no
 Exiv2-free build. Every pimio binary that contains libumm is therefore conveyed

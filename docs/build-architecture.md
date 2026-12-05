@@ -48,13 +48,6 @@ they contain.
   and in every context. CI's LORE server promotion contract acquires
   `loreserver` through this same shared mechanism; local builds can opt in, and
   release archives neither acquire nor package the server.
-- **[`cmake/PimioExifTool.cmake`](../cmake/PimioExifTool.cmake)** — the ExifTool
-  version and source checksum used by the embedded metadata writer. Every
-  context runs the same script and modules through Perl; Windows deployment
-  also installs its discovered Perl runtime. *Planned removal:* libumm
-  migration M7 ([decision 0008](decisions/0008-libumm-metadata-engine.md))
-  replaces it. ExifTool is then located at runtime and is no longer acquired
-  or bundled by any context.
 - **`cmake/PimioUmm.cmake`** (libumm migration M1) — the single
   source of the libumm version, URL, and SHA-256. It is fetched with
   `FetchContent` + `URL_HASH`, statically linked, and used only by
@@ -69,9 +62,12 @@ they contain.
   directory. libumm owns its backend pins (Exiv2, ExifTool
   test version) in its own `tools/build/backends.env`; pimio does not copy
   them. No extra system packages are needed: M0 built libumm on Linux with system
-  Expat/zlib hidden, so its FetchContent copies are used (Perl is already in
-  `linux-packages.txt` and provisioned by `pinned.ps1`). If that changes, add
-  the packages to the shared `tools/build/linux-packages.txt`.
+  Expat/zlib hidden, so its FetchContent copies are used. Its
+  `tools/get-exiftool` helper and `tools/build/backends.env` pin are installed
+  into release archives; CI uses that same helper for ExifTool-dependent
+  tests. `cmake/PimioExifTool.cmake` packages ExifTool 13.64 from GitHub source
+  on Linux/macOS and a checksum-verified 13.64 Windows portable ZIP from
+  `pimio-deps`. CI continues using libumm's 13.59 helper for tests.
 - **[`packaging/`](../packaging/)** — the launcher, `README.txt`, and
   `pimio-doctor` that ship at the root of every archive. Installed by
   `cmake --install`, so a local install reproduces the released tree.
@@ -170,15 +166,13 @@ as a pinned, checksum-verified artifact alongside CMake, Ninja, NASM, and MinGit
 Linux build contexts explicitly request Perl in the common list rather than
 depending on incidental packages in a runner or base image.
 
-**ExifTool.** The checksum-pinned ExifTool source distribution is populated by
-CMake in every context and installed beside the application. It is invoked as a
-separate process, not linked. Linux and macOS use the platform Perl interpreter;
-the Windows deployment includes the same Strawberry Perl runtime discovered at
-configure time. This placement keeps metadata behavior and the Artistic-license
-files identical without duplicating a product pin in workflows or local scripts.
-This paragraph describes the current state; libumm migration M7 removes
-ExifTool and Perl bundling. CI will then install ExifTool only as a test
-prerequisite, using libumm's `get-exiftool` helper.
+**ExifTool.** Release archives bundle it as a runtime process, configured
+through libumm. An explicit setting or environment override takes precedence;
+otherwise pimio uses its bundled copy. Linux and macOS need Perl on `PATH`;
+the Windows portable distribution needs no separately installed Perl. A failed
+probe opens the setup prompt instead of silently disabling metadata. CI also
+installs the upstream-pinned tool for tests through libumm's helper. Perl
+remains a build prerequisite for libaom's generated assembly.
 
 **Bundled image decoders.** AVIF and HEIC are acquired and configured centrally
 by `cmake/PimioImageFormats.cmake`; no context installs a system codec package.

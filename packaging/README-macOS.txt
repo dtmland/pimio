@@ -10,6 +10,7 @@ What is in this archive
   pimio            launcher script -- start the application with this
   pimio-doctor     diagnostic script -- run this when something goes wrong
   pimio.app        the application bundle, with Qt frameworks and plugins inside
+  tools/           libumm's pinned ExifTool acquisition helper
 
 How to run it
 -------------
@@ -18,6 +19,23 @@ How to run it
      tar -xzf pimio-<tag>-macOS-binaries.tar.gz -C ~/pimio
   2. Run the launcher, or open pimio.app from Finder:
      ~/pimio/pimio
+
+ExifTool metadata support
+-------------------------
+
+ExifTool is bundled and enables video metadata, HEIC/HEIF reads, and additional
+format support. It requires Perl on PATH. pimio uses the bundled copy
+automatically; Settings > Metadata support or UMM_EXIFTOOL can select another.
+If unavailable, pimio shows the reason before scanning and lets you continue
+without it. pimio-doctor reports its status.
+
+Licensing and source
+--------------------
+
+The pimio source is Apache-2.0. Release binaries that contain libumm/Exiv2
+are conveyed under GPL-3.0. The archive contains the license notices and
+corresponding-source manifest; the matching release also provides a
+GPL-source archive with the complete corresponding sources.
 
 Keep pimio.app intact. Everything the application needs lives inside the
 bundle; moving files out of Contents/ breaks the plugin and framework search

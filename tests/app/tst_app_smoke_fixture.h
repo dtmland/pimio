@@ -28,4 +28,5 @@ private slots:
     void aThumbnailTheProviderCannotServeIsAskedForAgain();
     void aScanInProgressShowsActivity();
     void preparedLibraryShowsStartupFeedbackBeforeStorageOpens();
+    void metadataSetupBlocksTheFirstScanWhenExifToolIsUnavailable();
 };

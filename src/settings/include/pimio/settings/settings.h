@@ -77,6 +77,10 @@ class Settings : public QObject
                        NOTIFY scanBatchSizeChanged)
     Q_PROPERTY(int minimumScanBatchSize READ minimumScanBatchSize CONSTANT)
     Q_PROPERTY(int maximumScanBatchSize READ maximumScanBatchSize CONSTANT)
+    Q_PROPERTY(QString exifToolPath READ exifToolPath WRITE setExifToolPath
+                       NOTIFY exifToolPathChanged)
+    Q_PROPERTY(bool exifToolSetupAcknowledged READ exifToolSetupAcknowledged
+                       WRITE setExifToolSetupAcknowledged NOTIFY exifToolSetupAcknowledgedChanged)
 
     // Session settings.
     Q_PROPERTY(bool showTileDiagnostics READ showTileDiagnostics WRITE setShowTileDiagnostics
@@ -149,6 +153,14 @@ public:
     static int minimumScanBatchSize();
     static int maximumScanBatchSize();
 
+    /// Optional explicit ExifTool executable path; empty uses libumm discovery.
+    QString exifToolPath() const;
+    void setExifToolPath(const QString &path);
+
+    /// Whether the user chose to continue without ExifTool on first run.
+    bool exifToolSetupAcknowledged() const;
+    void setExifToolSetupAcknowledged(bool acknowledged);
+
     // ---- Session ----------------------------------------------------------
 
     /// Overlays each tile with its row index and thumbnail state. A testing
@@ -187,6 +199,8 @@ signals:
     void scrollAccelerationChanged();
     void keyRepeatAccelerationChanged();
     void scanBatchSizeChanged();
+    void exifToolPathChanged();
+    void exifToolSetupAcknowledgedChanged();
     void showTileDiagnosticsChanged();
 
 private:

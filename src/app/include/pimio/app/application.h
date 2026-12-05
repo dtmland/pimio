@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QObject>
 #include <QString>
 
 class QQmlApplicationEngine;
@@ -9,6 +10,32 @@ class Settings;
 }
 
 namespace pimio::app {
+
+class MetadataRuntimeStatus final : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool exifToolAvailable READ exifToolAvailable NOTIFY changed)
+    Q_PROPERTY(QString exifToolVersion READ exifToolVersion NOTIFY changed)
+    Q_PROPERTY(QString exifToolReason READ exifToolReason NOTIFY changed)
+
+public:
+    explicit MetadataRuntimeStatus(settings::Settings &settings, QObject *parent = nullptr);
+
+    bool exifToolAvailable() const;
+    QString exifToolVersion() const;
+    QString exifToolReason() const;
+
+    Q_INVOKABLE void refresh();
+
+signals:
+    void changed();
+
+private:
+    settings::Settings &m_settings;
+    bool m_exifToolAvailable = false;
+    QString m_exifToolVersion;
+    QString m_exifToolReason;
+};
 
 /// Configures application-wide identity used for settings and cache paths.
 void configureApplicationMetadata();
@@ -21,6 +48,9 @@ void configureApplicationMetadata();
 /// writes a setting -- QML, the library session, a future command line --
 /// shares it.
 settings::Settings &applicationSettings();
+
+/// Configures libumm's runtime backend from the stored user preference.
+MetadataRuntimeStatus &applicationMetadataRuntime();
 
 /// URL of the root QML component loaded by the application shell.
 QString mainQmlUrl();

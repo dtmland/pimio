@@ -196,17 +196,50 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIn("xargs -a /tmp/pimio-linux-packages.txt", container)
         self.assertNotRegex(container, r"ARG (?:QT_\w+|AQTINSTALL_VERSION|UBUNTU_\w+)=")
 
-    def test_exiftool_is_pinned_and_shared_by_every_context(self):
-        module = (ROOT / "cmake/PimioExifTool.cmake").read_text()
-        self.assertRegex(module, r'PIMIO_EXIFTOOL_VERSION "[0-9]+\.[0-9]+"')
-        self.assertRegex(module, r'PIMIO_EXIFTOOL_SHA256\s+"[0-9a-f]{64}"')
-        self.assertIn("URL_HASH", module)
-        self.assertIn("find_package(Perl REQUIRED)", module)
-        self.assertIn("include(PimioExifTool)", (ROOT / "CMakeLists.txt").read_text())
-        self.assertIn("pimio_acquire_exiftool()", (ROOT / "CMakeLists.txt").read_text())
+    def test_exiftool_bundle_uses_reviewed_runtime_pins(self):
+        metadata_cmake = (ROOT / "src/metadata/CMakeLists.txt").read_text()
+        self.assertNotIn("PIMIO_EXIFTOOL_", metadata_cmake)
+
+        umm = (ROOT / "cmake/PimioUmm.cmake").read_text()
+        package = (ROOT / "cmake/PimioExifTool.cmake").read_text()
+        self.assertIn("pimio_package_exiftool()", umm)
+        self.assertIn('set(_version "13.64")', package)
+        self.assertIn("6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a", package)
+        self.assertIn(
+            "https://github.com/dtmland/pimio-deps/releases/download/"
+            "exiftool-13.64-windows-x64-47484841691-1/exiftool-13.64_64.zip",
+            package,
+        )
+        self.assertIn(
+            "72c29c44d1e860eebcaefa71692d979af9858fe9a6d7d791a5e7f1dac77804af",
+            package,
+        )
+        self.assertIn('exiftool(-k).exe', package)
+        self.assertNotIn("find_package(Perl", package)
+        self.assertIn('tools/get-exiftool', umm)
+        self.assertIn('tools/build/backends.env', umm)
+        self.assertIn("USE_SOURCE_PERMISSIONS", umm)
+        for asset in (
+            "LICENSE", "NOTICE.md", "THIRD-PARTY-NOTICES.md",
+            "tools/build/corresponding-source.json",
+        ):
+            self.assertIn(f'"${{umm_SOURCE_DIR}}/{asset}"', umm)
+        self.assertIn("share/doc/libumm", umm)
+        self.assertIn('DESTINATION share/doc/libumm/licenses', umm)
+
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("_deps/umm-src/tools/get-exiftool/install.sh", ci)
+        self.assertIn("_deps/umm-src/tools/get-exiftool/install.ps1", ci)
+        release = (ROOT / ".github/workflows/release.yml").read_text()
+        self.assertIn("share/doc/libumm/corresponding-source.json", release)
+        self.assertIn("GPL-source.tar.gz", release)
+        self.assertIn("share/doc/libumm/THIRD-PARTY-NOTICES.md", release)
+
+        self.assertIn("share/pimio/exiftool/exiftool.exe", release)
+        self.assertIn("ExifTool available: yes", release)
+        # Perl remains a build prerequisite for libaom's generated assembly.
         self.assertIn("perl", (ROOT / "tools/build/linux-packages.txt").read_text().splitlines())
-        self.assertIn("PerlVersion", (
-            ROOT / "tools/local-build/windows/pinned.ps1").read_text())
+        self.assertIn("PerlVersion", (ROOT / "tools/local-build/windows/pinned.ps1").read_text())
 
     def test_libumm_pin_lives_only_in_its_cmake_module(self):
         module = (ROOT / "cmake/PimioUmm.cmake").read_text()

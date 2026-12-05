@@ -47,6 +47,7 @@ qt_add_qml_module(pimio_app_lib
     QML_FILES
         qml/DetailView.qml
         qml/CameraIcon.qml
+        qml/ExifToolSetupDialog.qml
         qml/Main.qml
         qml/LibraryManagerDialog.qml
         qml/MediaTile.qml
@@ -126,6 +127,9 @@ endif()
 install(FILES
     "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}/platforms/${PIMIO_OFFSCREEN_PLUGIN_NAME}"
     DESTINATION ${PIMIO_PLATFORM_PLUGIN_DESTINATION})
+
+install(FILES "${CMAKE_SOURCE_DIR}/LICENSE"
+    DESTINATION licenses RENAME pimio-LICENSE.txt)
 
 if(APPLE)
     # macdeployqt never saw this plugin, so its Qt references are still the

@@ -59,6 +59,26 @@ function(pimio_acquire_umm)
     )
     FetchContent_MakeAvailable(umm)
 
+    # libumm does not package ExifTool; pimio supplies it as a runtime process.
+    include(PimioExifTool)
+    pimio_package_exiftool()
+
+    # Retain libumm's acquisition helpers for optional external installations.
+    install(DIRECTORY "${umm_SOURCE_DIR}/tools/get-exiftool"
+        DESTINATION tools
+        USE_SOURCE_PERMISSIONS)
+    install(FILES "${umm_SOURCE_DIR}/tools/build/backends.env"
+        DESTINATION tools/build)
+    install(FILES
+        "${umm_SOURCE_DIR}/LICENSE"
+        "${umm_SOURCE_DIR}/NOTICE.md"
+        "${umm_SOURCE_DIR}/THIRD-PARTY-NOTICES.md"
+        "${umm_SOURCE_DIR}/tools/build/corresponding-source.json"
+        DESTINATION share/doc/libumm)
+    install(DIRECTORY "${umm_SOURCE_DIR}/licenses/"
+        DESTINATION share/doc/libumm/licenses
+        FILES_MATCHING PATTERN "*.txt")
+
     set(BUILD_SHARED_LIBS "${_saved_shared}")
     message(STATUS "libumm ${PIMIO_UMM_VERSION}: pinned source build")
 endfunction()

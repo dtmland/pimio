@@ -37,6 +37,7 @@ private slots:
     void resetToDefaultsRestoresAndRewritesEveryValue();
     void sortKeyLabelsExistForEveryKey();
     void theScanBatchSizeIsStoredClampedAndResettable();
+    void exifToolConfigurationIsStoredAndResettable();
 
 private:
     QString configPath() const;
@@ -283,6 +284,35 @@ void TestSettingsStore::theScanBatchSizeIsStoredClampedAndResettable()
 
     Settings again(configPath());
     QCOMPARE(again.scanBatchSize(), 64);
+}
+
+void TestSettingsStore::exifToolConfigurationIsStoredAndResettable()
+{
+    {
+        Settings settings(configPath());
+        QSignalSpy pathSpy(&settings, &Settings::exifToolPathChanged);
+        QSignalSpy acknowledgementSpy(
+                &settings, &Settings::exifToolSetupAcknowledgedChanged);
+
+        settings.setExifToolPath(QStringLiteral("  /opt/exiftool  "));
+        settings.setExifToolSetupAcknowledged(true);
+        QCOMPARE(settings.exifToolPath(), QStringLiteral("/opt/exiftool"));
+        QCOMPARE(settings.exifToolSetupAcknowledged(), true);
+        QCOMPARE(pathSpy.size(), 1);
+        QCOMPARE(acknowledgementSpy.size(), 1);
+        settings.flush();
+    }
+
+    {
+        Settings reloaded(configPath());
+        QCOMPARE(reloaded.exifToolPath(), QStringLiteral("/opt/exiftool"));
+        QCOMPARE(reloaded.exifToolSetupAcknowledged(), true);
+        reloaded.resetToDefaults();
+    }
+
+    Settings reset(configPath());
+    QCOMPARE(reset.exifToolPath(), QString());
+    QCOMPARE(reset.exifToolSetupAcknowledged(), false);
 }
 
 QTEST_MAIN(TestSettingsStore)

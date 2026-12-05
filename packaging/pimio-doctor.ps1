@@ -197,6 +197,28 @@ if ($dumpbin -and (Test-Path -LiteralPath $appBinary)) {
     Say-Indented '(dumpbin is not available; the bundled DLL inventory above is the substitute)'
 }
 
+Section 'Metadata backend'
+Say-Indented 'ExifTool enables video metadata, HEIC/HEIF reads, and additional format support.'
+Say-Indented 'The release includes ExifTool; no separate Perl installation is required.'
+if (Test-Path -LiteralPath $appBinary) {
+    $previousPlatform = $env:QT_QPA_PLATFORM
+    $env:QT_QPA_PLATFORM = 'offscreen'
+    try {
+        $metadataStatus = @(& $appBinary --metadata-status 2>&1)
+        $metadataStatusCode = $LASTEXITCODE
+        Say-Indented $metadataStatus
+        if ($metadataStatusCode -ne 0) {
+            Add-Problem "Could not query libumm's ExifTool availability (exit code $metadataStatusCode)."
+        }
+    } catch {
+        Add-Problem ("Could not query libumm's ExifTool availability: " + $_.Exception.Message)
+    } finally {
+        $env:QT_QPA_PLATFORM = $previousPlatform
+    }
+} else {
+    Say-Indented '(application binary not found; skipping)'
+}
+
 Section 'Application launch (QT_DEBUG_PLUGINS=1)'
 if (Test-Path -LiteralPath $appBinary) {
     $previousDebug = $env:QT_DEBUG_PLUGINS

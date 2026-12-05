@@ -205,6 +205,21 @@ if [ -n "$missing_libs" ]; then
     note_problem "These shared libraries could not be resolved: $unique_missing. Install the matching system packages (on Debian and Ubuntu, libxcb-cursor0 provides libxcb-cursor.so.0)."
 fi
 
+section "Metadata backend"
+say "  ExifTool enables video metadata, HEIC/HEIF reads, and additional format support."
+say "  The release includes ExifTool; Linux and macOS also require Perl on PATH."
+if [ -x "$app_binary" ]; then
+    metadata_status=$(cd -- "$here" && QT_QPA_PLATFORM=offscreen \
+        "$app_binary" --metadata-status 2>&1)
+    metadata_status_code=$?
+    printf '%s\n' "$metadata_status" | sed 's/^/  /' | tee -a "$report"
+    if [ "$metadata_status_code" -ne 0 ]; then
+        note_problem "Could not query libumm's ExifTool availability; see the metadata status output above."
+    fi
+else
+    say "  (application binary not found; skipping)"
+fi
+
 section "Graphics"
 run glxinfo -B
 run eglinfo -B

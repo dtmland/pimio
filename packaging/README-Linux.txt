@@ -11,6 +11,7 @@ What is in this archive
   plugins/         Qt plugins, including plugins/platforms
   qml/             QML modules the application imports
   translations/    Qt's own translations
+  tools/           libumm's pinned ExifTool acquisition helper
 
 How to run it
 -------------
@@ -28,6 +29,23 @@ Keep the whole tree together. Do not move bin/pimio, the plugins directory, or
 individual libraries somewhere else; the layout is what makes the archive
 self-contained. If you want pimio on your PATH, add a symbolic link to the
 `pimio` launcher rather than to bin/pimio.
+
+ExifTool metadata support
+-------------------------
+
+ExifTool is bundled and enables video metadata, HEIC/HEIF reads, and additional
+format support. It requires Perl on PATH (install the `perl` system package).
+pimio uses the bundled copy automatically; Settings > Metadata support or
+UMM_EXIFTOOL can select another. If unavailable, pimio shows the reason before
+scanning and lets you continue without it. pimio-doctor reports its status.
+
+Licensing and source
+--------------------
+
+The pimio source is Apache-2.0. Release binaries that contain libumm/Exiv2
+are conveyed under GPL-3.0. The archive contains the license notices and
+corresponding-source manifest; the matching release also provides a
+GPL-source archive with the complete corresponding sources.
 
 System packages you still need
 ------------------------------

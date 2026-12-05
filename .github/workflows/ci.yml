@@ -98,6 +98,33 @@ jobs:
           -DPIMIO_ENABLE_LORE_SERVER_TESTS=ON
           -DPIMIO_ENABLE_FAILING_SELFTEST=${{ inputs.failing_selftest && 'ON' || 'OFF' }}
 
+      - name: Install pinned ExifTool for metadata tests (Linux and macOS)
+        if: matrix.name != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/pimio-exiftool"
+          helper="build/default/_deps/umm-src/tools/get-exiftool/install.sh"
+          sh "$helper" --prefix "$prefix" --cache-dir "$RUNNER_TEMP/exiftool-cache"
+          executable=$(find "$prefix" -type f -name exiftool -print -quit)
+          test -n "$executable"
+          printf 'UMM_EXIFTOOL=%s\n' "$executable" >> "$GITHUB_ENV"
+
+      - name: Install pinned ExifTool for metadata tests (Windows)
+        if: matrix.name == 'Windows'
+        shell: powershell
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'pimio-exiftool'
+          $cache = Join-Path $env:RUNNER_TEMP 'exiftool-cache'
+          $helper = 'build/default/_deps/umm-src/tools/get-exiftool/install.ps1'
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $helper `
+            -Prefix $prefix -CacheDir $cache
+          if ($LASTEXITCODE -ne 0) { throw "ExifTool installer failed: $LASTEXITCODE" }
+          $executable = Get-ChildItem -LiteralPath $prefix -Filter exiftool -File -Recurse |
+            Select-Object -First 1
+          if (-not $executable) { throw "ExifTool installer produced no executable under $prefix" }
+          "UMM_EXIFTOOL=$($executable.FullName)" >> $env:GITHUB_ENV
+
       - name: Report the acquired LORE version
         run: cmake -E cat build/default/lore-acquired.txt
 
