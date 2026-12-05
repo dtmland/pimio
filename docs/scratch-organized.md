@@ -370,8 +370,9 @@ controls greyed out and clear explanations in the UI and MCP interface.
 
 The manager could download add-ons directly from the internet by default,
 but also let users supply the artifacts themselves for offline installation.
-Some of these optional components overlap with the proposed future Pimio
-server services.
+When a Pimio server is available, a desktop could instead use
+[shared server capabilities](#shared-desktop-capabilities), avoiding a
+separate copy of an add-on on every desktop.
 
 ## 8. Future Pimio server
 
@@ -380,6 +381,21 @@ server services.
 A server is out of scope for the proposed v1 desktop application, but desktop
 design could leave room for future server-backed features. Desktop Pimio
 should retain full functionality on its own.
+
+### Shared desktop capabilities
+
+The server could both introduce new capabilities and take over roles that a
+standalone desktop would otherwise perform locally. In a team with multiple
+desktop installations, users could point their clients at shared server
+services instead of each downloading and maintaining the same large add-ons.
+The desktop would still offer local alternatives for use without a server.
+
+For example, a desktop's map tile client could use the server's tile service
+instead of its own built-in tile server and locally downloaded offline tiles.
+Similarly, instead of each desktop downloading a large language model for
+local MCP-related purposes, users could point their desktops to a model
+service on the Pimio server for the desired MCP operations. A shared
+[timezone lookup](#shared-timezone-lookup) is another example.
 
 ### Lore hosting and collaboration
 
@@ -404,5 +420,6 @@ connects to the timezone database as a possible downloadable add-on.
 
 Desktop Pimio might offer several online map options and a moderately sized
 open-source or public-domain offline tile set. A server could offer that same
-set as well as a larger one, and stream map data to connected clients,
-avoiding the need for each client to download and manage its own large copy.
+set as well as a larger one. Desktop tile clients could point to the server's
+tile service and receive map data as they browse, rather than each downloading
+the set and running its own built-in tile server.
