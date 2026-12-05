@@ -1,17 +1,6 @@
 # Pimio: addendum
 
 
-## MCP Server
-
-Pimio should have an MCP server with functions such as those below. This idea and this list needs more planning and development before being implemented:
-- list_libraries()
-- list_media(library, folder)
-- get_media_metadata(id)
-- get_version_history(id)
-- restore_version(id, version)
-- search_media
-
-
 ## MODES
 Pimio should support two different types of modes: Browser, Library
 
@@ -56,14 +45,12 @@ I realize lore has some lazy load features that try to prevent having so much co
 Initially I had thought that by default all objects should immediately be committed into the lore repository as they are added to the library, however I am re-thinking this position but with hesitation. The benefit to adding all content to the library immediately is that eventually if the user wants to push their library to a remote lore server - pimio would already have committed all content into the local copy of the repository and the users would avoid this step of having to wait around while pimio performs this extra 'unexpected or surprising' under the hood step of what is essentially commiting bulk chunks into the lore repository all at once before their local repo can be promoted and push to a remote lore server. I guess my idea about not immediatly committing all media into the lore repository and sort of keeping them in a sister directory was driven by this idea of saving space: the idea would be that objects are only committed into the lore repository if they are to be modified in any way. All unmodified media would only live in the sister directories within the library and not in the lore repository. In fact, initially I thought I could spare users the pain having what is effectively the ~2x storage cost by having the lore repository house all media right way - I am thinking this idea of sparing users from this pain is naive because in most cases this period would be short. If one of the main purposes of pimio is to repair timestamp metadata for libraries then it is very possible that most all images, as soon as they enter the pimio library, will need some modifications - even if small - thus neccessitating them to be in the lore repository very soon anyways and thus period where storage is saved or optimized is short anyways. I am thinking of sticking with the idea that all objects should just be commited to the lore repository as soon as they are added to the library.
 
 
-
-
 ## Embracing Picasa Patterns
 
 The implementation of the picasa ini file support should be implemented in two parts. First, a simple set of operations like rotate and resize should be supported. Later when other features are added to Pimio in a later implementation phase such as color corrections etc - then pimio would add corresponding support for any of those operations as the picasa.ini file defines - and in the short term it doesn’t mind that they show up in an existing ini for example it just wouldn’t be able to do anything with them.
 
-https://github.com/dtmland/pimio/blob/main/docs/plan/picasa.md#64-picasa-non-destructive-editing
-https://github.com/dtmland/pimio/blob/main/docs/plan/picasa.md#65-picasa-ini-file-format
+https://github.com/dtmland/picasa-legacy/blob/main/overview.md#64-picasa-non-destructive-editing
+https://github.com/dtmland/picasa-legacy/blob/main/ini/format.md#picasa-ini-file-format
 
 ### The Pimio Replay & Ingestion Pipeline
 
