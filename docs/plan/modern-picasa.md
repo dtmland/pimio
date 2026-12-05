@@ -1,6 +1,6 @@
 # A Modern, Native Picasa
 
-This document maps each capability described in [picasa.md](picasa.md) to a
+This document maps each capability described in the [picasa legacy project](https://github.com/dtmland/picasa-legacy/blob/main/overview.md) to a
 current implementation approach for a Windows, macOS, and Linux application.
 It recommends shipping native builds for all three platforms, not a Windows
 application wrapped in Wine.
