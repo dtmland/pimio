@@ -310,7 +310,7 @@ configure time.
 | --- | --- |
 | `src/core/` | UI-independent types and boundaries (`pimio::core`; Qt Core only) |
 | `src/lore/` | LORE durable store adapter (`lore.h` private to this tree) |
-| `src/metadata/` | Metadata adapters. Today: the libumm read adapter plus the ExifTool writer (being replaced by libumm writes) ([0008](docs/decisions/0008-libumm-metadata-engine.md)) |
+| `src/metadata/` | libumm metadata read and write adapters ([0008](docs/decisions/0008-libumm-metadata-engine.md)) |
 | `src/scan/` | Incremental scan and media identity |
 | `src/projection/` | Rebuildable SQLite query cache and job queue |
 | `src/settings/` | Stored (`pimio.conf`) and session settings |

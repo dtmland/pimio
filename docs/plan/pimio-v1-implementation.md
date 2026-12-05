@@ -29,15 +29,14 @@ supplies canonical IPTC photo/video properties, cross-media accessors, a
 read-only view of every non-canonical field, Exiv2 and ExifTool backends,
 reconciliation, and atomic writes. pimio must not reimplement any of these.
 Missing capabilities are requested upstream through
-[libumm-upstream-requests.md](libumm-upstream-requests.md). The plan targets
-libumm v0.3.0, which delivers the earlier requests U1–U14 except U3 and the
-embedded writes for U6 (see the tracker).
+[libumm-upstream-requests.md](libumm-upstream-requests.md). The current pin is
+libumm v0.3.2; U3 and embedded writes for U6 remain limitations (see the tracker).
 
 The work runs as migration increments M0–M8 in
 [libumm-migration.md](libumm-migration.md). These come **before** Increments
 9–12, which are written below in terms of libumm canonical properties.
-Increments 5 and 8 are complete, but their adapters (the built-in reader and
-the ExifTool writer) are replaced by M3 and M5. Binaries that contain libumm
+Increments 5 and 8 are complete; M3 and M5 replaced their original adapters
+with libumm. Binaries that contain libumm
 are conveyed under GPL-3.0 because of Exiv2.
 
 ### Design guidance that still applies

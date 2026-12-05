@@ -115,13 +115,13 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
     conveyed under GPL-3.0. The root `LICENSE` was added in this increment;
     this is a source-license choice, not a change to the binary conveyance
     requirements in 0008 §6 and `dependency-bom.md`;
-  - **ExifTool: decided (2026-12-02).** v0.3.0 reads no video (Exiv2 video
+  - **ExifTool: original decision (2026-12-02).** v0.3.0 reads no video (Exiv2 video
     build is off) and no HEIC/HEIF (Exiv2 reads are rejected) without
     ExifTool. See "New findings" in
     [libumm-upstream-requests.md](libumm-upstream-requests.md). The
-    maintainer direction is runtime discovery, no bundling, with ExifTool a
-    **required configuration step** for the user (first-run check, see 0008
-    §7). Record it in 0008 as confirmed;
+    maintainer initially chose runtime discovery without bundling. That
+    decision was superseded on 2026-12-04: pimio bundles ExifTool and still
+    checks for a working backend before scanning (0008 §7);
   - the sidecar policy: **decided 2026-12-03** (0008 §5): `merge_sidecar =
     true` everywhere; written sidecars commit to LORE with their original in
     one revision; sidecar `.xmp` files are library items. Follow libumm's
@@ -328,10 +328,9 @@ BMP, MKV, AVI, WAV, ASF, or real RAW samples.
   remains a full read for the on-demand metadata view. A shared metadata
   worker serializes all Pimio-side libumm entry points; scan and watch use it
   through `UmmMetadataReader`, and Save readback uses the same adapter.
-- **Done when:** scanning a library goes only through libumm, and the
-  `metadata.*` tests pass on all platforms. The dedicated worker and local
-  concurrent-entry test are implemented; multi-platform CI confirmation
-  remains.
+- **Acceptance:** scanning goes through libumm, and `metadata.*` tests passed
+  on Linux, Windows, and macOS in
+  [CI run 47491359085](https://github.com/dtmland/pimio/actions/runs/47491359085).
 
 ### M4 — Projection and search on canonical properties
 
@@ -432,8 +431,9 @@ Manual platform sign-off remains in MT-6.8/6.9.
 
 ### M7 — Packaging, ExifTool discovery, notices, corresponding source
 
-- Bundle the libumm-pinned ExifTool script on Linux/macOS, and its matching
-  checksum-verified Windows portable distribution. Use Perl from the user's
+- Bundle pimio's pinned ExifTool script on Linux/macOS, and its matching
+  checksum-verified Windows portable distribution. The bundled version is
+  13.64; libumm's helper uses its own 13.59 pin for tests. Use Perl from the user's
   PATH on Linux/macOS, not a build-host path; Windows needs no separate Perl.
   The build rule is shared by all contexts (0008 §7).
 - Add the required first-run ExifTool check: probe the configured or
@@ -458,17 +458,24 @@ Manual platform sign-off remains in MT-6.8/6.9.
 - **Done when:** release archives contain the bundled runtime and notices,
   packaged smoke tests probe it without configuration, and missing-backend
   degradation is verified on each platform.
+- **In progress:** implementation and three-platform CI tests are in place
+  ([run 47491359085](https://github.com/dtmland/pimio/actions/runs/47491359085)).
+  Release-archive smoke tests for the bundled runtime remain to be verified
+  on all three platforms; the successful CI run is not release evidence.
 
 ### M8 — Cleanup and documentation pass
 
-- Remove any remaining reference to the built-in reader or ExifTool writer
-  from code, tests, and docs.
-- Mark 0002 superseded in fact, and the migration increments complete in
-  `progress.md`.
+- Remove stale descriptions of the built-in reader or ExifTool writer from
+  code, tests, and current documentation; keep clearly historical references.
+- Mark 0002 superseded in fact, and update migration increment statuses in
+  `progress.md` only as their acceptance evidence is available.
 - Check the upstream-requests file: close resolved items and bump the libumm
   pin for any delivered ones. (U1–U14 are adopted by M1; the remaining gaps
   are U3, embedded writes for U6, and any new findings.)
 - Run the repository metrics and refactor if needed.
+- **In progress:** cleanup and status reconciliation are done. M7's
+  release-archive acceptance remains open, so the migration is not yet
+  marked complete.
 
 ## How the remaining v1 increments consume libumm
 
@@ -477,4 +484,4 @@ Manual platform sign-off remains in MT-6.8/6.9.
 | 9 Timestamp repair | Read and write canonical `dateCreated` (photo and video via the same accessor). Batch shifts use `umm::shift` / `umm::withOffset` (U8), which keep partial precision, never invent an offset, and accept only zero shifts at year and year-month precision. Writes go through `umm::write`. |
 | 10 Video | MP4/MOV canonical read/write through libumm (needs ExifTool for reads and writes). Duration, frame size, frame rate, and audio come from the `videoTechnical` upcast and `Metadata::technical()`; they are absent without ExifTool. Playback/trim stays with Qt Multimedia (media decoding, not metadata). |
 | 11 Location | `locationCreated` (photo) / `locationShot` (video) GPS through the cross-media accessor; `locationShown` for depicted places. GPS-track import and capture-time matching use libumm's `importTrack`/`matchTrack`, not a pimio parser. Keys-role GPS and Composite GPS rules are libumm's. |
-| 12 Packaging/legal | GPL-3.0 conveyance, libumm notices, corresponding source, ExifTool discovery with a required user configuration step (0008 §7, applied in M7). |
+| 12 Packaging/legal | GPL-3.0 conveyance, libumm notices, corresponding source, bundled ExifTool and visible missing-backend recovery (0008 §7, applied in M7). |

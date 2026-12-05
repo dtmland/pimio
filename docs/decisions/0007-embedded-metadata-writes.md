@@ -25,11 +25,10 @@ requires:
 2. an interoperability and conflict-handling analysis; and
 3. explicit approval from the repository maintainer.
 
-The built-in reader selected by
-[decision 0002](0002-metadata-adapter.md) remains the read adapter for now.
-Increment 8 must evaluate a mature metadata library, including libexiv2, for
-conflict-aware embedded writes. If that evaluation replaces the built-in reader
-as well, decision 0002 must be superseded rather than rewritten. Licensing,
+The original decision retained the reader from
+[0002](0002-metadata-adapter.md) and required Increment 8 to evaluate a
+mature library for conflict-aware writes. Both adapters have since been
+replaced by libumm under [0008](0008-libumm-metadata-engine.md). Licensing,
 redistribution, and all supported build contexts remain release gates.
 
 ## Approval: libumm sidecar fallback (2026-12-02)
