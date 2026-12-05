@@ -1,6 +1,6 @@
 # 0008 — libumm is pimio's only metadata engine
 
-Status: **accepted; M0–M7 implemented, cross-platform acceptance pending.**
+Status: **accepted; M0–M7 implemented, release-archive acceptance pending.**
 The migration and remaining cleanup are tracked in
 [libumm-migration.md](../plan/libumm-migration.md).
 
@@ -94,7 +94,7 @@ level of metadata support for each file. pimio keeps no format list of its
 own and adds no per-type restrictions. A file gets everything libumm can do
 for it. When libumm improves support for a type, pimio picks it up by
 updating the pin, without a pimio code change. The table below describes
-libumm v0.3.0 behavior (the planned pin; see
+libumm v0.3.0 behavior (the current pin is v0.3.2; see
 [libumm-upstream-requests.md](../plan/libumm-upstream-requests.md)). In
 v0.3.0 the ExifTool-dependent rows also include reading video and HEIC/HEIF,
 because Exiv2 reads of those are unavailable or rejected; this bears on §7.
@@ -188,15 +188,15 @@ libumm's own policy of not distributing ExifTool.
 
 ### 8. Threading
 
-libumm `Backend` instances are single-threaded and shared through the
-`BackendManager` singleton. Until libumm documents a safe concurrent read
-model, pimio sends all libumm calls through one metadata worker. This applies
-to scan, watch, Save, and jobs. Concurrent reads are a tracked upstream
-request.
+libumm documents concurrency per entry point; Exiv2 calls remain serialized
+and the ExifTool process pool defaults to one. The M0 measurements did not
+show a consistent gain from increasing that pool. pimio currently sends its
+libumm calls through one metadata worker, shared by scan, watch, and Save.
+See U1 in [libumm-upstream-requests.md](../plan/libumm-upstream-requests.md).
 
 ## What this removes
 
-The following go away once the migration is complete:
+The migration removed the following:
 
 - the built-in parsers in `src/metadata/src/` (`image_reader`, `tiff_reader`,
   `iso_bmff_reader`, `xmp_reader`, `media_signature`, `field_set`);
@@ -205,7 +205,7 @@ The following go away once the migration is complete:
 - pimio's own sidecar precedence logic.
 
 The fixed `core::MediaMetadata` fields (caption, rating, tags, camera, location,
-…) are replaced by a canonical property model. libumm types stay inside
+…) were replaced by a canonical property model. libumm types stay inside
 `src/metadata/`; core keeps a libumm-free model so that core, projection, and
 UI tests stay independent of libumm.
 

@@ -35,12 +35,12 @@ deliverable narrative. Older detail is available in git history.
 | M0 | libumm: decisions, licensing, spike ([plan](libumm-migration.md)) | Complete (Apache-2.0 source license; three-platform spike; U15 filed upstream) |
 | M1 | libumm: build integration of the pin in every context | Complete (libumm 0.3.2 pin; `metadata.umm_link`; build contract) |
 | M2 | libumm: canonical metadata model in core | Complete (canonical JSON model; schema 3) |
-| M3 | libumm: read adapter replaces built-in reader | In progress (adapter, selective `readMany`, parser removal, adapter tests, and shared worker done; multi-platform CI confirmation remains) |
+| M3 | libumm: read adapter replaces built-in reader | Complete (adapter, selective `readMany`, shared worker, and three-platform CI) |
 | M4 | libumm: projection and search on canonical properties | Complete (canonical columns and non-canonical FTS) |
 | M5 | libumm: write path via `umm::write` | Complete (embedded/sidecar capability, durable Save and rollback) |
 | M6 | libumm: canonical editor, read-only "All metadata", capability gating | Complete (conflict choice, access reasons, rollback/retry) |
-| M7 | libumm: packaging, ExifTool discovery, GPL-3.0 notices and source | In progress (implementation and contracts done; multi-platform CI remains) |
-| M8 | libumm: cleanup and documentation pass | Not started |
+| M7 | libumm: packaging, ExifTool discovery, GPL-3.0 notices and source | In progress (implementation and three-platform CI done; release-archive verification remains) |
+| M8 | libumm: cleanup and documentation pass | In progress (cleanup done; M7 acceptance remains) |
 | 9 | Timestamp repair and organization workflows | Not started |
 | 10 | Video playback, trim, and scene suggestions | Not started |
 | 11 | Basic location | Not started |
@@ -88,7 +88,7 @@ Release.
 | 2 | LORE adapter behind `pimio::lore`, checksum-pinned download; go with single-writer lock and visible repair | `lore.adapter`, `lore.faults`, `lore.projection` | [0001](../decisions/0001-lore-durable-store.md) |
 | 3 | Versioned SQLite projection rebuildable from the store; persistent priority job queue and dispatcher | `projection.migrations`, `projection.rebuild`, `projection.jobs` | — |
 | 4 | Incremental scanner with SHA-256 identity that survives move/rename; symlink, permission, and cancellation policy | `scan.incremental`, `scan.qt_file_system` | — |
-| 5 | Built-in EXIF/XMP/PNG/ISO-BMFF reader with explicit precedence and conflicts; total-order queries and FTS5 search | `metadata.golden`, `projection.metadata` | [0002](../decisions/0002-metadata-adapter.md) |
+| 5 | Original metadata reader and search; reader superseded by M3 | `metadata.golden`, `projection.metadata` | [0002](../decisions/0002-metadata-adapter.md) (superseded) |
 | 6 | Thumbnail cache, image/video renderers, browser model, QML grid and progressive detail view | `thumbnail.cache`, `thumbnail.service`, `thumbnail.video`, `browser.model`, `browser.thumbnail_image_provider`, `app.smoke`, `studio.empty_library` | — |
 | 7 | Debounced native watching converging with full-scan reconciliation | `watch.contract`, `watch.native`, `watch.reconciliation` | — |
 | 7.5 | Central settings, sorting, tile-size thumbnail tiers, keyboard/wheel navigation | `settings.store`, `projection.sort`, `browser.model`, `app.smoke` | [0003](../decisions/0003-settings-and-view-controls.md) |
@@ -100,14 +100,14 @@ Release.
 | 7.8c | Managed originals for v1; metadata commits corpus-independent; scanner stages originals with records | `lore.binary_content`, `scan.incremental` | [0005](../decisions/0005-managed-versus-referenced-originals.md) |
 | 7.9 | `LibraryService`/`LibraryManager` lifecycle, checksummed `.pimio-backup`, restore rebuilds caches, Library Manager dialog | `app.library_manager` | [library-service-api.md](../library-service-api.md) |
 | LORE 0.14 | Pin moved 0.9.0 → 0.14.0 (portable arm64 Linux build); 0.9.0 fan-out and killed-commit allowances removed; #190/#191 allowances re-gated; LORE user config isolated in CTest; migration fixture retired under the alpha policy | `lore.faults`, `lore.server_promotion`, `lore.binary_content` | [lore-0.14-upgrade.md](lore-0.14-upgrade.md) |
-| 8 | Staged edits with Save/Cancel; ExifTool embedded XMP writes (no sidecars) verified on readback; one-revision commit with rollback; crop/rotation recipes and derivative export | `metadata.embedded_write`, `editing.metadata_save`, `editing.image_recipes`, `lore.binary_content` | [0007](../decisions/0007-embedded-metadata-writes.md) |
+| 8 | Staged edits with Save/Cancel, verified metadata writes, one-revision commit with rollback, crop/rotation recipes and derivative export; original write adapter superseded by M5 | `metadata.embedded_write`, `editing.metadata_save`, `editing.image_recipes`, `lore.binary_content` | [0007](../decisions/0007-embedded-metadata-writes.md) |
 | M0 | Apache-2.0 source-license decision; libumm v0.3.0 verification spike; U15 zero-byte behavior filed upstream | CI run [47013286956](https://github.com/dtmland/pimio/actions/runs/47013286956), [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138) | [0008](../decisions/0008-libumm-metadata-engine.md) |
 | M1 | libumm 0.3.2 pin and link in every build context | `metadata.umm_link`, build contracts | [0008](../decisions/0008-libumm-metadata-engine.md) |
 | M2 | libumm-free canonical core model; record schema 3 | `core.serialization`, `core.contracts` | [0008](../decisions/0008-libumm-metadata-engine.md) |
+| M3 | libumm reader, selective batch scans, shared worker and removal of built-in parsers | `metadata.golden`, `metadata.umm_reader`; [three-platform CI](https://github.com/dtmland/pimio/actions/runs/47491359085) | [0008](../decisions/0008-libumm-metadata-engine.md) |
 | M4 | Canonical projection fields and non-canonical metadata search | `projection.metadata` | [0008](../decisions/0008-libumm-metadata-engine.md) |
 | M5 | libumm writes with embedded-first policy, managed sidecar commits, readback and rollback | `metadata.embedded_write`, `editing.metadata_save` | [0007](../decisions/0007-embedded-metadata-writes.md), [0008](../decisions/0008-libumm-metadata-engine.md) |
 | M6 | Canonical editor, read-only metadata inspector, libumm access reasons and conflict selection | `app.smoke`, `editing.metadata_save` | [0008](../decisions/0008-libumm-metadata-engine.md) |
-| M7 | Runtime ExifTool path, first-run gate, packaged notices/helper and GPL source offer | `settings.store`, build contracts, release archive layout checks | [0008](../decisions/0008-libumm-metadata-engine.md) |
 
 Increment 8 CI evidence: run
 [`34595938015`](https://github.com/dtmland/pimio/actions/runs/34595938015)
@@ -129,22 +129,19 @@ libumm. The migration also moves the metadata model to libumm canonical
 properties, which are cross-media first. Every non-canonical field is shown
 read-only. The increments are in [libumm-migration.md](libumm-migration.md),
 and gaps go to [libumm-upstream-requests.md](libumm-upstream-requests.md).
-The plan was revised on 2026-12-02 for libumm
-[v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0): the blocking
-upstream requests (concurrency, capability reasons, technical fields,
-cancellation, selective reads, shift helpers, durable writes) are delivered,
-so M0 is now a verification spike and M1 adopts the 0.3.0 pin. Increments
+The current pin is libumm v0.3.2, which delivers U15–U17 as well as the
+earlier requests described in the tracker. Increments
 9–12 build on the migrated model. The M0 maintainer decisions are resolved: pimio source is Apache-2.0
 (2026-12-03), ExifTool is bundled and configured at runtime (0008 §7),
 sidecar merging follows libumm and sidecars are
 library items (0008 §5), and writes use embedded storage wherever available
 with libumm-written sidecars only where there is no embedded writer (0007).
-M0–M2 and M4–M6 are implemented. M3's adapter, parser removal,
-batched/selective scan reads, and shared metadata worker are in place; M3 and
-M7 remain in progress pending multi-platform CI confirmation. M7 now probes
+M0–M6 are complete. M7 now probes
 ExifTool before the first scan, provides the path setting and doctor status,
 installs ExifTool, libumm's acquisition helper and legal notices, and creates a
-GPL corresponding-source offer. Cross-platform bundle verification is pending.
+GPL corresponding-source offer. Three-platform CI passed, but cross-platform
+release-archive verification remains pending; M8 cleanup has been performed
+without declaring that gate complete.
 
 ### Increment 9 — Timestamp repair and organization — Not started
 
