@@ -1,10 +1,10 @@
 # Picasa-compatible editing in Browser mode
 
-> **Status: proposed design, revision 2 (2026-12-31). Nothing here is
-> implemented.** This page is part of the
-> [Browser and Library modes design](browser-and-library-modes.md) and covers
-> [#118](https://github.com/dtmland/pimio/issues/118). The increments are
-> [BL5 and BL6](pimio-v1-implementation.md#increment-bl5--picasa-edit-files-and-non-destructive-edits).
+> **Status: proposed design. Nothing here is implemented.** This page is part
+> of the [Browser and Library modes design](browser-and-library-modes.md) and
+> covers [#118](https://github.com/dtmland/pimio/issues/118). The increments
+> are [BL5 and BL6](pimio-v1-implementation.md#increment-bl5--picasa-edit-files-and-non-destructive-edits).
+> The editor's controls are in the [interface design](interface-design.md#7-viewer-and-editor).
 
 The file formats are specified in the picasa-legacy project:
 [`.picasa.ini`](https://github.com/dtmland/picasa-legacy/blob/main/docs/storage/picasa-ini.md),
@@ -63,6 +63,16 @@ to change get a backup, and only immediately before the write.
 Library mode keeps its own word, **Save**, for a Lore checkpoint. Browser mode
 uses Picasa's **Save to Disk** so the two never look alike.
 
+**Save to Disk for many pictures.** The command also applies to a selection,
+and to every edited picture in a folder from the folder's header. The
+specification infers that Picasa has the same batch save (non-destructive
+§3.1). One confirmation covers the batch
+and shows the space the backups need. The work runs as a job with progress and
+Cancel, and a picture that fails is reported without stopping the rest.
+
+#118 asks that pimio write only what Picasa understands. It does: pimio writes
+Picasa's own keys in Picasa's own form, and adds no keys of its own.
+
 ## 3. Invariants
 
 - Browser mode writes nothing until the user applies an edit, edits metadata,
@@ -78,6 +88,9 @@ uses Picasa's **Save to Disk** so the two never look alike.
   conflict.
 - pimio never edits a file inside a library directory, never deletes unknown
   keys or sections, and never changes a photo's mtime just to make Picasa notice an edit.
+- A folder pimio cannot write to, such as a read-only disc or a share without
+  permission, is browsed normally. Edit commands are unavailable there and say
+  why.
 
 ## 4. The INI engine (`pimio::picasa`)
 
@@ -153,8 +166,8 @@ file and does not change `.picasa.ini`, as Picasa's Save a Copy does
 The steps are ordered so that a crash leaves either the untouched original or
 the new file with its backup, never a missing photo:
 
-1. **Check.** The source is a JPEG (Q11; other formats follow, see below). The chain is fully recognized,
-   the photo is unchanged since it was loaded, there is space for a backup and a
+1. **Check.** The source is a JPEG (Q11; other formats follow, see below). The
+   chain is fully recognized, the photo is unchanged since it was loaded, there is space for a backup and a
    temporary output, and libumm can transfer the metadata (U19).
 2. **Find the originals folder** (section 4). A same-named file there that the
    originals ini does not describe is a collision: pimio refuses and explains.
@@ -210,7 +223,7 @@ they land.
 
 ### Rotate-only JPEGs
 
- Picasa re-encodes on Save (non-destructive §3.4). A
+Picasa re-encodes on Save (non-destructive §3.4). A
 lossless path is possible later, either by writing EXIF orientation through
 libumm or with a lossless JPEG transform. The transform would be a new
 dependency and needs a review first.
@@ -225,8 +238,8 @@ dependency and needs a review first.
   exactly as Save to Disk does (steps 2–4). Backups are never made ahead of
   time: browsing, viewing, rotating, or cropping (which only change
   `.picasa.ini`) never copy a file. A file that already has an original is not
-  copied again, so later writes keep the first original. Revert to Original then undoes both
-  metadata and baked edits. The confirmation shows how much space the backups
+  copied again, so later writes keep the first original. Revert to Original
+  then undoes both metadata and baked edits. The confirmation shows how much space the backups
   will take. For a batch, such as Increment 9's timestamp shifts, it shows the
   total. Picasa itself keeps no copy for these writes.
 - **In-session undo.** pimio keeps each previous value in memory and can write it
@@ -239,7 +252,43 @@ dependency and needs a review first.
   and not shown. For JPEGs, Picasa also writes captions and keywords into the
   file, so those reach pimio through libumm.
 
-## 8. Concurrency and other programs
+## 8. Moving, renaming, and deleting
+
+A picture's edits are stored under its file name in its folder's `.picasa.ini`,
+and its original under the same name in the originals folder. Moving or
+renaming the file alone would leave both behind. Browser mode therefore offers
+these commands itself (BL6c), and each one carries the picture's data with it.
+
+| Command | The picture | Its `.picasa.ini` section | Its kept original | Undone by |
+| --- | --- | --- | --- | --- |
+| Move to Trash | Goes to the system trash | Stays | Stays | Restoring it from the trash: the section and original still match by name |
+| Rename | Renamed | Renamed in the folder's ini | Renamed, with its section in the originals ini | Undo |
+| Move to Folder | Moved | Moved to the destination's ini, which is created if needed | Moved to the destination's originals folder, with its section | Undo |
+| Copy to Folder | Copied | Copied | Copied | Deleting the copy |
+
+- **Picasa moves the section and the original** when a picture is moved inside
+  Picasa, and the specification advises other tools to treat the file and its
+  section as one unit (non-destructive §7). pimio follows that for move and
+  rename.
+- **Delete is deliberately gentler than Picasa is expected to be.** The
+  specification expects Picasa to remove the section and the original with the
+  file, but could not confirm it. pimio leaves both, so that restoring the
+  picture from the trash restores its edits as well.
+- **Leftovers are harmless.** A section or an original whose picture is gone is
+  left alone, as it is when a file is deleted outside pimio.
+- **Order.** The destination's data is written first and the picture moves
+  last. If pimio stops midway, the next visit finds the leftover and finishes
+  the move or reports it.
+- **Refused, with a reason:** anything inside a library directory; a name that
+  already exists at the destination (pimio offers to rename or skip); a
+  location pimio cannot write to. Where the system has no trash, pimio asks
+  before deleting permanently.
+- **Sidecars** that libumm wrote move with their file. Other companion files,
+  such as a camera's `.THM`, are not handled in this stream.
+- **Dragging** a picture onto a folder in the sidebar moves it on the same
+  volume and copies it across volumes, as file managers do.
+
+## 9. Concurrency and other programs
 
 - Picasa rewrites whole sections from its database and can drop keys it did not
   write. It also does not notice an ini change until the photo's mtime changes
@@ -253,15 +302,13 @@ dependency and needs a review first.
   Controlled Folder Access can block writes to Pictures, and macOS can deny
   folder access.
 
-## 9. Reuse by Picasa library import (#119)
+## 10. Reuse by Picasa library import (#119)
 
-The same engine sorts each file into one of the four states in #119. BL9 replays
-them into Lore history as a baseline, a saved state, and pending edits. Stars
-are kept as a library attribute on each record, not as a rating (default B14). The legacy
-`.picasa.ini` and `.picasaoriginals` are not stored in the library, and source
-folders are not modified.
+The same engine classifies each picture when a folder is imported into a
+library, whether Picasa or pimio's Browser mode wrote its data. The design is
+in [Picasa library import](picasa-library-import.md).
 
-## 10. Verification
+## 11. Verification
 
 - **Automated:** build a fixture corpus from the spec's examples (ini §12) and
   edge list (ini §11). Required: a byte-identical round trip when nothing
@@ -273,7 +320,7 @@ folders are not modified.
   pimio. Picasa's Undo Save works after a pimio Save to Disk, and the reverse.
   Picasa's Revert works after a pimio metadata backup.
 
-## 11. Unknowns in the spec and pimio's conservative answer
+## 12. Unknowns in the spec and pimio's conservative answer
 
 | Unknown (spec section) | pimio's answer |
 | --- | --- |
@@ -284,3 +331,4 @@ folders are not modified.
 | What triggers `redo=` (ini §14.3) | Read it and preserve it; write it only for pimio's own undo |
 | The `moviestart` time unit (ini §14.4) | Preserve it; do not render until verified |
 | Encoding on non-English Windows (ini §14.2) | Refuse to write files that are not UTF-8 |
+| What Picasa does to a section and an original on rename and delete (non-destructive §7) | On rename, rename both with the picture. On delete, leave both in place. |
