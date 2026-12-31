@@ -385,9 +385,9 @@ follows #123. A Field Note compares the two where Picasa 3.9 is installed.
   items, and as Ctrl+Z and Ctrl+Shift+Z. Picasa's undo is only the pair of
   named buttons: it has no menu item, and Ctrl+Z does nothing
   (gui/keyboard-shortcuts §5, gui/menus §4). pimio keeps the buttons and adds
-  the rest. Undo can take back a step from an earlier session, because the
-  picture's edit chain is its history, and right after a Save to Disk it
-  reads Undo Save to Disk
+  the rest. In Browser mode, Undo can take back a step from an earlier
+  session, because the picture's edit chain is its history, and right after
+  a Save to Disk it reads Undo Save to Disk
   ([commands](picasa-browser-editing.md#commands)).
 - **Compare:** hold a key to see the picture without its edits.
 - A state line says where the picture stands: "Edited, not saved to disk",
@@ -481,6 +481,11 @@ Where the platform has a standard, it wins over Picasa: Ctrl+I is
 Information, not Picasa's Invert Selection, and Ctrl+T is New Tab, not Tags.
 Decision 0016 chooses the keys for Next Folder, Previous Folder, and the
 Arrange commands.
+
+**Escape does one thing at a time**, the nearest first: it cancels a drag,
+then an open tool, then leaves a text field, then clears a search, then steps
+back from the editor or the viewer, then clears the selection. It never
+quits. Picasa's Escape steps back in the same way (startup-and-shutdown §7).
 
 **Shortcuts depend on where the focus is.** Keys without a modifier (digits,
 Delete, arrows, Space, Enter) act on pictures only while the grid or viewer
@@ -682,8 +687,8 @@ so that leaving them out is a decision:
 - matching each monitor's own colour profile;
 - touch gestures.
 
-Picasa had these too, and the [review](picasa-review.md) marks each as
-"Later":
+Picasa also had the following, which the [review](picasa-review.md) marks
+as "Later":
 
 - collage, movie maker, poster, web page export, and uploads (its Create
   menu and more);

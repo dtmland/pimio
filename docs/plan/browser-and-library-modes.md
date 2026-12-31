@@ -203,6 +203,8 @@ The folder side is detailed in [Browsing folders](browser-folders.md).
 - **Timeline** instead of a folder tree. Years, months, and days with counts;
   jump to a date; an "Undated" group. Dates known only to the year or month go
   in their own group at that level, never in an invented day.
+- **Custom order** arranges pictures by hand within a day, and is saved with
+  the library ([custom order](custom-order.md#52-library-mode-in-the-library)).
 - **Search** covers the whole library.
 - **History.** Each item lists its earlier states, with Revert to Original and
   Export Original. The library lists recent operations, with Undo Import.
@@ -239,7 +241,9 @@ This answers #117's question about how switching modes is presented.
 
 This answers #117's question about which operations each mode offers.
 Operations that need a stable identity across sessions, durable organization
-data, or an index of the whole collection are Library-only. Whether an
+data, or an index of the whole collection are Library-only. A folder's
+hand-made order is the one exception: pimio keeps it for the folder, as
+Picasa did, and can write it into the pictures. Whether an
 operation applies to a particular file is decided by its
 [capabilities](media-capabilities-and-conversion.md#2-capabilities-are-computed-for-each-file).
 
@@ -320,6 +324,9 @@ The names are proposals; BL0 settles them.
 - Custom order joins the same contract: a source says whether it can be
   arranged, and takes "move these items before that one"
   ([custom order](custom-order.md#8-the-tile-layer)).
+- A tile does not wait blank when another size of its thumbnail is at hand.
+  It shows that one, scaled, until the right size arrives. Picasa's four
+  sizes stand in for one another in the same way (thumbnail-cache §6).
 
 ### 6.3 Library registry and runtimes
 
@@ -575,7 +582,10 @@ the Windows harness, as `.github/copilot-instructions.md` requires, with
   is present in every context and is deployed.
 - the application icon in each platform's packaging;
 - any encoder chosen for conversion (S8), which is a new dependency and needs
-  the review the [dependency list](../dependency-bom.md) describes.
+  the review the [dependency list](../dependency-bom.md) describes;
+- a library for lossless JPEG rotation, if BL6b chooses that route for
+  [rotate-only saves](picasa-browser-editing.md#rotate-only-jpegs). It is a
+  new dependency with the same review.
 
 Deployment goes through `qt_generate_deploy_qml_app_script`; the release
 workflow confirms that each addition reaches the archives.

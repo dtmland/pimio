@@ -258,7 +258,7 @@ Design: [Files and folders in Browser mode](browser-file-operations.md).
 
 | Picasa | Reference | pimio |
 | --- | --- | --- |
-| Four sizes are kept: 72, 144, 288, and 640 pixels. The two small ones are made for every picture, the large ones when needed, and one stands in for another. | thumbnail-cache §2 (V) | **Adapt.** pimio's sizes are 128, 256, and 512. A smaller one is shown while a larger one loads. |
+| Four sizes are kept: 72, 144, 288, and 640 pixels. The two small ones are made for every picture, the large ones when needed, and one stands in for another. | thumbnail-cache §2, §6 (V) | **Adapt.** pimio's sizes are 128, 256, and 512. Another size stands in, scaled, while the right one loads. |
 | A stamp of the path, the time, and the size tells when a thumbnail is stale. | thumbnail-cache §5.1 (V) | **Adapt.** S2 decides on a key that survives a moved folder. |
 | The stores only grow, and can hold a thumbnail older than the current edits. | thumbnail-cache §4, §7 (V) | **Not copied.** A size limit, and the edits in the key. |
 | The hand-made order lived in a file that looked like a search cache. | profile-directory §5.4 (S) | **Not copied.** |

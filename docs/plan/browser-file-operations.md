@@ -156,8 +156,8 @@ as **Export a Copy…**, which writes new files and does not change
 | Quality | As the source, or a named level, or a number | Automatic, Normal (85), Maximum, Minimum, Custom |
 | Edits | Applied, where pimio renders them all. Otherwise the copy is refused for that picture, with the reason. | Applied |
 | An unchanged picture | Copied byte for byte when nothing would change | The same, for an unedited JPEG |
-| Format | The source's own | JPEG; there is no choice of format (non-destructive §8) |
-| Metadata | Carried through libumm ([U19](libumm-upstream-requests.md#request-status)), with the colour profile. The capture time is unchanged, and none is invented. | Rebuilt; the profile is dropped, and a missing capture date is filled from the file's time (metadata-interop §3.3) |
+| Format | The source's own, where pimio can write it. Otherwise the user chooses one that it can, and the dialog says the format will change. | JPEG; there is no choice of format (non-destructive §8) |
+| Metadata | Carried through libumm into a copy that had to be encoded again, once [U19](libumm-upstream-requests.md#request-status) is delivered. Until then such a copy carries none, and the dialog says so before it runs. The colour profile is kept. A capture time is never changed or invented. | Rebuilt; the profile is dropped, and a missing capture date is filled from the file's time (metadata-interop §3.3) |
 | Names | The source's name. A clash gets `-001`, as Picasa's Save a Copy does. Optionally a number in front, to preserve the order shown. | "Add numbers to file names to preserve order" |
 | Destination | A folder the user chooses. What is already there is never deleted. | Exporting into an existing folder deletes its contents |
 | Videos | Copied whole | First frame, or the whole movie |
@@ -166,12 +166,19 @@ as **Export a Copy…**, which writes new files and does not change
 The numbers in front of names are one of the two ways to make a
 [custom order](custom-order.md#6-making-the-order-last) last.
 
+**Metadata waits for libumm.** Today's export writes pixels only. Under
+[decision 0008](../decisions/0008-libumm-metadata-engine.md) pimio does not
+copy metadata itself, so an encoded copy gains its metadata when U19 arrives,
+which is also what [Save to Disk](picasa-browser-editing.md#6-save-to-disk)
+waits for. A copy that needs no encoding is the source byte for byte, and so
+has everything from the start.
+
 ## 7. Verification
 
 `editing.browser_file_operations` (BL6c):
 
-- after a rename or a move, the picture shows the same edits, and Revert to
-  Original still restores its kept original;
+- after a rename or a move, the picture shows the same edits, and Revert
+  still restores its kept original;
 - a move to another folder carries the contact and album definitions its
   section names, and leaves the source's definitions in place;
 - a video's `.THM` companion follows a move and a rename;
@@ -189,8 +196,9 @@ The numbers in front of names are one of the two ways to make a
   the ini cannot carry are refused.
 
 Export a Copy (BL5): the folder is byte-identical afterwards; a copy of an
-unchanged picture is byte-identical to its source; the capture time and the
-colour profile survive; an existing destination loses nothing.
+unchanged picture is byte-identical to its source; the colour profile
+survives; an existing destination loses nothing. With U19 (BL6b): an encoded
+copy keeps its capture time and the rest of its metadata.
 
 ## 8. Unknowns
 

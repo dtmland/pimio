@@ -407,7 +407,8 @@ anything into a user's folder.
 - Watch `.picasa.ini` in each displayed folder and reload recipes when it changes.
 - [Export a Copy](browser-file-operations.md#6-export-a-copy): new files at
   a chosen size and quality, with no change to the folder or its ini. Names
-  can carry a number that preserves the order shown.
+  can carry a number that preserves the order shown. A copy that is encoded
+  again carries no metadata until U19 arrives, and the dialog says so.
 - A folder pimio cannot write to is browsed normally, and edit commands there
   say why they are unavailable.
 - One write queue per folder, shared by every tab and window.
@@ -602,10 +603,11 @@ Three steps, following
   other files reported; libraries refused. Until BL9, a source with Picasa edit data is
   reported before anything is copied.
 - Free space is checked first. Sources are never changed or deleted.
-- `--library <folder>` and the watched-folder scan are retired (Q16). A folder
-  path on the command line opens a Browser tab, and a library path opens a
-  Library tab. The [README](../../README.md), the
-  [library model](../library-model.md), and the
+- `--library <folder>` and the watched-folder scan are retired (Q16). A
+  library path on the command line opens that library in a Library tab. A
+  folder path opens a Browser tab once BL4a has shipped; before that it is
+  refused with a message, and never imported. The [README](../../README.md),
+  the [library model](../library-model.md), and the
   [manual checklist](../manual-testing.md) describe the old option and change
   with it.
 - The import plan, confirmation, and record have a place for the conversion
@@ -951,7 +953,7 @@ Follows BL2, because the viewer and inspector live inside the frame.
   with a changed crop asks Apply Changes, Discard Changes, or Cancel.
 - Undo and Redo as buttons, menu items that name the step, and shortcuts. A
   library has one undo list shared by its tabs; a Browser tab has its own.
-  In the editor, Undo reaches steps from earlier sessions.
+  In a Browser tab's editor, Undo reaches steps from earlier sessions.
 - Compare with the unedited picture. The state line.
 - The Save to Disk, Revert, and Save confirmations, and Save to Disk from a
   group header.
@@ -1127,8 +1129,11 @@ verifying the libumm transition:
   notarization are separate controlled release operations.
 - Complete the [dependency and legal review](../dependency-bom.md), including
   HEVC patents, GPL-3.0 distribution with corresponding source, pimio's
-  `LICENSE`, and bundled ExifTool. Confirm [platform policy](../supported-platforms.md)
-  and sign off the [manual checklist](../manual-testing.md) on each platform.
+  `LICENSE`, and bundled ExifTool. Q18 decided that patents do not limit
+  which codecs pimio ships, so for them the review records the position
+  taken; it does not reopen the choice. Confirm
+  [platform policy](../supported-platforms.md) and sign off the
+  [manual checklist](../manual-testing.md) on each platform.
 - Resolve interrupted first-push recovery or explicitly accept the risk for
   1.0. The [current acceptance](../decisions/0006-local-first-lore-topology.md)
   covers alpha only.

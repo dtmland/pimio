@@ -128,6 +128,8 @@ undo step.
   - the view scrolls when the pointer nears its top or bottom edge.
 
   With reduced motion, the tiles stay still and only the marker shows.
+  The marker is the requirement and the moving tiles are the aim: #123 asks
+  for the spirit of Picasa's feedback, not its exact animation.
 - **Drop** puts the pictures in the gap. **Escape**, or a drop outside any
   target, cancels, and every tile returns to its place.
 - **Nothing in the folder is touched.** A move changes only the arrangement.
@@ -246,8 +248,9 @@ defines it. This design sets what it must do:
   it will change, and the space this needs. In Browser mode the first write
   to a file keeps its original
   ([Q9](picasa-browser-editing.md#7-metadata-edits-in-browser-mode)).
-- **It can be undone:** in Browser mode in the session and by Revert to
-  Original; in a library before Save and through history afterwards.
+- **It can be undone:** in Browser mode with Undo during the session and
+  with Revert afterwards; in a library before Save, and through the item's
+  history afterwards.
 - **It works on a folder, a day, or a selection**, in either mode.
 
 Afterwards pimio offers to switch the tab to Date taken and clear the
