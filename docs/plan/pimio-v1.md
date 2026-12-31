@@ -40,8 +40,15 @@ of BL0–BL10 ships before 1.0** (design question Q6).
   recipes in the folder's `.picasa.ini` until Save to Disk, which keeps the
   original in `.picasaoriginals`, with Undo Save and Revert. Folders stay
   usable in Picasa. Save to Disk starts with JPEG; other formats follow, each
-  saved in its own format. Moving, renaming, and deleting a picture carry its
-  edits with it.
+  saved in its own format. [Moving and renaming](browser-file-operations.md)
+  a picture carry its edits and its original with it, and a folder moves as
+  one unit.
+- [Folders are listed](browser-folders.md) as a tree or by date, and a folder
+  can be shown with everything below it as one scroll, as in Picasa. A
+  [review](picasa-review.md) records what pimio takes from Picasa.
+- Pictures can be put in a [hand-made order](custom-order.md), in a folder or
+  within a day of a library, and that order can be written into their
+  capture times.
 - A pimio library is a folder named `<name>.pimio` and is a distinct object.
   Browser mode does not scan into it, offers to open it, and never edits files
   inside it.
@@ -293,6 +300,8 @@ encoder's own licence must still be compatible with GPL-3.0.
    library adds one history entry and can be cancelled or interrupted without
    leaving a partial import. After an edit saved in Picasa is imported, or an
    item is converted, its original can still be restored and exported.
+   Pictures arranged by hand keep that order, and it can be written into
+   their capture times.
 9. *(Proposed.)* The interface passes its checklist on each platform: it can
    be used from the keyboard alone, every control is named for screen readers,
    light and dark themes both work, and menus, shortcuts, and dialogs follow

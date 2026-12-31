@@ -213,6 +213,7 @@ did, never commits.
 | Import | "Imported 5,000 items from Pictures/2024" | New items |
 | Import, saved-in-Picasa step | "Kept 212 edits saved in Picasa" | Bytes of those items ([Picasa import](picasa-library-import.md#5-checkpoints)) |
 | Save | "Changed 14 items" | Metadata, recipes |
+| Arrange | "Arranged 14 items" | Their places within a day ([custom order](custom-order.md#52-library-mode-in-the-library)) |
 | Import, conversion step | "Converted 312 videos from Pictures/2024 to MP4" | Bytes and format of those items ([section 6.6](#66-conversion-follows-the-import)) |
 | Convert | "Converted 312 videos to MP4" | Bytes and format |
 | Revert, restore | "Reverted 3 items to their originals" | Bytes and recipes |
@@ -384,8 +385,9 @@ For storage and history they mean:
     replacing a file;
   - whether LORE can prune history.
 - **Decision 0012** records commit on import, one checkpoint per import, the
-  working folder and its recovery rules, operations in checkpoints, and the
-  item model. It revises 0004 for imports and builds on 0005.
+  working folder and its recovery rules, operations in checkpoints, the
+  item model, and how an arrangement is stored. It revises 0004 for imports
+  and builds on 0005.
 - **Decided:** [Q16](browser-and-library-modes.md#2-maintainer-decisions)
   (sources are not watched) and Q17 (conversion follows the import).
 

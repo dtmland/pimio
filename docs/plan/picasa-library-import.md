@@ -11,6 +11,7 @@
 
 Format references ("ini §6", "non-destructive §4") point into the
 [picasa-legacy specification](https://github.com/dtmland/picasa-legacy/tree/main/docs/storage).
+The [Picasa review](picasa-review.md) gives the tag of each fact used here.
 
 ## 1. Summary
 
@@ -55,7 +56,11 @@ the edits already written into the picture but still listed as waiting.
 ## 3. Classifying each picture
 
 #119 lists four states. The specification shows more, and each needs a rule.
-"Edit keys" are `filters`, `crop`, `rotate`, `flipped`, and `text`. The
+"Edit keys" are `filters`, `crop`, `rotate`, `flipped`, and `text`, and they
+count only when they hold an edit that is waiting, by the
+[one test](picasa-browser-editing.md#what-counts-as-an-edit) Browser mode
+uses. A `rotate(0)` left behind by Picasa, an empty `flipped`, and a text
+overlay that is switched off are not edits. The
 `retouch` and `redeye` entries of a chain are markers for pixels Picasa has
 already written, not edits waiting to be applied (non-destructive §4).
 
@@ -70,7 +75,7 @@ already written, not edits waiting to be applied (non-destructive §4).
 | 7 | Kept original in a legacy `Originals` folder with no ini | A picture of the same name beside the folder; no record of the edits | As 3, with the applied edits unknown |
 | 8 | An original with no picture beside it | A file only in `.picasaoriginals`, or only in an `Originals` folder whose own ini describes it | Not imported by default. Listed, with "Import these too". It may be a picture the user deleted. |
 | 9 | A section with no file | An ini section only | Ignored and counted |
-| 10 | Content that does not match the extension | For example a `.png` holding JPEG data, which Picasa's Save produces for non-JPEG files (non-destructive §3.1) | Imported as it is. The record notes the real format, and exports use the matching extension. |
+| 10 | Content that does not match the extension | For example a `.png` holding JPEG data. Picasa's Save writes JPEG data under the file's own name (non-destructive §3.1, §3.2), and one catalogue the specification examined holds 33 such files (supported-file-types §2.3). | Imported as it is. The record notes the real format, and exports use the matching extension. |
 
 A file changed by another program after Picasa saved it cannot be told apart
 from state 3. It is imported as state 3.
@@ -159,6 +164,13 @@ maintainer accepted this (Q15).
 The import summary counts each state, each unsupported operation, the
 originals with no picture, and everything skipped.
 
+**"Nothing" means nothing that is in the folders.** Picasa kept some things
+only in its own database, and an import of folders cannot bring them: faces
+that were never named, its suggestions for names, the hand-made order of
+pictures ([custom order](custom-order.md#2-what-picasa-did)), and the
+password of its Hidden Folders (profile-directory §8). pimio does not read
+Picasa's database.
+
 Mapping Picasa's captions, keywords, or geotags onto pimio's canonical
 metadata would write into the files. That is a separate, explicit command for
 later, and needs the maintainer's approval under
@@ -246,6 +258,6 @@ unsaved edits, and what is kept, before BL9 starts.
 | Whether a file in an originals folder with no picture was deleted on purpose | Do not import by default; list it (state 8) |
 | A picture changed by another program after Picasa saved it | Import as saved (state 3) |
 | An originals-folder section whose file is missing | Ignore the section; classify by what exists |
-| Which crop key Picasa honours (non-destructive §10.7) | Use the chain's entry, and report a mismatch |
+| Which crop key Picasa honours (non-destructive §10.7) | Use the chain's last `crop64` when the `crop=` key agrees with it. Where they differ, or the key is missing, keep both as raw tokens and show the badge: the one measurement points to the key (filters §2.4). |
 | The unit of video trim points (ini §14.4) | Keep raw |
 | How large a two-checkpoint import can be | Spike S5 |

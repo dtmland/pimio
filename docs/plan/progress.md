@@ -5,6 +5,9 @@
 [UX0](pimio-v1-implementation.md#ux0--interface-decisions-and-prototype).**
 The design is complete enough to start the decisions and spikes. The maintainer
 has answered [Q1–Q19](browser-and-library-modes.md#2-maintainer-decisions).
+A [review of how Picasa worked](picasa-review.md) has since refined Browser
+mode and raised one question,
+[Q20](browser-and-library-modes.md#14-open-questions-and-defaults).
 All of BL0–BL10 ships before 1.0. Verifying the release archives (M7–M8)
 follows this stream: the libumm integration passed
 [three-platform CI](https://github.com/dtmland/pimio/actions/runs/47491359085),
@@ -14,7 +17,7 @@ but the packaged app still needs checking on Linux, Windows, and macOS.
 
 | Increment | Status | What's left |
 | --- | --- | --- |
-| [BL0–BL10 · Browser and Library modes](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) | Designed; not started | Windows and tabs; Browser mode with Picasa-compatible edits; library import, timeline, and history; capability labels; Picasa import; conversion. Required for 1.0. Needs libumm request U19 and spikes S1–S8. See the [overview](browser-and-library-modes.md). |
+| [BL0–BL10 · Browser and Library modes](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) | Designed; not started | Windows and tabs; Browser mode with folders by tree or by date, Picasa-compatible edits, and file commands that carry them; a hand-made order ([#123](custom-order.md)); library import, timeline, and history; capability labels; Picasa import; conversion. Required for 1.0. Needs an answer to Q20, libumm request U19, and spikes S1–S8. See the [overview](browser-and-library-modes.md). |
 | [UX0–UX5 · Interface](pimio-v1-implementation.md#interface-stream-ux0ux5) | Designed; not started | One visual system, a standard application frame, selection and commands, the editor, activity and history, and an accessibility pass. BL2 and BL4 build on UX1 and UX2. See the [interface design](interface-design.md). |
 | [M7–M8 · Metadata](pimio-v1-implementation.md#metadata-release-checks-m7-and-m8) | In progress | Verify bundled ExifTool, missing-backend behavior, notices, and source in release archives. Cleanup is done; M8 waits for M7. |
 | [9 · Time and organization](pimio-v1-implementation.md#increment-9--timestamp-repair-and-organization-workflows) | Not started | Batch shifts, redistribution, drag-and-drop ordering, timezone and group suggestions |
@@ -24,7 +27,7 @@ but the packaged app still needs checking on Linux, Windows, and macOS.
 
 ## Follow-ups and risks
 
-- **Browser and Library modes:** four results can change the design.
+- **Browser and Library modes:** five results can change the design.
   - Spike S1 (two libraries in one process) decides whether several libraries
     can be open at once.
   - Spike S6 decides whether an item's earlier versions can be read back from
@@ -36,6 +39,16 @@ but the packaged app still needs checking on Linux, Windows, and macOS.
   - Conversion needs encoders. Q18 settled that pimio uses the best codecs;
     spike S8 chooses them and shows they can be built and shipped on every
     platform. Conversion on import (Q17) waits for them.
+  - Spike S4 checks pimio's reading of Picasa's files against a real
+    Picasa 3.9 where one is available: the frame of a crop on a rotated
+    picture, and whether an edit pimio removed comes back from Picasa's
+    database. The first gates BL5's authoring and the second BL6b
+    ([unknowns](picasa-review.md#20-unknowns-that-pimio-depends-on)).
+- **Pictures edited in Picasa:** most carry edits pimio cannot render at
+  first. They show their rotation and crop with a badge, lose nothing, and
+  cannot be saved to disk from pimio until the
+  [next renderers](picasa-browser-editing.md#which-picasa-edits-to-render-next)
+  land.
 - **Interface:** the work is large. It starts with a prototype (UX0) so the
   look is agreed before screens are built.
 - **Save to Disk for formats other than JPEG** is required follow-up work after

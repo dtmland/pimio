@@ -29,7 +29,7 @@
 
 | Capability | Meaning | What decides it |
 | --- | --- | --- |
-| Listed | pimio treats the file as a photo or video | Today, its extension is on pimio's list, or libumm says it can read the file (`scanner.cpp:58,309`). BL8 adds a check by the renderers for files neither recognizes. |
+| Listed | pimio treats the file as a photo or video | Today, its extension is on pimio's list, or libumm says it can read the file (`scanner.cpp:58,309`). BL8 adds a check by the renderers for files neither recognizes. Content decides where a name misleads: a Picasa movie project is named `.mxf` and holds XML. |
 | Viewable | A thumbnail and a preview can be made | The renderers: Qt's image readers with the bundled plugins, and Qt Multimedia for video. Known only by trying, so the result is cached. |
 | Metadata readable | Its metadata can be shown | libumm |
 | Metadata writable | Canonical properties can be changed | libumm's access report for that file: in the file, in a sidecar, or not at all, with a reason. The detail view already shows this. |
