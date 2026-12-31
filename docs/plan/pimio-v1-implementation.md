@@ -848,13 +848,16 @@ Rules for the whole increment:
   load a database pimio built from the boundary data, and compare a fixed list
   of places and a random sample with stored reference results. Outcome:
   decision T3.
-- Decision 0018, the capture time model and order (T1), before 9a. Decision
-  0019, time zone data and components (T2–T4), before 9b.
+- Decisions 0018, the capture time model and order (T1), and 0019, time zone
+  data and components (T2 and T4), before 9a. S10's result adds the lookup
+  (T3) to 0019 before 9d.
 - Requests U20–U25 filed with libumm and tracked in the
   [upstream tracker](libumm-upstream-requests.md) (T5).
 
-**9a, time model and order**
+**9a, time model, rules, and order** (needs S9)
 
+- The rules engine and its data, behind `core::TimeZoneRules`. It never reads
+  the computer's time zone.
 - `CaptureTime` carries its precision. An item's place on the timeline is its
   instant when the offset is known, and its clock time read in the home time
   zone when it is not, marked as assumed. Until a home time zone is accepted,
@@ -874,15 +877,15 @@ Rules for the whole increment:
   was set to. The first adds an offset and leaves the clock time alone. When
   the two differ, the clock time moves by the difference between the zones on
   that date.
-- The rules engine and its data, behind `core::TimeZoneRules`; a searchable
-  city and zone picker; an offset as a last resort.
+- A searchable city and zone picker, with an offset as a last resort.
 - A clock time that happened twice, or never, gives two candidates and no
   choice by pimio. Items that already record an offset are skipped unless the
   user includes them.
 - In a library, the Save records the job, its inputs, the choices made, and
   the data versions in the checkpoint's operation.
 - **Interface:** the dialog, and the inspector's date control from UX2 showing
-  precision, offset, and "time zone not recorded".
+  precision, offset, and "time zone not recorded". Changing a clock time keeps
+  the recorded offset in view and says when it no longer fits.
 
 **9c, shift and set** (needs U20 and U21)
 

@@ -56,7 +56,7 @@ are those of the IANA database. Rows 1 to 4 are the cases #126 names.
 | 8 | Asia/Kolkata | 2023-06-01 12:00 | `+05:30` | Half-hour offset |
 | 9 | Australia/Lord_Howe | 2023-01-15 12:00 | `+11:00` | Daylight saving of half an hour |
 | 10 | Australia/Lord_Howe | 2023-04-02 01:45 | Two candidates: `+11:00`, `+10:30` | A half-hour fold |
-| 11 | Pacific/Chatham | 2023-01-15 12:00 | `+13:45` | Largest quarter-hour offset |
+| 11 | Pacific/Chatham | 2023-01-15 12:00 | `+13:45` | Quarter-hour offset with daylight saving |
 | 12 | America/St_Johns | 2023-01-15 12:00 | `−03:30` | Negative half-hour offset |
 | 13 | America/Caracas | 2010-01-15 12:00 | `−04:30` | In force only from 2007 to 2016 |
 | 14 | America/New_York | 2000-03-20 12:00 | `−05:00` | Before 2007, daylight saving began in April |
@@ -77,7 +77,7 @@ are those of the IANA database. Rows 1 to 4 are the cases #126 names.
 | 29 | America/Indiana/Indianapolis | 2000-07-01 12:00 | `−05:00` | Most of Indiana had no daylight saving before 2006 |
 | 30 | Asia/Pyongyang | 2016-06-01 12:00 | `+08:30` | In force only from 2015 to 2018 |
 | 31 | Europe/Oslo | 1959-06-01 12:00 | `+02:00` with the pre-1970 data; `+01:00` without | Depends on how the data was built (section 2.5) |
-| 32 | Asia/Tokyo | 1950-07-01 12:00 | `+10:00` | Before 1970 |
+| 32 | Asia/Tokyo | 1950-07-01 12:00 | `+10:00` | Before 1970: Japan's daylight saving of 1948 to 1951 |
 | 33 | America/New_York | 1880-06-01 12:00 | `−04:56:02` | Before standard time: an offset with seconds |
 | 34 | Mars/Olympus_Mons | 2023-01-15 12:00 | Not a zone | An unknown name |
 
@@ -192,7 +192,9 @@ OpenStreetMap; its code is MIT.
 - **Size.** The full set with oceans is 89,174,185 bytes as a zipped
   shapefile, and 132,775,396 bytes unpacked.
 - **What it is not.** The polygons carry no dates. They are today's borders.
-- **Overlaps are deliberate** where two clock times are in use (section 3.3).
+- **Overlaps are deliberate.** The project lists 26 expected overlaps. Most
+  are disputed borders. For Xinjiang it says: "Xinjiang time might be used by
+  some locals in Xinjiang." Section 3.3 shows two of them.
 
 ### 3.2 Two implementations compared
 
@@ -399,7 +401,7 @@ Increment 9 turns this section into tests. Tiers are those of the
 | Winter and summer | Rows 1 and 2, "taken in" New York | One candidate each. After Apply the file reads 12:00 `−05:00` and 12:00 `−04:00`. |
 | Repeated hour | Row 3 | Status "Needs your choice", with both instants shown. Apply without a choice leaves the file byte-identical. Choosing the second writes `−05:00`. |
 | Missing hour | Row 4 | Status "Needs your choice", with both offsets and their meanings (07:30 UTC, 06:30 UTC). The clock time stays 02:30 whichever is chosen. |
-| pimio's own fixtures | `jpeg-exif-dst-fold.jpg` and `jpeg-exif-dst-gap.jpg`, "taken in" London | The same two outcomes: 2019-10-27 01:30 has `+01:00` then `+00:00`; 2019-03-31 01:30 has none. |
+| pimio's own fixtures | `jpeg-exif-dst-fold.jpg` and `jpeg-exif-dst-gap.jpg`, "taken in" London | The same two outcomes: 2019-10-27 01:30 happened twice, at `+01:00` and then `+00:00`; 2019-03-31 01:30 never happened. |
 | Offset that is not a whole hour | Rows 6, 9, 11, 12 | One candidate each; written and read back exactly |
 | Older date | Rows 15 and 17 | `−05:00` and `+01:00`, with no warning |
 | Before 1970 | Row 31 | `+02:00`, with the "before 1970" warning |
@@ -413,7 +415,7 @@ Increment 9 turns this section into tests. Tiers are those of the
 | A metadata conflict | `jpeg-exif-offset.jpg` with its conflicting sidecar | The conflict is settled first |
 | Mixed batch | Items with an offset, without one, with a year only, a BMP, a read-only file, and row 3 | Each has its own status. Apply changes exactly the eligible ones, reports the counts, and leaves the rest byte-identical. |
 | Data update after confirmation | Row 31 applied with the pre-1970 data, then the data replaced by the default build | The item still reads `+02:00` and keeps its place. Nothing changes without Apply. With Oslo coordinates, the "does not match location" filter now lists it. |
-| Order across zones | Tokyo 2023-07-15 09:00 `+09:00`; London 2023-07-15 01:15 `+01:00`; New York 2023-07-14 21:30 `−04:00`; and 2023-07-15 02:30 with no offset, home zone Europe/Paris | By instant: Tokyo (00:00 UTC), London (00:15), the assumed item (00:30), New York (01:30). With no home zone accepted: New York, London, the fourth item, Tokyo. Day groups: New York under 14 July, the rest under 15 July. |
+| Order across zones | Tokyo 2023-07-15 09:00 `+09:00`; London 2023-07-15 01:15 `+01:00`; New York 2023-07-14 21:30 `−04:00`; and 2023-07-15 02:30 with no offset, home zone Europe/Paris | In a view with no groups: Tokyo (00:00 UTC), London (00:15), the assumed item (00:30), New York (01:30). Grouped by day: 14 July holds New York; 15 July holds Tokyo, London, and the assumed item, in that order. With no home zone accepted: New York, London, the fourth item, Tokyo. |
 | Equal and missing | Two items at one instant; an item with no capture date | Ties by clock time, then id, ascending in both directions. The undated item sits at its file date, marked, wherever the computer is. |
 | Save and reload | Apply, Save, close, reopen | The record and the file read the same values. A projection rebuilt from the store gives the same order. |
 | Unsupported write | A type libumm cannot write; ExifTool missing for a HEIC or a video; the 72-byte HEIC of section 4.5 | "Cannot be written", with libumm's reason, or a failure found by the read-back. Never counted as changed. |
@@ -483,6 +485,8 @@ them.
 - IANA time zone database, release 2026f, from
   [eggert/tz](https://github.com/eggert/tz): `theory.html`, `Makefile`,
   `backward`, `backzone`, `northamerica`.
+- Unicode CLDR release 46, `common/supplemental/windowsZones.xml`, for the
+  mapping between Windows zones and IANA zones.
 - [CCTZ](https://github.com/google/cctz) at `c05f02a`;
   [Howard Hinnant's date](https://github.com/HowardHinnant/date) at `v3.0.6`,
   whose file list in `src/tz.cpp` omits `backzone`.
@@ -490,7 +494,9 @@ them.
   2026f; [ZoneDetect](https://github.com/BertoldVdb/ZoneDetect) at `81ede72`;
   [tzf-rs](https://github.com/ringsaturn/tzf-rs) and
   [tzf-dist](https://github.com/ringsaturn/tzf-dist);
-  [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+  [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); Google's
+  [client library](https://github.com/googlemaps/google-maps-services-js),
+  `src/timezone.ts`, for its statement about history.
 - [libumm](https://github.com/dtmland/libumm) 0.3.2:
   `docs/reconciliation-policy.md`, `include/umm/value.hpp`,
   `src/core/write_sync.cpp`, `registry/casts/`.
