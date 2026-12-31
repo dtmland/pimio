@@ -144,7 +144,9 @@ neither is needed as stated:
   to MP4", with the checkpoint that holds the WMV, its fingerprint, and its
   format.
 - Later edits to the MP4 are ordinary checkpoints on the same item.
-- **Revert to Original** makes the WMV current again, as a new checkpoint.
+- **Revert to Original** makes the WMV current again, as a new checkpoint,
+  keeping the item's metadata where the WMV can hold it
+  ([revert rules](library-storage-and-history.md#4-items-versions-and-relationships)).
   **Export Original…** copies it out without changing anything.
 
 Inside the library the two files do have different names, as #121 expects.

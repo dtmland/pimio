@@ -167,8 +167,9 @@ files.
 ## 9. After the import
 
 - A saved picture shows as Picasa left it. Its history lists "Original" and
-  "Saved in Picasa". **Revert to Original** makes the original current again;
-  **Export Original…** copies it out.
+  "Saved in Picasa". **Revert to Original** makes the original picture current
+  again and keeps the item's metadata; **Export Original…** copies the
+  original out exactly.
 - A picture with unsaved edits shows them, where pimio can render them.
   **Undo All Edits** clears the recipe.
 - Importing the same folder again adds nothing: every file matches an item's
@@ -194,6 +195,9 @@ file, until the user converts or reverts.
   complete import or none after the next open.
 - The source tree is byte-identical before and after, with the same timestamps.
 - A second import of the same folder adds no items.
+
+Decision 0017 records the states, the two checkpoints, the treatment of
+unsaved edits, and what is kept, before BL9 starts.
 
 ## 12. Unknowns and pimio's conservative answer
 

@@ -250,8 +250,8 @@ The names are proposals; BL0 settles them.
 | --- | --- |
 | Process | Workspace persistence, single instance, library registry and runtimes, settings, libumm worker, one thumbnail memory budget, image provider, capability answers |
 | Window | Tab strip, menus, geometry, which tab is active |
-| Tab | Mode, location, view state, tile model, selection, undo list, edit service (Browser) or lease (Library) |
-| Library runtime | Store, projection, job queue, importer, history, unsaved edits shared by all of its tabs. All writes to one library go through one queue. |
+| Tab | Mode, location, view state, tile model, selection, edit service and undo list (Browser) or lease (Library) |
+| Library runtime | Store, projection, job queue, importer, history, and the unsaved edits and undo list shared by all of its tabs. All writes to one library go through one queue. |
 
 ### 6.1 Modules
 
@@ -412,15 +412,15 @@ BL numbers are unchanged; BL6 and BL7 are now delivered in lettered steps.
 | UX1 | Design system and commands | UX0, BL1a |
 | BL2 | Windows, tabs, workspace, single instance | BL1, UX1 |
 | BL3 | Library probe | BL1 (alongside BL2) |
-| UX2 | Grid interaction, viewer, inspector, search | UX1 (alongside BL2 and BL3) |
-| BL4 | Browser mode, read-only | BL2, BL3, UX2 |
+| UX2 | Grid interaction, viewer, inspector, library search | UX1, BL2 |
+| BL4 | Browser mode, read-only | BL3, UX2 |
 | BL5 | Picasa edit files and non-destructive edits | BL4 |
 | BL6a | Metadata edits in Browser mode | BL5 |
 | BL6b | Save to Disk, Undo Save, Revert | BL5, U19 |
 | BL6c | Move, rename, and delete in Browser mode | BL5 |
 | UX3 | Editor | UX2; delivered with BL5 and BL6 |
-| BL7a | Library import | BL2, BL3, spike S5 |
-| BL7b | Timeline and library search | BL7a |
+| BL7a | Library import | BL3, UX2, spike S5 |
+| BL7b | Timeline | BL7a |
 | BL7c | Item versions and history | BL7a, spike S6 |
 | UX4 | Activity, import, and history interface | UX2; delivered with BL7 |
 | BL8 | Capability labels and per-mode operations | BL4, BL7a |
@@ -428,8 +428,9 @@ BL numbers are unchanged; BL6 and BL7 are now delivered in lettered steps.
 | BL10 | Format conversion | BL7c, BL8, spike S8 |
 | UX5 | Accessibility, translation readiness, and polish | everything above; before Increment 12 |
 
-Three tracks can run in parallel after BL3: Browser (BL4–BL6), Library (BL7),
-and Interface (UX2–UX4). Useful milestones:
+The frame (BL2) comes before the grid, viewer, and inspector that live in it
+(UX2). After UX2 and BL3, two tracks can run in parallel: Browser (BL4–BL6,
+with UX3) and Library (BL7, with UX4). Useful milestones:
 
 - **Foundations:** BL0, UX0, BL1, UX1.
 - **Both modes usable:** add BL2, BL3, UX2, BL4, BL7a, BL7b.

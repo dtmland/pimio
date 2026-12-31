@@ -58,7 +58,7 @@ to change get a backup, and only immediately before the write.
 | Save to Disk | File ▸ Save | backed up, then replaced by the rendered JPEG | Edit keys move to the originals section; the main section keeps `backuphash`. | yes, "A backup of this file will be made", with "Don't ask again" |
 | Undo Save | Undo Save | original bytes and mtime restored; backup deleted | Edit keys move back; the originals section is removed. | no |
 | Revert to Original | File ▸ Revert | as Undo Save | as Undo Save | yes |
-| Edit metadata | caption setter, Adjust Date and Time | written in place through libumm | none (section 7) | the first time per file, with the space a backup needs |
+| Edit metadata | caption setter, Adjust Date and Time | written in place through libumm | none (section 7) | once per folder, with the space the kept originals need; "Don't ask again" is offered |
 
 Library mode keeps its own word, **Save**, for a Lore checkpoint. Browser mode
 uses Picasa's **Save to Disk** so the two never look alike.
@@ -239,9 +239,10 @@ dependency and needs a review first.
   time: browsing, viewing, rotating, or cropping (which only change
   `.picasa.ini`) never copy a file. A file that already has an original is not
   copied again, so later writes keep the first original. Revert to Original
-  then undoes both metadata and baked edits. The confirmation shows how much space the backups
-  will take. For a batch, such as Increment 9's timestamp shifts, it shows the
-  total. Picasa itself keeps no copy for these writes.
+  then undoes both metadata and baked edits. pimio asks once per folder, not
+  once per file, and shows the space the kept originals will take. For a
+  batch, such as Increment 9's timestamp shifts, it shows the total. Picasa
+  itself keeps no copy for these writes.
 - **In-session undo.** pimio keeps each previous value in memory and can write it
   back while the tab stays open.
 - **Picasa's metadata keys** (`star`, `caption`, `keywords`, `geotag`, `faces`,

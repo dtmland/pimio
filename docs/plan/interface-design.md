@@ -134,8 +134,8 @@ a test enforces that.
   UX0 chooses the set. It must be licensed for redistribution with a
   GPL-3.0 binary, and listed in the [dependency list](../dependency-bom.md).
   UX0 also chooses how icons are drawn (SVG through Qt SVG, or an icon font)
-  and proves it in a packaged build on each platform, because a new Qt module
-  or asset type is a build change in every context.
+  and proves it in a packaged build on each platform (spike S7), because a new
+  Qt module or asset type is a build change in every context.
 - **The application icon** is needed in each platform's format and in the
   window title bar. That is packaging work in every build context.
 - **Photo colours.** UX0 assesses converting photos that carry a colour profile
@@ -260,10 +260,10 @@ With several items selected, the viewer steps through the selection only.
 The [1.0 plan](pimio-v1.md#metadata-and-chronological-organization) promises
 search and filtering, and no remaining increment owned their interface. The
 toolbar gets a search field and filter buttons: type (photo, video), rating,
-starred, edited, and date range. Filters combine, as Picasa's do. A Browser
-tab filters the folders it shows. A Library tab searches the whole library
-through the projection, which already has the queries (`searchText`,
-`idsWithKind`, `idsWithMinimumRating`).
+starred, edited, and date range. Filters combine, as Picasa's do. A Library
+tab searches the whole library through the projection, which already has the
+queries (`searchText`, `idsWithKind`, `idsWithMinimumRating`), so UX2 can
+deliver it. A Browser tab filters the folders it shows, from BL4.
 
 ### 6.5 Empty and unusual states
 
@@ -335,7 +335,7 @@ and Help (gui/menus §2). pimio keeps that shape:
 | Edit | Undo, Redo, Select All, Select None, Invert Selection, Find…, Preferences… |
 | View | Grid, Viewer, Editor; thumbnail size; Sort By ▸; Group By ▸; Thumbnail Caption ▸; Sidebar, Inspector, Filmstrip; Full Screen |
 | Folder (Browser tabs) or Library (Library tabs) | Browser: Reveal, Save Folder to Disk, Import into Library ▸, Create Library from This Folder. Library: Import ▸, Rename…, Move…, Back Up…, Restore…, Close Library. |
-| Picture | Open, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, Convert…, Reveal in File Manager, Copy Path, Move to Trash or Remove from Library, Information |
+| Picture | Open, Open in Default Program, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, Convert…, Reveal in File Manager, Copy Path, Move to Trash or Remove from Library, Information |
 | Tools | Metadata Setup, Clear Caches, Library Health, Activity |
 | Window (macOS) | The platform's window list |
 | Help | Keyboard Shortcuts, pimio Help, Report a Problem, About pimio |
@@ -366,7 +366,14 @@ it is harmless. On macOS, Cmd replaces Ctrl.
 
 ### 9.4 Undo
 
-Each tab has one undo list, and the Edit menu names the step ("Undo Rotate").
+Undo follows what is being edited, and the Edit menu names the step ("Undo
+Rotate").
+
+- **A library has one undo list**, shared by all of its tabs, because its
+  unsaved changes are shared too.
+- **A Browser tab has its own list.** An entry is dropped if the picture or its
+  `.picasa.ini` section is changed from elsewhere, including from another
+  tab.
 
 | Undone with Ctrl+Z | Reached another way |
 | --- | --- |
@@ -514,7 +521,7 @@ Using the tiers in the [testing guide](../testing.md):
 | --- | --- | --- |
 | UX0 | Decisions 0015 and 0016, and a prototype of the frame, grid, viewer, and inspector with sample data on all three platforms | With BL0 |
 | UX1 | `Pimio.Ui`, command definitions, the gallery, the rule tests, the application icon; today's screens restyled with no change in behaviour | After BL1a, before BL2 |
-| UX2 | Selection, context menus, shortcuts, tooltips, drag out; group headers and badges; the new viewer; the inspector; search and filters | Alongside BL2 and BL3, before BL4 finishes |
+| UX2 | Selection, context menus, shortcuts, tooltips, drag out; group headers and badges; the new viewer; the inspector; library search and filters | After BL2, before BL4 and BL7 |
 | UX3 | The editor: rotate, crop, undo and redo, compare, state line, Save to Disk and Revert | With BL5 and BL6 |
 | UX4 | Activity panel and notifications; the import steps; the timeline sidebar; item history; library commands | With BL7 |
 | UX5 | The accessibility pass, translation readiness, platform review, and the fluidity measurements | Before Increment 12 |

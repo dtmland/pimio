@@ -14,8 +14,8 @@ not just the index. Never modify originals without an explicit supported write.
 **Order of work:** the Browser and Library modes stream (BL0–BL10) and the
 interface stream (UX0–UX5) come first, in the order of the
 [dependency table](browser-and-library-modes.md#10-increments). M7–M8 and
-increments 9–12 follow. After BL3, three tracks can run in parallel: Browser
-(BL4–BL6), Library (BL7), and Interface (UX2–UX4).
+increments 9–12 follow. After UX2 and BL3, two tracks can run in parallel:
+Browser (BL4–BL6, with UX3) and Library (BL7, with UX4).
 
 ## Browser and Library modes (BL0–BL10)
 
@@ -223,6 +223,7 @@ opening pimio from each OS file manager while it is running.
   libraries (the same id twice) are reported, and the user chooses one.
 - One shared exclusion rule for discovery and import: library directories,
   `.lore`, store internals, and Picasa originals folders.
+- Decision 0011.
 
 **Automated acceptance**
 
@@ -410,11 +411,11 @@ Three steps, following
 - **Interface:** the import confirmation, the "Importing" group, and the
   summary, from UX4.
 
-**BL7b, timeline and library search**
+**BL7b, timeline**
 
 - Timeline navigation (years, months, days, Undated, jump to a date) with the
   partial-date rule, replacing the folder tree in Library tabs.
-- Search and filters over the whole library, through the projection.
+- A date-range filter beside the search and filters UX2 delivered.
 
 **BL7c, item versions and history**
 
@@ -422,8 +423,8 @@ Three steps, following
   checkpoint, as S6 established.
 - Records carry their origin and earlier states
   ([item model](library-storage-and-history.md#4-items-versions-and-relationships)).
-- Revert to Original, Restore, Export Original, Undo Import, and Remove from
-  Library.
+- Revert to Original, which keeps the item's metadata unless the user chooses
+  otherwise; Restore; Export Original; Undo Import; and Remove from Library.
 - **Interface:** the item's history in the inspector and the library's recent
   operations, from UX4.
 
@@ -444,10 +445,12 @@ Three steps, following
 - Dropping files, folders, mixed items, and nested libraries.
 - `projection.timeline`: full, year-only, year-month, and missing dates; time
   zones near midnight; an empty library.
-- `lore.item_versions`: after metadata is written into an item, Revert to
-  Original restores the imported bytes exactly; the reverted state can itself
-  be restored; Export Original changes nothing in the library; all of this
-  still holds after a backup and restore and a move.
+- `lore.item_versions`: after metadata is written into an item, Export
+  Original yields the imported bytes exactly and changes nothing in the
+  library. Revert to Original with "discard metadata changes" makes those
+  bytes current; without it, the picture data matches the original and the
+  canonical metadata matches the item's. A reverted state can itself be
+  restored. All of this still holds after a backup and restore and a move.
 - Undo Import removes exactly that import's items, and asks about items changed
   since.
 
@@ -613,6 +616,8 @@ run alongside the BL increments, which name the interface work they depend on.
 
 ### UX2 — Grid interaction, viewer, inspector, and search
 
+Follows BL2, because the viewer and inspector live inside the frame.
+
 **Deliverables**
 
 - A selection model in `pimio::tiles`, with the
@@ -623,7 +628,8 @@ run alongside the BL increments, which name the interface work they depend on.
 - The viewer inside the tab: zoom, pan, filmstrip, and full screen.
 - The inspector: information, a metadata form with a control suited to each
   property, all metadata, and editing several items at once.
-- The search field and filters.
+- The search field and filters, working for a library through the existing
+  projection queries. Browser tabs gain filtering in BL4.
 - Designed empty and error states.
 
 **Automated acceptance**
@@ -643,7 +649,8 @@ run alongside the BL increments, which name the interface work they depend on.
 
 - Rotate and crop tools. The crop overlay has handles, fixed proportions, and
   a thirds guide, and works from the keyboard.
-- Undo and Redo as buttons, menu items that name the step, and shortcuts.
+- Undo and Redo as buttons, menu items that name the step, and shortcuts. A
+  library has one undo list shared by its tabs; a Browser tab has its own.
 - Compare with the unedited picture. The state line.
 - The Save to Disk, Revert, and Save confirmations, and Save to Disk from a
   group header.

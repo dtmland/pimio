@@ -134,11 +134,23 @@ walking history. Each record carries:
 
 With these, pimio can offer for any item:
 
-- **Revert to Original:** a new checkpoint that makes the origin bytes current
-  again and clears the recipe. Nothing is lost; the reverted state is itself in
-  history.
-- **Restore an earlier state**, in the same way.
-- **Export Original…**, without changing the library.
+- **Revert to Original:** a new checkpoint that makes the original picture
+  current again and clears the recipe. Nothing is lost; the reverted state is
+  itself in history.
+  - **The item's metadata is kept by default.** Dates, keywords, and ratings
+    are the user's organizing work, and reverting a picture should not undo
+    them. pimio writes the item's current canonical metadata into the restored
+    original through libumm, in the same checkpoint. The confirmation offers
+    "Also discard metadata changes" for an exact return to the imported file.
+  - Where the original's format cannot hold that metadata, the confirmation
+    says so before anything changes.
+- **Restore an earlier state** exactly as it was, metadata included.
+- **Export Original…** copies out the exact imported bytes, without changing
+  the library.
+
+Browser mode's Revert is different on purpose: it restores the file exactly,
+as Picasa's does, because there the kept original is the only record of the
+earlier state.
 
 **What the code has, and what it lacks.** Records, fingerprints, managed paths,
 and derivative links exist. `DurableStore` can list checkpoints
@@ -302,7 +314,7 @@ existing 1.0 bullet, so it is open question Q16.
 | Situation | Mechanism |
 | --- | --- |
 | Edits not yet saved | Undo, Redo, and Cancel. Unsaved edits are held in memory (`MetadataEditService`) and are lost if pimio quits, so pimio asks before closing. |
-| After Save | History only grows. Undoing means a new checkpoint that restores an earlier state: Revert to Original, or Restore. |
+| After Save | History only grows. Undoing means a new checkpoint that restores an earlier state: Revert to Original (which keeps metadata unless told otherwise), or Restore. |
 | An import | Undo Import removes its items in one checkpoint. If some were changed since, pimio asks whether to keep those. |
 | Remove from Library | One checkpoint. The bytes stay in history, so space is not freed, and pimio says so. Export first is offered. |
 
