@@ -1,10 +1,8 @@
 # libumm Feature Requests
 
-Ready-to-file feature requests for
-[dtmland/libumm](https://github.com/dtmland/libumm). The status of each
-request is tracked in [libumm-upstream-requests.md](libumm-upstream-requests.md),
-which keeps the short `U#` table. This file holds the full text you paste
-into each upstream issue.
+> Archived drafts for [dtmland/libumm](https://github.com/dtmland/libumm).
+> Do not re-file. See the [live tracker](../plan/libumm-upstream-requests.md)
+> for adopted fixes and remaining limitations.
 
 These requests exist because pimio does not reimplement metadata behavior
 ([0008](../decisions/0008-libumm-metadata-engine.md) §1). Where libumm lacks
@@ -12,10 +10,8 @@ something, pimio asks libumm for it and adopts the release that delivers it.
 pimio does not build a workaround unless the maintainer approves one, with a
 recorded removal condition.
 
-The copy to give the libumm maintainer is
+The original upstream wording is in
 [libumm-feature-requests-upstream.md](libumm-feature-requests-upstream.md).
-That file must stay free of pimio names, links, milestones, and interim
-notes. Update it whenever a request here changes.
 
 Evidence comes from the libumm **v0.1.2** source tag (the planned pin). Header
 citations are `include/umm/<file>:<line>` in that tag. Recheck each request
@@ -26,7 +22,7 @@ in the tracker once filed.
 > [v0.3.0](https://github.com/dtmland/libumm/releases/tag/v0.3.0) delivers
 > the original U1–U14 requests except U3, with limits. The "Current status" column
 > summarizes it; the detailed, per-request status and the design constraints
-> for pimio are in [libumm-upstream-requests.md](libumm-upstream-requests.md).
+> for pimio are in [libumm-upstream-requests.md](../plan/libumm-upstream-requests.md).
 > The request text below is kept as written against v0.1.2 for the record and
 > must not be re-filed. U16/U17 were subsequently delivered in v0.3.2.
 > The "Interim in pimio" notes are superseded by
@@ -35,7 +31,7 @@ in the tracker once filed.
 ## How pimio's mission drives these requests
 
 pimio is a local-first, time-centric photo and video organizer
-([pimio-v1.md](pimio-v1.md)). In metadata terms that means:
+([pimio-v1.md](../plan/pimio-v1.md)). In metadata terms that means:
 
 - **Large libraries, kept fresh.** Scan and watch tens of thousands of files
   on background workers. The work must be cancellable and must not block the UI.
@@ -144,7 +140,7 @@ worker count, not the call sites.
 
 **pimio use case.** Viewport changes, library close, and app shutdown must
 cancel queued and running metadata work quickly
-([pimio-v1.md](pimio-v1.md): "Persistent priority job queue, cancellation,
+([pimio-v1.md](../plan/pimio-v1.md): "Persistent priority job queue, cancellation,
 progress"). With one serialized worker (U1), a long ExifTool read on a large
 video delays everything behind it, including the shutdown.
 

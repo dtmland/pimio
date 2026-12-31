@@ -22,7 +22,7 @@ staging preservation, checkout restoration, and visible repair behavior remain.
 
 ## Context
 
-`docs/plan/pimio-v1-implementation.md` makes the durable store the ground truth for every
+The [original v1 plan](../archive/pimio-v1-implementation.md) makes the durable store the ground truth for every
 media record, and makes the SQLite database a cache that must be deletable
 without loss. That only works if the durable store is genuinely durable, is
 readable by something other than pimio, and survives the failures a desktop
@@ -282,7 +282,7 @@ batch, and the job queue in Increment 3b has to be designed with that in mind.
   adapter suite, and repeated interruption testing on Linux, Windows, and macOS.
 - The pin moved to 0.14.0 under the alpha policy, without a migration check.
   The adapter needed no changes. The fan-out and killed-commit allowances were
-  removed; see [lore-0.14-upgrade.md](../plan/lore-0.14-upgrade.md).
+  removed; see [the upgrade record](../archive/lore-0.14-upgrade.md).
 
 ## Conditions
 
@@ -317,8 +317,8 @@ batch, and the job queue in Increment 3b has to be designed with that in mind.
 
 The plans were later reoriented around the principle that one pimio Library
 is one LORE repository with a stable identity (see
-`docs/plan/pimio.md` and the reorientation section of
-`docs/plan/pimio-v1-implementation.md`). The durable-store choice stands; its
+[the product vision](../plan/pimio.md) and the
+[original implementation plan](../archive/pimio-v1-implementation.md)). The durable-store choice stands; its
 whole-store recovery strategy is superseded by decision 0006. Two original
 findings still carry more weight:
 

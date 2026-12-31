@@ -125,7 +125,7 @@ but do not explicitly identify the three 0.8.5 failures recorded in
 [decision 0001](0001-lore-durable-store.md). The upgrade gate must reproduce the
 tests rather than infer a fix from adjacent release-note language. The same
 rule applied to the 0.14.0 upgrade, whose measured results are in
-[lore-0.14-upgrade.md](../plan/lore-0.14-upgrade.md). The filed
+[the upgrade record](../archive/lore-0.14-upgrade.md). The filed
 upstream issues are tracked in
 [the LORE upstream issue tracker](../plan/lore-upstream-issues.md).
 

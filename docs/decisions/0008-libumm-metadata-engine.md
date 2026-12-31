@@ -1,8 +1,7 @@
 # 0008 — libumm is pimio's only metadata engine
 
-Status: **accepted; M0–M7 implemented, release-archive acceptance pending.**
-The migration and remaining cleanup are tracked in
-[libumm-migration.md](../plan/libumm-migration.md).
+Status: **accepted.** See the [status board](../plan/progress.md) for release
+verification and the [migration record](../archive/libumm-migration.md) for history.
 
 Decision owner: repository maintainer.
 
@@ -33,10 +32,9 @@ If pimio needs a metadata capability that libumm lacks, the developer must:
 1. stop and record the gap in
    [libumm-upstream-requests.md](../plan/libumm-upstream-requests.md) with the
    exact API or behavior needed and the pimio feature that is blocked;
-2. file it with the libumm project using the Pimio-free text in
-   [libumm-feature-requests-upstream.md](../plan/libumm-feature-requests-upstream.md).
-   Keep pimio-specific status and interim notes in
-   [libumm-feature-requests.md](../plan/libumm-feature-requests.md); and
+2. file it with the libumm project without pimio-specific details (see
+   [examples](../archive/libumm-feature-requests-upstream.md)). Keep internal
+   notes and the upstream link in the tracker; and
 3. take the libumm release that delivers it by updating the pin.
 
 pimio-side workarounds are not the default. A temporary one is allowed only if

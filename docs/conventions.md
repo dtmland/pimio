@@ -40,10 +40,11 @@ and crash-safety guarantees still apply. The policy is revised at 1.0.0.
 | `tools/local-build/` | Per-platform reproducible local build environments: pinned definitions, launchers, and bootstrap scripts. Generated images, vendor SDKs, and build output stay out of Git. See the [Linux](../tools/local-build/linux/README.md) and [Windows](../tools/local-build/windows/README.md) instructions, and [docs/build-architecture.md](build-architecture.md) for how these relate to CI and Release. |
 | `packaging/` | Files shipped at the root of each release archive: the launcher, the per-platform `README.txt`, and the `pimio-doctor` diagnostic script. Installed by `cmake --install`, so a local install matches a release. |
 | `cmake/` | Reusable CMake modules, such as the pinned, checksum-verified LORE acquisition. |
-| `docs/` | All project documentation. The repository root holds only files a project normally keeps there, such as `README.md` and build configuration. |
+| `docs/` | [Documentation index](README.md), current guides, policies, and reference material. |
 | `docs/library-model.md` | Stable library/author identity, checkpoint provenance, and the service authorization boundary. |
 | `docs/decisions/` | Numbered decision records. Written when a choice is made, not reconstructed afterwards. |
-| `docs/plan/` | Product vision, release plans, and the implementation plan; `progress.md`, the single status board; dependency upgrade plans (for example `lore-0.14-upgrade.md`); and `lore-upstream-issues.md`, the tracker of LORE defects pimio works around. |
+| `docs/plan/` | Product direction, remaining implementation criteria, the [status board](plan/progress.md), and live upstream trackers. |
+| `docs/archive/` | [Historical plans and acceptance evidence](archive/README.md). Move finished plans here after carrying any outstanding work into the status board. |
 | `.cache/` | Verified third-party downloads, keyed by version. Never committed; safe to delete. |
 | `build/` | Generated output. Never committed. |
 

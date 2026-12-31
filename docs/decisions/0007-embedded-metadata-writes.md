@@ -71,7 +71,7 @@ independent of sidecars and remain useful.
 ## Consequences
 
 - Increment 8 is complete with embedded writes and their acceptance evidence
-  (see the outcome section below and [../plan/progress.md](../plan/progress.md)).
+  (see the outcome section below and [completed increments](../archive/completed.md)).
 - Managed-original mutation requires stronger safeguards than a sidecar-only
   design: unrelated metadata must survive, failures must preserve the prior
   bytes, concurrent changes must be reported, and successful writes must be

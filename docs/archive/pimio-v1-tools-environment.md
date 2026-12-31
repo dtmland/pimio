@@ -1,14 +1,7 @@
 # pimio v1 — Tools, Environment & CI Strategy
 
-This is an environment and options inventory, not an implementation sequence.
-See [pimio-v1-implementation.md](pimio-v1-implementation.md) for the staged
-delivery gates, acceptance tests, and required CI evidence.
-
-Sections 1 to 4 remain an inventory of what is available. **Section 5 onward now
-describes CI as it is actually built**, not as it was planned: `.github/workflows/ci.yml`
-and [../supported-platforms.md](../supported-platforms.md) are the authoritative
-record, and this document is a reader's guide to them. Anything still undecided
-is called out as such.
+> Historical environment survey. For current tools, pins, and CI, see
+> [build architecture](../build-architecture.md) and [supported platforms](../supported-platforms.md).
 
 ## 1. My Sandbox Environment
 
@@ -365,7 +358,7 @@ images, downloaded SDKs, caches, and build output do not.
 - Record the source commit, environment version or image digest, tool versions,
   commands, and test results beside every exported build.
 - Treat Studio as an automated test suite and Field Notes as the manual checklist
-  in [manual-testing.md](manual-testing.md); neither is folded into a new test
+  in [manual-testing.md](../manual-testing.md); neither is folded into a new test
   category.
 - Never commit generated container images, vendor installers, SDKs, `.cache/`,
   or build output.

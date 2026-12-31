@@ -110,7 +110,7 @@ Every build context uses LORE 0.14.0 with release-published SHA-256 checksums
 from `cmake/PimioLore.cmake`. Linux arm64 uses the portable
 `aarch64-unknown-linux-gnu` build. pimio is alpha, so no fixture guards opening
 repositories written by earlier LORE versions; see
-[lore-0.14-upgrade.md](plan/lore-0.14-upgrade.md).
+[the alpha data policy](conventions.md#alpha-data-compatibility-policy).
 
 ## GitHub Actions dependencies (CI only)
 
@@ -124,8 +124,8 @@ repositories written by earlier LORE versions; see
 
 ## Anticipated dependencies (not yet integrated)
 
-These are candidates recorded in
-[pimio-v1-tools-environment.md](plan/pimio-v1-tools-environment.md). They are
+These are candidates from the
+[original tools survey](archive/pimio-v1-tools-environment.md). They are
 listed here only so their license questions are not discovered late. None of
 them are in the build yet, and each requires its own decision spike before
 integration.

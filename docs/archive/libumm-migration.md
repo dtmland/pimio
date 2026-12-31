@@ -1,9 +1,13 @@
 # libumm Metadata Migration Plan
 
+> Historical migration design and results. See [current status](../plan/progress.md)
+> for M7–M8 acceptance and [decision 0008](../decisions/0008-libumm-metadata-engine.md)
+> for the metadata contract.
+
 This plan moves every metadata read and write in pimio onto
 [libumm](https://github.com/dtmland/libumm). The decision record is
 [0008](../decisions/0008-libumm-metadata-engine.md). Gaps found in libumm are
-tracked in [libumm-upstream-requests.md](libumm-upstream-requests.md).
+tracked in [libumm-upstream-requests.md](../plan/libumm-upstream-requests.md).
 
 **Revised 2026-12-04 for libumm v0.3.2.** The feature requests that this plan
 was blocked on (U1, U2, U4, U5, U7–U14) are delivered in
@@ -21,8 +25,8 @@ and app suites using distro Qt 6.4.2.
 Each increment below (M0–M8) is sized for one implementation session. Each
 one leaves `main` green and pushable. The increments are inserted before the
 remaining v1 increments 9–12, which depend on them. See
-[pimio-v1-implementation.md](pimio-v1-implementation.md) and
-[progress.md](progress.md).
+[pimio-v1-implementation.md](../plan/pimio-v1-implementation.md) and
+[progress.md](../plan/progress.md).
 
 ## Implementation complexity ranking
 
@@ -118,7 +122,7 @@ need splitting (for example M3a adapter and tests, M3b worker pool and
   - **ExifTool: original decision (2026-12-02).** v0.3.0 reads no video (Exiv2 video
     build is off) and no HEIC/HEIF (Exiv2 reads are rejected) without
     ExifTool. See "New findings" in
-    [libumm-upstream-requests.md](libumm-upstream-requests.md). The
+    [libumm-upstream-requests.md](../plan/libumm-upstream-requests.md). The
     maintainer initially chose runtime discovery without bundling. That
     decision was superseded on 2026-12-04: pimio bundles ExifTool and still
     checks for a working backend before scanning (0008 §7);

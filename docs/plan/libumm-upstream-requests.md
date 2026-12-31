@@ -7,33 +7,17 @@ something libumm does not provide, it is recorded here, filed with
 the libumm pin in `cmake/PimioUmm.cmake`. Workarounds are allowed only with
 maintainer approval and a removal condition recorded here.
 
-Pinned libumm version: **0.3.2** (pinned in
-`cmake/PimioUmm.cmake` by [libumm-migration.md](libumm-migration.md) M1). This
-is a GitHub pre-release,
-[v0.3.2](https://github.com/dtmland/libumm/releases/tag/v0.3.2), source
-archive `libumm-0.3.2-src.tar.gz`, SHA-256
-`f11c619c268402a6be0ab3cc53146076c90afb259a0a384a78cffaaba1c42a5f`
-(downloaded and verified against the release `SHA256SUMS`). v0.3.2 fixes
-U16/U17; v0.3.1 fixes U15; U1–U14 were delivered in
-v0.3.0. The v0.3.0 behavior review below was recorded on 2026-12-02 against
-the libumm tag sources: `docs/feature-request-1.md` (the owner's U1–U14 status
-table), `docs/developer/release-notes.md`, and `docs/supported-types.md`.
+**Watch:** video technical data still requires ExifTool (U3), some formats
+only support sidecar writes (U6), and selective read performance needs
+measurement (U10). Disclosed limits are not requests to re-file unless they
+block a feature.
 
-The text to send upstream — use case, evidence from the libumm source,
-proposed API, and acceptance criteria, with no pimio references — is in
-[libumm-feature-requests-upstream.md](libumm-feature-requests-upstream.md).
-The internal copy, including interim notes, is in
-[libumm-feature-requests.md](libumm-feature-requests.md). This table is the
-status tracker.
+## Request status
 
-Status words: **Delivered** (in v0.3.0, request closed once the pin is
-adopted at M1; U15 was delivered in v0.3.1, U16/U17 in v0.3.2), **Delivered, limits** (in
-v0.3.0 with recorded limitations that pimio must design around), **Open** (not
-delivered; follow-up needed).
-libumm's own wording is "Partial" for several rows; that is quoted where it
-changes what pimio can rely on. The libumm owner accepted shipping v0.3.0
-with those disclosed limitations, so they are not defects to re-file unless
-pimio hits them.
+Add new requests here with their use case, upstream link, and remaining gap.
+Close a request only after adopting the release that delivers it or recording
+a decision to withdraw it. See the [pin](../../cmake/PimioUmm.cmake) and
+[archived request examples](../archive/libumm-feature-requests-upstream.md).
 
 | # | Need | Status against adopted v0.3.2 | What pimio uses | Remaining gap / design constraint |
 | --- | --- | --- | --- | --- |
@@ -55,9 +39,12 @@ pimio hits them.
 | U16 | Cross-media accessor getter transpositions | **Delivered in v0.3.2** ([dtmland/libumm#140](https://github.com/dtmland/libumm/issues/140), closed). | Reader snapshots libumm's `keywords()` / `creator()` accessor results for display and projection, alongside the raw registered canonical value. | No Pimio transposition. Round-trip tests cover multi-keyword video values, creator names, and preservation of raw video types through serialization. |
 | U17 | Resolve canonical conflicts across embedded metadata and sidecars | **Delivered in v0.3.2** ([dtmland/libumm#141](https://github.com/dtmland/libumm/issues/141), closed). | M6 stages a reported candidate; Save calls `resolveConflict` with durability and cancellation, reads back, and commits reported sidecar changes with the original. | Atomic per carrier, not across carriers; Save restores the committed checkout on failure. No new paired sidecar is created by resolution. Tests cover each candidate, unchanged selected values, and rollback/retry. |
 
-## New findings from the v0.3.0 review
+## Backend constraints
 
-Items 1–5 record decisions and build constraints. Item 6 is tracked as U15.
+These findings come from the 2026-12-02 review of libumm v0.3.0
+(`docs/feature-request-1.md`, `docs/developer/release-notes.md`, and
+`docs/supported-types.md`). See the [migration record](../archive/libumm-migration.md)
+for spike results and the [BOM](../dependency-bom.md) for packaging and licensing.
 
 1. **Exiv2-only builds are narrow.** `docs/supported-types.md` lists Exiv2
    as identify-only for HEIC/HEIF, GIF, BMP and TGA, and its video build is
@@ -72,78 +59,11 @@ Items 1–5 record decisions and build constraints. Item 6 is tracked as U15.
 2. **Sidecar-only types.** RAW, HEIC/HEIF, AVIF, JXL, CR3, GIF, BMP, MKV,
    AVI, WAV and ASF resolve to `sidecar` under the default
    `StoragePolicy::preferred`. `StoragePolicy::embedded_only` writes the
-   embedded container where a writer exists (it is what the migration plan
-   uses). BMP/MKV/AVI/WAV/ASF have no embedded writer. The maintainer approved
+   embedded container where a writer exists. BMP/MKV/AVI/WAV/ASF have no
+   embedded writer. The maintainer approved
    (0007, 2026-12-02) libumm-written sidecars for exactly those cases and
    embedded writes wherever libumm supports them, so pimio uses
    `embedded_only` for everything else, including RAW and HEIC.
 3. **Pin discipline.** v0.3.0 is a pre-release. `SOVERSION` is `0.3` and the
    C++ ABI is not stable; the `AccessReason` strings are stable only within
    a minor version. Bump the pin deliberately and rerun the adapter tests.
-4. **Licensing is settled.** libumm's own source is Apache-2.0 (decision S1d,
-   confirmed 2026-12-02). Binaries containing Exiv2 are conveyed under
-   GPL-3.0 with static or dynamic linkage. ExifTool is never bundled by
-   libumm; its `tools/get-exiftool/` script acquires the pinned ExifTool
-   (13.59). Release assets include corresponding source for Exiv2 0.28.9,
-   Expat 2.6.4 and zlib 1.3.1, and `SHA256SUMS`.
-5. **Build prerequisites.** `docs/sysadmin/install.md` says the static build
-   installs a private Exiv2 and uses FetchContent for Expat and zlib; Windows
-   needs Perl separately. Confirm in M1 whether the system `zlib1g-dev` and
-   `libexpat1-dev` packages in `tools/build/linux-packages.txt` are still
-   needed. CMake >= 3.24 and C++20 are required.
-6. **Cross-platform zero-byte behavior (U15, resolved in v0.3.1).** In the
-   Exiv2-only run, the zero-byte `malformed/empty.jpg` fixture fails with
-   `corrupt or truncated media` on Linux and macOS but is accepted as readable
-   on Windows. The with-ExifTool run shows the same extra Windows success.
-   This is the sole fixture-readability difference in the 23-file corpus.
-   The upstream report is
-   [dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138).
-   libumm v0.3.1 fixed the behavior in
-   [PR #139](https://github.com/dtmland/libumm/pull/139); Pimio CI on that pin
-   now passes the empty-media regression test on all three platforms. No
-   Pimio-side workaround was added.
-
-## Withdrawn, deferred, and new requests
-
-U15 was filed as
-[dtmland/libumm#138](https://github.com/dtmland/libumm/issues/138) and resolved
-in v0.3.1. Add new rows to the table above as they are found. Candidates to
-watch from the M0 spike: an Exiv2-only video read path (U3), embedded writes
-for the sidecar-only types (U6), and measured `readMany` gains (U10).
-
-Never close a row without a libumm release that pimio has adopted, or a
-recorded decision that the need was withdrawn. U1–U14 were delivered in
-v0.3.0, U15 in v0.3.1, and U16/U17 in v0.3.2; all are adopted by Pimio's
-current M1 pin. The
-"remaining gap" column is carried as design constraints in
-[libumm-migration.md](libumm-migration.md).
-
-## New finding from M5
-
-The v0.3.1 `Metadata::setKeywords` setter transposes video keyword lists to a
-joined `x-default` value, and `setCreator` transposes names to `EntityWRole`
-structures. The inverse helpers exist in libumm, but `Metadata::getConcept`
-returns those stored video values without applying the inverse transposition.
-Pimio must use libumm's setters and retain the library's stored representation;
-splitting the keyword string or extracting creator names in Pimio would
-duplicate libumm's mapping behavior.
-
-**Resolved and adopted in v0.3.2:** libumm applies the inverse transpositions.
-Pimio keeps the raw value and serializes the libumm accessor result separately,
-so existing typed UI/projection accessors now receive keyword lists and
-creator names without duplicating libumm's conversion logic.
-
-## New finding from M6
-
-The v0.3.1 writer does not resolve a canonical conflict spanning embedded
-metadata and a paired XMP sidecar. A JPEG title was written to its embedded
-metadata, then a sidecar with a different title was added. Choosing the
-embedded value and writing it with `StoragePolicy::embedded_only` returned
-`The written property remains in conflict.` on readback because the sidecar
-still contributed the other value. The regression case was exercised in
-`metadata.embedded_write`. Track the missing multi-carrier resolution behavior
-as U17 in [dtmland/libumm#141](https://github.com/dtmland/libumm/issues/141).
-**Resolved and adopted in v0.3.2:** M6 offers conflict choices through the new
-`resolveConflict` API. Only libumm reconciles carrier representations; Pimio
-stages its reported sidecar changes in the same checkpoint and restores both
-carriers after a failed Save.

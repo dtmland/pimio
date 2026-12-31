@@ -1,5 +1,7 @@
 # Feature requests for libumm
 
+> Archived request wording. Do not re-file these drafts.
+
 Requests for [libumm](https://github.com/dtmland/libumm), written for the
 libumm maintainers. Most items state a caller need, the behavior observed in
 the **v0.1.2** source tag, the requested API, and acceptance criteria. U17

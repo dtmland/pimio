@@ -1,13 +1,13 @@
-# Manual Testing Plan (Field Notes — Tests C)
+# Manual testing (Field Notes — Tests C)
 
-This document is the **Field Notes** tier described in
-[../testing.md](../testing.md): the tests that cannot be automated in the
-current CI environment. It records the conditions, steps, and acceptance
-criteria for each. Automated evidence is listed in
-[pimio-v1-implementation.md](pimio-v1-implementation.md) alongside each
-increment. Items here are complementary, not replacements for automated
-checks, and an entry stays here only as a last resort — see
-[../testing.md](../testing.md) for the tier rules and the reporting template.
+Use these checks when CI cannot reproduce the environment or a person needs
+to judge the result. They supplement automated tests. See the
+[testing guide](testing.md#tests-c--field-notes) for the reporting template.
+
+- [Thumbnails, browsing, and metadata](#increment-6--thumbnails-models-and-basic-browser)
+- [Browsing controls and settings](#increment-75--browsing-controls-and-settings)
+- [ExifTool and release packaging](#libumm-m7--exiftool-setup-and-release-packaging)
+- [Originals and platform checks](#general--cross-increment)
 
 A test entry is complete only when a tester signs it off with the platform,
 OS version, Qt version, hardware, and result.
@@ -444,7 +444,7 @@ times before and after a scan.
 
 ### MT-G.2 — Real-GPU, signing, and installer UX (Release gate)
 
-Covered per [pimio-v1-implementation.md](pimio-v1-implementation.md)
-Increment 12. Requires self-hosted runners with real GPU, OS signing
+Part of [increment 12](plan/pimio-v1-implementation.md#increment-12--resilience-performance-packaging-and-release-candidate).
+Requires self-hosted runners with real GPU, OS signing
 credentials, and representative installer scenarios on each supported
 platform.

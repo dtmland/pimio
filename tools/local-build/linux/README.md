@@ -5,9 +5,8 @@ the same Qt, LORE, and CMake presets as CI. The host checkout is mounted
 read-only; generated files exist only in the container and the selected results
 directory.
 
-See
-[../../../docs/plan/pimio-v1-tools-environment.md](../../../docs/plan/pimio-v1-tools-environment.md)
-for the design this implements.
+See [build architecture](../../../docs/build-architecture.md) for how this
+environment relates to CI and Release.
 
 ## What you need
 
@@ -92,7 +91,7 @@ build/local-build/linux/app/pimio
 
 Native launch is the Field Notes environment: it exercises the host graphics
 driver, desktop, and window manager. Follow
-[../../../docs/plan/manual-testing.md](../../../docs/plan/manual-testing.md).
+[the manual checklist](../../../docs/manual-testing.md).
 
 ## Field Notes
 

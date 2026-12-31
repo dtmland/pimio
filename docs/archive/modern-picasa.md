@@ -1,5 +1,7 @@
 # A Modern, Native Picasa
 
+> Historical design exploration. See the [v1 scope](../plan/pimio-v1.md) for release commitments.
+
 This document maps each capability described in the [picasa legacy project](https://github.com/dtmland/picasa-legacy/blob/main/overview.md) to a
 current implementation approach for a Windows, macOS, and Linux application.
 It recommends shipping native builds for all three platforms, not a Windows
@@ -232,7 +234,7 @@ recipes and portable metadata with the media library, and provide a library
 health screen that reports unavailable roots, watcher overflows, cache size,
 and sidecar conflicts.
 
-The first release should prioritize the goals in [pimio.md](pimio.md):
+The first release should prioritize the goals in [pimio.md](../plan/pimio.md):
 timeline organization, metadata repair, images and videos, portable metadata,
 and a fluid library. Cloud accounts, advanced AI identification, complex
 darkroom editing, and a custom distributed file store can be added only after

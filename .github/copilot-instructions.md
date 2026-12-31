@@ -58,7 +58,7 @@
 - All metadata reads and writes go through
   [libumm](https://github.com/dtmland/libumm), as decided in
   [decision 0008](../docs/decisions/0008-libumm-metadata-engine.md). The
-  migration plan is [libumm-migration.md](../docs/plan/libumm-migration.md).
+  migration record is [libumm-migration.md](../docs/archive/libumm-migration.md).
 - Do not reinvent metadata behavior in pimio. That includes container
   parsing, tag mapping, photo/video casting, sidecar merging, conflict
   detection, storage policy, and backend selection. If libumm lacks something

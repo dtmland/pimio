@@ -120,7 +120,7 @@ Field Notes are the checks that stay manual as a last resort: judging visual
 quality, real window-manager and multi-monitor behavior, OS permission
 dialogs, drag-and-drop from other applications, and anything involving
 external devices. The step-by-step entries live in
-[docs/plan/manual-testing.md](plan/manual-testing.md); each states its
+[the manual checklist](manual-testing.md); each states its
 conditions, steps, and acceptance criteria.
 
 **Reporting:** file one GitHub issue per test entry using this template:
@@ -147,4 +147,4 @@ Choose the tier top-down:
 2. Does it need a screen but can a program still drive it and check the
    outcome? → Studio (`tests/studio/`, CTest label `studio`).
 3. Only if a human judgement or an environment we cannot script is essential →
-   Field Notes (a new MT entry in `docs/plan/manual-testing.md`).
+   Field Notes (a new MT entry in `docs/manual-testing.md`).
