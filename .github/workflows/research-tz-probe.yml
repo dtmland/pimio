@@ -1,0 +1,37 @@
+# Temporary research probe for #126. Lives only on a throwaway branch and is
+# never merged. It installs Qt (through the PySide6 wheel) and compares
+# QTimeZone with an IANA reference on the same runner images CI uses.
+name: "Research probe: time zone rules (#126)"
+
+on:
+  push:
+    branches:
+      - research/126-tz-probe
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: ${{ matrix.os }} / Qt ${{ matrix.qt }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+        qt: ["6.8.3", "6.12.1"]
+    steps:
+      - name: Check out the probe
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt (PySide6 wheel) and the IANA reference data
+        run: python -m pip install --quiet "PySide6-Essentials==${{ matrix.qt }}" "tzdata==2026.6"
+      - name: Run the probe
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONUTF8: "1"
+        run: python .github/research/tz_probe.py
