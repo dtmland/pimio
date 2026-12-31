@@ -23,10 +23,10 @@ traditional photo managers lack.
 ### Library
 
 The **Library** is pimio's fundamental unit of organization and the only
-storage concept the user needs. A v1 library contains managed original
-photographs and videos, plus versioned metadata, albums, tags, ratings,
-organizational information, modified versions, and application-generated
-derivatives such as thumbnails and previews.
+storage concept the user needs when pimio manages their media. A v1 library
+contains managed original photographs and videos, plus versioned metadata,
+albums, tags, ratings, organizational information, modified versions, and
+application-generated derivatives such as thumbnails and previews.
 
 ### Library = LORE Repository
 
@@ -49,6 +49,17 @@ database files, caches, or version-control internals separately. See
 [decision 0005](../decisions/0005-managed-versus-referenced-originals.md)
 for the storage cost of keeping managed originals.
 
+### Operating modes
+
+pimio works in two modes, each in its own tab, and a window can hold any number
+of tabs of either. **Browser mode** shows media where it already lives, in a
+folder hierarchy, with no copy and no repository; it is the default and
+changes a file only when the user saves an edit. **Library mode** is the
+managed, version-controlled library above, navigated by a timeline. Moving
+between them is always an explicit act: opening a library found while
+browsing, or closing a library to return to folders. See the
+[design](browser-and-library-modes.md).
+
 ### Durable versus rebuildable data
 
 The LORE repository is the source of truth for library identity, canonical
@@ -61,7 +72,7 @@ are derived, disposable, and rebuildable from the repository.
 The typical user thinks in libraries, photos, videos, edits, albums, and
 history — never repositories, commits, branches, or caches. LORE is exposed
 only where it provides value to advanced users (for example optional `lore`
-CLI inspection).
+CLI inspection). Browser mode never exposes it.
 
 ## Architectural Layers
 

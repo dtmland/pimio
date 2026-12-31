@@ -1,6 +1,11 @@
 # Road to 1.0
 
-**Next: verify the release archives.** The libumm integration passed
+**Next: decide and spike the Browser and Library modes
+([BL0](pimio-v1-implementation.md#increment-bl0--decisions-and-spikes)).**
+This stream is first in line; it needs maintainer answers to the
+[open questions](browser-and-library-modes.md#9-questions-and-concerns-for-the-maintainer).
+Verifying the release archives (M7–M8) follows it: the libumm integration
+passed
 [three-platform CI](https://github.com/dtmland/pimio/actions/runs/47491359085),
 but the packaged app still needs verification on Linux, Windows, and macOS.
 
@@ -8,6 +13,8 @@ but the packaged app still needs verification on Linux, Windows, and macOS.
 
 | Increment | Status | What's left |
 | --- | --- | --- |
+| [BL0–BL7 · Browser and Library modes](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) | Design proposed | Tabs, Browser mode (folders in place, no Lore), Library import and timeline, library detection, capability labels. Start with decisions and spikes; the [design](browser-and-library-modes.md) lists the questions. |
+| [BL8–BL10 · Picasa compatibility and conversion](pimio-v1-implementation.md#increment-bl8--picasa-compatible-browser-editing-118) | Not started | Proposed for after 1.0: Picasa-compatible Browser editing, Picasa library import, format conversion. Waits on BL4–BL7 and maintainer decisions. |
 | [M7–M8 · Metadata](pimio-v1-implementation.md#metadata-release-checks-m7-and-m8) | In progress | Verify bundled ExifTool, missing-backend behavior, notices, and source in release archives. Cleanup is done; M8 waits for M7. |
 | [9 · Time and organization](pimio-v1-implementation.md#increment-9--timestamp-repair-and-organization-workflows) | Not started | Batch shifts, redistribution, drag-and-drop ordering, timezone and group suggestions |
 | [10 · Video](pimio-v1-implementation.md#increment-10--video-playback-trim-and-scene-suggestions) | Not started | Go beyond thumbnails to playback, trim, export, and scene suggestions |
@@ -16,6 +23,11 @@ but the packaged app still needs verification on Linux, Windows, and macOS.
 
 ## Follow-ups and risks
 
+- **Browser and Library modes:** two spikes can change the design. Two open
+  libraries in one process (S1) decides whether tabs may show different
+  libraries, and Picasa sample folders (S4) are needed before the Picasa work.
+  Browser-mode writes have no history, so the first-write safeguard is an open
+  question ([Q4](browser-and-library-modes.md#9-questions-and-concerns-for-the-maintainer)).
 - **LORE verification:** the [0.14 upgrade](../archive/lore-0.14-upgrade.md#acceptance-criteria)
   has local Linux evidence. Confirm the required LORE tests on all three
   CI platforms, the Release workflow, a fresh Linux container, and the Windows

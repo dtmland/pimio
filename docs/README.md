@@ -8,6 +8,7 @@
 | Question | Start here |
 | --- | --- |
 | What works today, and what's next? | [Status and open release checks](plan/progress.md) |
+| How will Browser and Library modes and tabs work? | [Design, risks, and open questions](plan/browser-and-library-modes.md) |
 | What should 1.0 deliver? | [Release scope and acceptance criteria](plan/pimio-v1.md) |
 | What does each remaining increment require? | [Implementation and test criteria](plan/pimio-v1-implementation.md) |
 | Where is pimio headed? | [Product vision](plan/pimio.md) and [roadmap beyond 1.0](plan/pimio-v2.md) |
