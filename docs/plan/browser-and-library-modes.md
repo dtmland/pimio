@@ -18,6 +18,12 @@ companion page for each related topic.
   selected folders as tiles, where the files already are. There is no copy, no
   library, and no Lore. Edits are kept the way Picasa keeps them, so they can
   be undone and the folder stays usable in Picasa.
+- **Browser mode takes its shape from Picasa**: folders listed by date as
+  well as in a tree, one continuous scroll through them, and commands that
+  move a picture together with its edits. A [review](picasa-review.md) of how
+  Picasa worked records what pimio adopts and what it leaves out.
+- **Pictures can be put in a hand-made order** in both modes, and that order
+  can be written into their capture times ([custom order](custom-order.md)).
 - **Library mode** is the managed, Lore-backed library pimio has today, plus
   what it lacks: import, a timeline, search, and a usable history.
 - Moving between modes is always explicit and opens or focuses a tab.
@@ -35,12 +41,16 @@ companion page for each related topic.
 
 | Topic | Page | Issue | Increments |
 | --- | --- | --- | --- |
-| Modes, windows, tabs, architecture | this page | [#117](https://github.com/dtmland/pimio/issues/117) | BL0–BL4 |
+| Modes, windows, tabs, architecture | this page | [#117](https://github.com/dtmland/pimio/issues/117) | BL0–BL3 |
+| Folders in Browser mode | [Browsing folders](browser-folders.md) | [#117](https://github.com/dtmland/pimio/issues/117) | BL4 |
 | Editing in Browser mode | [Picasa-compatible editing](picasa-browser-editing.md) | [#118](https://github.com/dtmland/pimio/issues/118) | BL5, BL6 |
+| Moving, renaming, and copying in Browser mode | [Files and folders in Browser mode](browser-file-operations.md) | [#118](https://github.com/dtmland/pimio/issues/118) | BL5, BL6c |
+| A hand-made order | [Custom order](custom-order.md) | [#123](https://github.com/dtmland/pimio/issues/123) | BL1a, UX2, BL4, BL7b, Increment 9 |
 | Library storage, import, and history | [Library storage and history](library-storage-and-history.md) | [#120](https://github.com/dtmland/pimio/issues/120) | BL7 |
 | Importing Picasa folders | [Picasa library import](picasa-library-import.md) | [#119](https://github.com/dtmland/pimio/issues/119) | BL9 |
 | Capability labels and conversion | [Media capabilities and format conversion](media-capabilities-and-conversion.md) | [#121](https://github.com/dtmland/pimio/issues/121) | BL8, BL10 |
 | Look, layout, and interaction | [Interface design](interface-design.md) | none | UX0–UX5 |
+| What pimio takes from Picasa | [Picasa review](picasa-review.md) | none | all |
 
 ## 2. Maintainer decisions
 
@@ -92,6 +102,7 @@ exactly one window and one library. The interface has its own
 | The tile model is tied to the library database. | `MediaLibraryModel::setDatabase` and `setDurableStore` (`media_library_model.h:65-66`). | Add a source interface so a folder can feed the same model. |
 | One image provider, keyed by media id. | The model owns eviction ([0004](../decisions/0004-progressive-scan-and-thumbnail-retention.md)). | Two models sharing it would evict each other's images. Give each model its own URL namespace and share one budget. |
 | Thumbnails ignore edit recipes. | Nothing in `src/thumbnail` or `src/browser` reads a recipe. `MediaRequest` has only an integer `recipeRevision`. | Rotated or cropped items show unedited tiles in both modes (BL5). |
+| Order is one of five sort keys, computed by the database. | `ProjectionDatabase::SortKey` (`projection_database.h:114`); [decision 0003](../decisions/0003-settings-and-view-controls.md#sort-keys). | A hand-made order needs a sixth choice and a source that can be arranged (BL1a; [custom order](custom-order.md#8-the-tile-layer)). |
 | Export drops embedded metadata. | `ImageRecipeRenderer::exportImage` writes with `QImageWriter`. | Save to Disk needs libumm metadata transfer ([U19](libumm-upstream-requests.md#request-status)). |
 | One FIFO thread serves every libumm call. | `UmmWorker` (`umm_worker.h:40,53`). | Bulk Browser reads can delay an interactive read. Spike S2 measures it. |
 | Watching is recursive and goes through the durable job queue. | `watchRecursively` (`qt_directory_watch_adapter.h:64`); `WatchService` needs a `JobQueue`. | Browser mode needs a non-recursive watch with no jobs. |
@@ -107,13 +118,15 @@ exactly one window and one library. The interface has its own
 | Window | A top-level window with its own tab strip, menus, and geometry. |
 | Tab | One view: a fixed mode, a location, and view state (sort, tile size, selection, scroll, preview). |
 | Mode | Browser or Library. |
-| Browser root | A top-level folder in the sidebar: the start folder, or any folder the user has opened. |
+| Browser root | A top-level folder in the sidebar: the start folder, or any folder the user has opened. Roots are remembered, and can be removed. |
+| Folder index | pimio's cache of what it found in folders: the folders under each root, and each file's size, dates, and kind. Disposable. |
+| Arrangement | The hand-made order of one folder, or of one day in a library ([custom order](custom-order.md)). |
 | Library directory | A folder that the library probe recognizes as a pimio library (section 6.5). Shown as one object, never as an ordinary folder. |
 | Library runtime | Everything needed to work with one open library: store, projection, job queue, importer, thumbnails, unsaved edits. At most one per library per process. |
 | Item | One photo or video in a library, with a stable id. Its bytes may be replaced; its identity does not change. |
 | Origin, earlier state | The bytes an item had when imported, and the bytes it had before a later replacement. Both stay reachable. |
 | Operation | What a history entry records: an import, a save, a conversion, a revert. |
-| Workspace | The persisted windows, tabs, and last browsed folder. |
+| Workspace | The persisted windows, tabs, Browser roots, and last browsed folder. |
 
 ## 5. User experience
 
@@ -132,7 +145,9 @@ The layout, controls, and interaction rules are in the
 | Open Directory… or drop a folder | The active tab navigates if it is a Browser tab; otherwise a new Browser tab opens. Holding a modifier opens a new tab. |
 | Open Library… or New Library… | Focuses an existing tab for that library, wherever it is, or opens a Library tab. |
 | Open from the OS (file manager, "open with", command line) while pimio runs | The running instance opens it in a new tab of the most recently active window (B8). macOS delivers these as `QFileOpenEvent`s. |
+| Quit | Asks only when work is pending: unsaved Library edits, a crop not yet applied, or a job that is writing. A job is never cut short: pimio finishes the step in hand and leaves the rest to its journal. Escape steps back one view and never quits. |
 | Quit, then start again | Windows, tabs, and geometry are restored. Only each window's active tab starts work; the rest load when first activated. A missing or locked folder or library keeps its tab with an explanation. |
+| Start after pimio did not exit cleanly, or with Shift held | Journals are replayed first. Tabs are restored but none starts work until the user chooses it, so that a folder or file that stopped pimio cannot stop it again. |
 
 A single instance matters because a second process cannot open a library the
 first holds, and both would overwrite the same workspace file. pimio would use
@@ -142,19 +157,28 @@ build change (section 13).
 
 ### 5.2 Browser mode
 
-- **Sidebar.** Browser roots, each with a folder tree that fills in while it
-  is discovered. Each node shows its media count. Empty folders can be hidden.
-  A library directory appears as one node with its own icon and name.
-  `.picasaoriginals` and Picasa `Originals` folders are not shown.
+The folder side is detailed in [Browsing folders](browser-folders.md).
+
+- **Sidebar.** Browser roots and their folders. They are shown as a tree that
+  fills in while it is discovered, or as one list by date under a heading for
+  each year, which was Picasa's default view. Each row shows its media count.
+  Empty folders can be hidden. A library directory appears as one node with
+  its own icon and name. `.picasaoriginals` is never shown, and a visible
+  `Originals` folder shows only the files in it that are not kept originals.
 - **Content.** The media in the selected folders. Several folders can be
-  selected; each gets a header. Sorting uses the same keys as Library mode.
-  Capture-time order arrives once metadata has been read; until then the view
-  stays in file-date order with a "sorting" indicator, and re-sorts once with
-  the selected tile kept in view.
+  selected; each gets a header, which carries the folder's own menu. Include
+  Subfolders adds every folder below them, for one continuous scroll. Sorting
+  uses the same keys as Library mode, and Custom shows the folder's
+  [hand-made order](custom-order.md). Capture-time order arrives once
+  metadata has been read; until then the view stays in file-date order with a
+  "sorting" indicator, and re-sorts once with the selected tile kept in view.
+  A folder visited before sorts at once, from the folder index.
 - **Viewer and inspector.** The same as Library mode. They show Picasa edits
   when pimio can render them, and say when it cannot.
 - **Start folder.** Pictures on a first launch with no saved workspace (Home if
-  there is no Pictures folder). Afterwards, the restored workspace.
+  there is no Pictures folder). Afterwards, the restored workspace. A first
+  launch says that pimio never moves or copies pictures, and changes nothing
+  in a folder until the user edits.
 
 | Input | Result |
 | --- | --- |
@@ -228,14 +252,15 @@ operation applies to a particular file is decided by its
 | Other Picasa edits | kept, and shown when renderable | kept through Picasa import |
 | Save to Disk | yes, Picasa-style; JPEG first (Q11) | not applicable; export a copy |
 | Undo and history | Undo and Redo, Undo Save, Revert | Undo before Save; item history, Revert to Original, Undo Import |
-| Move, rename, delete | yes, carrying the picture's Picasa data (BL6c) | Remove from Library |
-| Export a copy (resized) | yes | yes, recorded as a derivative |
+| Move, rename, delete, split a folder; folder commands | yes, carrying the picture's Picasa data ([files and folders](browser-file-operations.md)) | Remove from Library |
+| Export a copy, at a chosen size | yes ([Export a Copy](browser-file-operations.md#6-export-a-copy)) | yes, recorded as a derivative |
 | Search and filter | the folders shown | the whole library |
-| Timestamp repair (Increment 9) | yes, once BL6 is done | yes |
+| Custom order (#123) | yes: one arrangement for each folder, kept by pimio | yes: within a day, kept in the library |
+| Timestamp repair (Increment 9), including Apply Order to Capture Times | yes, once BL6 is done | yes |
 | Location (Increment 11) | yes | yes |
 | Video trim (Increment 10) | as a recipe, once Picasa's trim unit is verified | as a recipe |
 | Conversion | Convert a Copy, on request | On import, for files not in a Preferred format (Q17), and on request. The item's bytes are replaced and the original kept. |
-| Groups of interest (#122), custom order (#123), faces | no | yes |
+| Groups of interest (#122), faces | no | yes |
 | Backup, restore, promotion | no | yes |
 
 ## 6. Architecture
@@ -259,7 +284,7 @@ The names are proposals; BL0 settles them.
 
 | Scope | Owns |
 | --- | --- |
-| Process | Workspace persistence, single instance, library registry and runtimes, settings, libumm worker, one thumbnail memory budget, image provider, capability answers |
+| Process | Workspace persistence, single instance, library registry and runtimes, settings, libumm worker, one thumbnail memory budget, image provider, capability answers, the folder index, the arrangements of folders |
 | Window | Tab strip, menus, geometry, which tab is active |
 | Tab | Mode, location, view state, tile model, selection, edit service and undo list (Browser) or lease (Library) |
 | Library runtime | Store, projection, job queue, importer, history, and the unsaved edits and undo list shared by all of its tabs. All writes to one library go through one queue. |
@@ -268,10 +293,10 @@ The names are proposals; BL0 settles them.
 
 | Module | Change |
 | --- | --- |
-| `pimio::tiles` | Renamed from `pimio::browser` (Q7). Holds `TileModel`, `MediaListSource`, `ProjectionMediaSource`, the selection model, and the image provider with a per-model URL namespace (`image://thumbnail/<model>/<id>`). |
-| `pimio::folders` (new) | Folder discovery, folder listing, `FolderMediaSource`, the folder tree model, a non-recursive watch. Qt Core only, through `core::FileSystem`. |
+| `pimio::tiles` | Renamed from `pimio::browser` (Q7). Holds `TileModel`, `MediaListSource`, `ProjectionMediaSource`, the selection model, the ordering contract including Custom, and the image provider with a per-model URL namespace (`image://thumbnail/<model>/<id>`). |
+| `pimio::folders` (new) | Folder discovery and its skip rules, folder listing, `FolderMediaSource`, the sidebar's tree and by-date models, the folder index, the arrangements of folders, a non-recursive watch. Qt Core only, through `core::FileSystem`. |
 | `pimio::picasa` (new) | `.picasa.ini` line model, translation between Picasa sections and recipes, reading stars, the originals folder, and classifying a picture's state for import. Qt Core only; no libumm and no Lore. It owns `.picasa.ini` entirely (Q10). |
-| `pimio::editing` | Adds `BrowserEditService`, including file operations that carry Picasa data, one write queue per folder, and a journal for operations with several steps. The recipe renderer is shared by thumbnails, previews, and Save to Disk. |
+| `pimio::editing` | Adds `BrowserEditService`, including file and folder operations that carry Picasa data, one write queue per folder, and a journal for operations with several steps. The recipe renderer is shared by thumbnails, previews, Save to Disk, and Export a Copy. |
 | `pimio::scan` | Becomes the import engine: plan, prepare outside staging, commit, journal, and recovery. Mirroring a watched folder is retired (Q16). |
 | `pimio::thumbnail` | Renders through the recipe renderer, so thumbnails show edits. BL1 settles which module depends on which. |
 | `pimio::core` | Adds the `LibraryProbe` interface, normalized `Crop` parameters, the operation carried by a checkpoint, an item's origin and earlier states, and capability types. `MediaRequest` gains a recipe digest so edited thumbnails are cached separately. |
@@ -292,6 +317,9 @@ The names are proposals; BL0 settles them.
   every open tab.
 - Edit-aware tiles: thumbnails render through the recipe renderer, and the cache
   key includes the recipe digest. This fixes stale tiles in Library mode too.
+- Custom order joins the same contract: a source says whether it can be
+  arranged, and takes "move these items before that one"
+  ([custom order](custom-order.md#8-the-tile-layer)).
 
 ### 6.3 Library registry and runtimes
 
@@ -305,27 +333,33 @@ conversions, and reverts take turns in the runtime's write queue.
 
 ### 6.4 Browser scanning
 
-Browser mode scans differently from Library mode, as #117 expects:
+Browser mode scans differently from Library mode, as #117 expects. The rules
+are set out in [Browsing folders](browser-folders.md#5-finding-folders).
 
-- **Discovery** walks each root recursively, so the tree can show which
+- **Discovery** walks each root recursively, so the sidebar can show which
   folders contain media. It reads only directory entries: no metadata, no
-  hashing. It does not follow symlinks or Windows junctions, and stops at
-  library directories, `.lore`, Picasa originals folders, and hidden folders.
-  It fills the tree as it goes and can be cancelled. It never descends into a
-  library: that is the boundary #117 asks for.
-- **Listing** covers only the selected folders (not their subfolders). It reads
-  file names and sizes, then reads metadata through libumm in batches, visible
-  tiles first.
+  hashing. It does not follow symlinks or Windows junctions. It does not
+  enter library directories, `.lore`, `.picasaoriginals`, hidden folders, the
+  system's and applications' own folders, or packages
+  ([the list](browser-folders.md#51-what-discovery-does-not-enter)). It fills
+  the sidebar as it goes, starting with what is expanded, and can be
+  cancelled. It never descends into a library: that is the boundary #117 asks
+  for.
+- **Listing** covers only the folders shown. It reads file names and sizes,
+  takes what the folder index holds, then reads metadata through libumm in
+  batches, visible tiles first.
 - **Identity** is the canonical path plus size and modification time, labelled
   with its own algorithm name so it can never be mistaken for a content
   fingerprint. It lasts only for the session and is never written to Lore.
 - **Watching** covers each displayed folder and its `.picasa.ini`, without
-  recursion and without jobs. Expanded tree nodes refresh when their folders
+  recursion and without jobs. An event means that the folder changed: pimio
+  lists it again and compares. Expanded tree nodes refresh when their folders
   change.
-- **Caches** are disposable: thumbnails in a size-limited global cache, and,
-  if S2 shows it is needed, a folder index (path, size, mtime, then capture
-  time and kind) so sorting is fast the next time. A Preferences action clears
-  both.
+- **Caches** are disposable: thumbnails in a size-limited global cache, and
+  the [folder index](browser-folders.md#7-the-folder-index), which remembers
+  the folders found and each file's size, dates, and kind, so that a folder
+  visited before appears and sorts at once. The index is a hint: what it
+  holds is shown first, then checked. A Preferences action clears both.
 
 ### 6.5 Library probe
 
@@ -378,8 +412,12 @@ summary:
 - Metadata edits are written into the file through libumm. Before the first
   change to a file, pimio keeps its original (Q9). Files that are only viewed
   are never copied.
-- Moving, renaming, and deleting a picture carry its edits and its original
-  with it.
+- Moving and renaming a picture carry its edits and its original with it.
+  Deleting leaves them in place, so that restoring the picture from the trash
+  restores its edits. A folder moves as one unit
+  ([files and folders](browser-file-operations.md)).
+- pimio renders a chain as Picasa would: it applies only the last crop, stops
+  at an entry Picasa would reject, and does not count `rotate(0)` as an edit.
 - pimio reads Picasa stars from `.picasa.ini` itself and shows them read-only
   (Q10). Picasa's other keys are kept unchanged.
 
@@ -398,23 +436,35 @@ summary:
 
 ## 9. Where state lives
 
-| State | Location | Notes |
-| --- | --- | --- |
-| Preferences | `pimio.conf` | Defaults for new tabs (revises 0003) |
-| Windows, tabs, view state, panel sizes, last browsed folder | `workspace.json` in the application data folder | Carries `schemaVersion` and keeps unknown fields. No migration during alpha ([alpha policy](../conventions.md#alpha-data-compatibility-policy)). |
-| Browser thumbnails and folder index | Global cache folder, size-limited | Disposable |
-| Browser edits and originals | `.picasa.ini` and `.picasaoriginals` in the user's folders | Written only when the user edits |
-| The journal of Browser operations in progress, and the hashes of the files and sidecars pimio wrote | pimio's application data folder | Never in the user's folders. Used to finish or undo an interrupted Save to Disk, Revert, move, or rename; to let Revert remove a sidecar pimio created; and to know whether a saved file is still as pimio left it. |
-| Library items, their bytes, import records, history | Lore, inside `<name>.pimio` | [Layout](library-storage-and-history.md#2-what-a-library-is-on-disk) |
-| A library's conversion targets | Lore, with the library | They travel with it |
-| A running import's or conversion's prepared files | `<name>.pimio/import/<id>/`, outside the Lore store | Temporary |
-| Library projection, job queue, thumbnails, working copies for processing | Per library id, in the user's data and cache folders | Rebuildable |
+| State | Location | Kind | Notes |
+| --- | --- | --- | --- |
+| Preferences | `pimio.conf` | Durable | Defaults for new tabs (revises 0003) |
+| Windows, tabs, view state, panel sizes, Browser roots, skipped folders, last browsed folder | `workspace.json` in the application data folder | Durable | Carries `schemaVersion` and keeps unknown fields. No migration during alpha ([alpha policy](../conventions.md#alpha-data-compatibility-policy)). |
+| The arrangements of folders ([custom order](custom-order.md#51-browser-mode-in-pimios-own-data)) | pimio's application data folder | Durable | The user's work. Never in the user's folders, and never removed by Clear Caches. |
+| The journal of Browser operations in progress, and the hashes of the files and sidecars pimio wrote | pimio's application data folder | Durable | Never in the user's folders. Used to finish or undo an interrupted Save to Disk, Revert, move, or rename; to let Revert remove a sidecar pimio created; and to know whether a saved file is still as pimio left it. |
+| Browser thumbnails and the folder index | Global cache folder, size-limited | Disposable | Removed by Clear Caches. An entry is checked when it is read, and dropped if it is damaged. |
+| Browser edits and originals | `.picasa.ini` and `.picasaoriginals` in the user's folders | The user's files | Written only when the user edits |
+| Library items, their bytes, import records, history, arrangements | Lore, inside `<name>.pimio` | Durable, with the library | [Layout](library-storage-and-history.md#2-what-a-library-is-on-disk) |
+| A library's conversion targets | Lore, with the library | Durable, with the library | They travel with it |
+| A running import's or conversion's prepared files | `<name>.pimio/import/<id>/`, outside the Lore store | Temporary | Removed when the job ends, or by recovery |
+| Library projection, job queue, thumbnails, working copies for processing | Per library id, in the user's data and cache folders | Disposable | Rebuildable from the library |
+
+**Durable or disposable.** Picasa kept its hand-made picture order in a file
+that looked like a search cache, and lost it whenever its database was
+rebuilt ([review](picasa-review.md#2-folders-and-scanning)). pimio marks
+every store it keeps:
+
+- nothing the user made is in a disposable store;
+- Clear Caches removes disposable stores only;
+- pimio's durable files are written atomically: a temporary file, a flush,
+  then a rename.
 
 ## 10. Increments
 
 Requirements and acceptance criteria are in the
 [implementation plan](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10).
-BL numbers are unchanged; BL6, BL7, and BL10 are delivered in lettered steps.
+BL numbers are unchanged; BL4, BL6, BL7, and BL10 are delivered in lettered
+steps.
 
 | ID | Title | Depends on |
 | --- | --- | --- |
@@ -425,17 +475,18 @@ BL numbers are unchanged; BL6, BL7, and BL10 are delivered in lettered steps.
 | BL2 | Windows, tabs, workspace, single instance | BL1, UX1 |
 | BL3 | Library probe | BL1 (alongside BL2) |
 | UX2 | Grid interaction, viewer, inspector, library search | UX1, BL2 |
-| BL4 | Browser mode, read-only | BL3, UX2 |
-| BL5 | Picasa edit files and non-destructive edits | BL4 |
+| BL4a | Browser mode, read-only: folders, listing, the folder index | BL3, UX2 |
+| BL4b | The list by date, the continuous view, and custom order in Browser tabs | BL4a |
+| BL5 | Picasa edit files and non-destructive edits | BL4a |
 | BL6a | Metadata edits in Browser mode | BL5 |
 | BL6b | Save to Disk, Undo Save, Revert | BL5, U19 |
-| BL6c | Move, rename, and delete in Browser mode | BL5 |
+| BL6c | Files and folders in Browser mode: move, rename, delete, split, and the folder commands | BL5 |
 | UX3 | Editor | UX2; delivered with BL5 and BL6 |
 | BL7a | Library import | BL3, UX2, spike S5 |
-| BL7b | Timeline | BL7a |
+| BL7b | Timeline, and custom order within a day | BL7a |
 | BL7c | Item versions and history | BL7a, spike S6 |
 | UX4 | Activity, import, and history interface | UX2; delivered with BL7 |
-| BL8 | Capability labels and per-mode operations | BL4, BL7a |
+| BL8 | Capability labels and per-mode operations | BL4a, BL7a |
 | BL9 | Picasa library import | BL5, BL7c |
 | BL10a | Conversion of images; Convert a Copy; library targets; conversion on import | BL7c, BL8, spike S8 |
 | BL10b | Conversion of video | BL10a, Increment 10, the encoder S8 chooses |
@@ -454,7 +505,9 @@ with UX3) and Library (BL7, with UX4). Useful milestones:
 Two increments outside this stream are tied to it:
 
 - **Increment 9** (timestamp repair) should follow BL6a and BL7c, so that it
-  works in both modes and its storage cost is known.
+  works in both modes and its storage cost is known. It also delivers Apply
+  Order to Capture Times, which makes a
+  [custom order](custom-order.md#6-making-the-order-last) last.
 - **Increment 10** (video) provides the video export that BL10b's conversion
   shares an encoder with. BL10b is therefore the one step of this stream that
   comes after Increment 10. Spike S8 runs early so both can plan.
@@ -487,20 +540,24 @@ BL0–BL10 with no release assigned.
 | Memory grows with tabs and windows. | One budget for the whole process; inactive tabs release images. |
 | Platform behaviour differs (drops, OS open events, native menus, hidden files, permission prompts). | Spike S3, then Field Notes on every platform. |
 | Corrupt or hostile `.picasa.ini` files and library descriptors | Fuzz and corpus tests, bounded reads, and a refusal to write files that are not UTF-8. |
-| Scope creep from Picasa features | Only rotate and crop are authored first; everything else is kept but not authored. |
+| Scope creep from Picasa features | Only rotate and crop are authored first; everything else is kept but not authored. The [review](picasa-review.md) marks what is for later, so that leaving it out is a decision. |
+| A hand-made order kept by pimio does not travel with the folder. | pimio says so when a folder is first arranged. Apply Order writes the order into capture times or names. pimio's own rename and move keep it. |
+| One continuous scroll over a large root is slow, or uses too much memory. | Groups load when they are needed; S2 measures a root of 5,000 folders; Include Subfolders is off by default. |
+| Picasa, working from its own database, brings back an edit pimio removed, or applies one twice. | The user guide says to close Picasa first. S4 and a Field Note check it before BL6b ships. |
+| Most pictures edited in Picasa carry edits pimio cannot render yet. | They show their rotation and crop with a badge, and nothing is lost. The [next renderers](picasa-browser-editing.md#which-picasa-edits-to-render-next) are ordered by how often each edit occurs. |
 
 ## 12. Decisions to record
 
 | Decision | Needed by |
 | --- | --- |
 | 0009 Windows, tabs, fixed modes, workspace state (revises 0003) | BL0 |
-| 0010 Browser mode: identity, scan boundaries, caches, write invariants | BL0 |
+| 0010 Browser mode: identity, roots, what discovery does not enter, the folder index, durable and disposable stores, write invariants | BL0 |
 | 0011 Library probe, directory boundary, and the `.pimio` suffix | BL3 |
-| 0012 Library storage and history: commit on import, one checkpoint per import, operations, the item model (revises 0004 for imports; builds on 0005) | BL0, after S5 and S6 |
-| 0013 Picasa-compatible persistence, undo, and stars; amends 0007 (Q4, Q5, Q13) and 0008 (Q10) | BL0, before BL5 |
+| 0012 Library storage and history: commit on import, one checkpoint per import, operations, the item model, how an arrangement is stored (revises 0004 for imports; builds on 0005) | BL0, after S5 and S6 |
+| 0013 Picasa-compatible persistence, undo, and stars: what counts as an edit, crop entries, what blocks Save to Disk, the JPEG quality; amends 0007 (Q4, Q5, Q13) and 0008 (Q10) | BL0, before BL5 |
 | 0014 Capability labels, what makes a file Preferred and a format a target, the codecs chosen (Q18), and conversion, including on import (Q17) | BL8, BL10 |
 | 0015 Interface foundation: control style, theme, tokens, icons | UX0 |
-| 0016 Interaction: selection, commands, shortcuts, undo, dialogs and messages | UX0 |
+| 0016 Interaction: selection, arranging by hand, commands, shortcuts, undo, dialogs and messages | UX0 |
 | 0017 Picasa import: the states, the two checkpoints (Q14), unsaved edits as recipes (Q15), what is kept | Before BL9 |
 
 ## 13. Build and documentation impact
@@ -538,20 +595,40 @@ Documentation that changes with the increments:
 
 ### Questions for the maintainer
 
-Q1–Q19 are answered ([section 2](#2-maintainer-decisions)).
+Q1–Q19 are answered ([section 2](#2-maintainer-decisions)). The review of
+Picasa raised one more.
+
+1. **Q20: May Browser mode read more of `.picasa.ini`?** The approval so far
+   covers edit recipes and stars (Q10, Q13). A `.picasa.ini` also holds:
+   - for the folder: a display name, a description, and a date;
+   - marks for the folders and pictures the user hid in Picasa;
+   - for files that are not JPEGs: the only copy of a caption, of keywords,
+     or of a geotag set in Picasa.
+
+   pimio would only read them. They would be shown apart from the file's own
+   metadata, as stars are, and never written or merged into it. This widens
+   the exception to decision 0008 that Q10 made, so it needs the maintainer.
+   [Details](browser-folders.md#10-picasas-own-data-about-a-folder).
+   Recommended: yes, read-only. Until it is answered, the plan reads none of
+   them, and a picture hidden in Picasa shows like any other.
 
 ### Defaults used unless you object
 
 - **B1.** View state is per tab, and stored settings are defaults for new tabs.
 - **B2.** The workspace is restored lazily; a first launch opens Pictures.
 - **B3.** A selected folder shows its own media only. Several folders can be
-  selected. "Include subfolders" comes later.
+  selected. Include Subfolders is a View option, off by default, and gives
+  one continuous scroll through a folder and everything below it
+  ([browsing folders](browser-folders.md#41-what-is-shown)).
 - **B4.** Opening a file selects it, scrolls to it, and previews it.
 - **B5.** Files pimio cannot identify as media are not shown; the folder header
   counts them. Media it cannot display appears with a Not viewable badge (BL8).
 - **B6.** Browser mode gets Move to Trash, Rename, and Move or Copy to Folder in
   BL6c, each carrying the picture's Picasa data. Until then, Reveal in File
-  Manager is offered. (Earlier drafts left these out.)
+  Manager is offered. (Earlier drafts left these out.) BL6c also brings
+  Picasa's Move to New Folder and Split Folder Here; Cut, Copy, and Paste;
+  Rename for several pictures at once; and New, Rename, Move, and Delete for
+  folders ([files and folders](browser-file-operations.md)).
 - **B7.** Move Tab to New Window comes first; dragging tabs between windows
   comes later.
 - **B8.** OS open requests go to the running instance, in a new tab of the most
@@ -595,12 +672,34 @@ Q1–Q19 are answered ([section 2](#2-maintainer-decisions)).
   conversion target. Otherwise Q17 would convert HEIC and AVIF, which pimio
   decodes but cannot yet encode, into older formats
   ([details](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets)).
+- **B22.** Browser mode keeps a folder's hand-made order in pimio's own data,
+  not in the folder. It is durable, but it does not travel with the folder;
+  Apply Order writes it into capture times or names
+  ([custom order](custom-order.md#5-where-the-arrangement-is-kept)).
+- **B23.** In a library, Custom arranges pictures within a day. Moving a
+  picture to another day is a change of date, which Increment 9 owns.
+- **B24.** An arrangement starts with the first move, from the order then
+  shown. Files not yet arranged follow, in the tab's last sorted order.
+- **B25.** The sidebar starts as a tree. The list by date, which was Picasa's
+  default, is offered ([browsing folders](browser-folders.md#32-a-tree-or-a-list-by-date)).
+- **B26.** Discovery does not enter hidden folders, the system's and
+  applications' own folders, or packages, unless the user opens them
+  directly.
+- **B27.** The folder index is a fixed part of Browser mode. It is a
+  disposable cache, and what it holds is checked after it is shown.
+- **B28.** In the editor, Undo acts on the picture's chain, so it can take
+  back a step made in an earlier session or in Picasa. Right after a Save to
+  Disk it reads Undo Save to Disk
+  ([commands](picasa-browser-editing.md#commands)).
+- **B29.** A JPEG that was only rotated should be saved without a round of
+  compression. BL6b chooses how, and the choice may add a dependency
+  ([rotate-only JPEGs](picasa-browser-editing.md#rotate-only-jpegs)).
 
 ## 15. Related issues
 
 | Issue | Relationship |
 | --- | --- |
-| [#123](https://github.com/dtmland/pimio/issues/123) Custom tile ordering | Library mode first; it needs per-tab sort state and a source that supports custom order. The `.picasa.ini` spec finds no manual order in the file (its §8 and §14.8), so Browser mode has no Picasa-compatible place to keep one. |
+| [#123](https://github.com/dtmland/pimio/issues/123) Custom tile ordering | Designed in [Custom order](custom-order.md), for both modes. `.picasa.ini` holds no manual order (ini §5.4, §8). Picasa kept it in its own database (pmp-tables §5.6), so a folder's order kept in pimio's own data follows Picasa. In a library the order is within a day and is saved with the library. Increment 9 writes an order into capture times. |
 | [#122](https://github.com/dtmland/pimio/issues/122) Groups of interest | Library-only (section 5.5). It reads [working copies](media-capabilities-and-conversion.md#5-advanced-processing-does-not-force-conversion), not converted originals. |
 | [#124](https://github.com/dtmland/pimio/issues/124) Add-ons manager | Capabilities can later report "requires an add-on". |
 | [#125](https://github.com/dtmland/pimio/issues/125) Future server | Tabs refer to libraries by id; the registry keeps the `LibraryService` shape; the item model allows an item whose bytes are not local. |
