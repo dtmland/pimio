@@ -225,17 +225,18 @@ change (Q9). The specification found no rule for this case (non-destructive
 | Earlier change | pimio renders from | Result |
 | --- | --- | --- |
 | Metadata only | The current file, whose picture data is still the original's | One encoding, as for a first Save |
-| Edits pimio can reproduce in full, and **verified**: the originals section holds only operations pimio renders, and applying them to the kept original gives the current picture | **The kept original**, with the earlier and the new edits combined | Still one encoding from the original: nothing is lost to saving twice |
-| Edits pimio cannot reproduce | Nothing | Save to Disk is unavailable, and says why. Saving would re-encode an already saved picture, and pimio could not record what was applied in a form that replays. The new edits stay as unsaved edits, and Export a Copy is offered. |
+| Edits pimio renders, in a file **pimio itself saved** and that is byte for byte unchanged since | **The kept original**, with the earlier and the new edits combined | Still one encoding from the original: nothing is lost to saving twice |
+| Edits pimio renders, in a file pimio cannot vouch for: saved by Picasa, or changed since pimio saved it | The current file | A second encoding, which pimio says before saving. Whatever the file holds is kept. |
+| Edits pimio cannot render, or an original kept with no record of what was applied (as in a legacy `Originals` folder without an ini) | Nothing | Save to Disk is unavailable, and says why. pimio could not record what was applied in a form that replays. The new edits stay as unsaved edits, and Export a Copy is offered. |
 
-**Why the second row is verified.** A recorded recipe does not prove what is
-in the file. Another program may have changed the picture after it was saved,
-and its recipe would look the same. Before rendering from the kept original,
-pimio applies the recorded edits to it and compares the result with the
-current picture. If they differ by more than re-encoding explains, the file
-holds something the recipe does not, and rendering from the original would
-erase it. That case, and an original kept with no record of what was applied
-(as in a legacy `Originals` folder without an ini), count as the third row.
+**Why the second row needs proof.** A recorded recipe does not prove what is in
+the file. Another program may have changed the picture after it was saved, and
+its recipe would look the same. Rendering from the kept original would then
+erase that change. Comparing pictures is not proof either: a small retouch can
+hide within the error of re-encoding. So pimio records, in its own data
+folder, the hash of each file it saves. It renders from the kept original only
+when the current file has exactly that hash. In every other case it starts
+from the current file, so nothing in it can be lost.
 
 **Undo Save** is offered until the tab closes, and returns the folder exactly
 to how it was before the Save. What that takes depends on whether this Save
@@ -410,7 +411,7 @@ in [Picasa library import](picasa-library-import.md).
 | Unknown (spec section) | pimio's answer |
 | --- | --- |
 | Originals-folder name collisions (non-destructive §10.1) | Refuse and explain |
-| Saving a picture that already has a kept original (non-destructive §3.3) | Never replace the kept original; render from it where pimio can reproduce the earlier edits ("Saving again") |
+| Saving a picture that already has a kept original (non-destructive §3.3) | Never replace the kept original. Render from it only when pimio itself saved the current file and it is unchanged; otherwise from the current file, or not at all ("Saving again"). |
 | Revert compared with Undo Save (§10.2) | Undo Save returns to the state just before the Save; Revert returns to the kept original (section 6). Revert asks first. |
 | Undo All Edits and the geometry keys (§10.8) | Remove them; record the choice in 0013 |
 | Whether the `crop=` key or the chain's `crop64` wins (§10.7) | Always write both, kept equal |

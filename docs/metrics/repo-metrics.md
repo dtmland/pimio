@@ -1,14 +1,14 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-31 04:34:55 UTC
+- Generated: 2026-12-31 05:07:05 UTC
 - Repository: pimio
-- Commit: e4c110c
+- Commit: aec62dc
 
 ## Summary
 - Included files: 307
-- Total lines: 51504
-- Code lines: 40582
-- Blank lines: 7512
+- Total lines: 51765
+- Code lines: 40826
+- Blank lines: 7529
 - Comment lines: 3410
 
 ## By language
@@ -51,14 +51,14 @@
 | --- | ---: | ---: | ---: | ---: |
 | src/app/src/library_session.cpp | 1285 | 1124 | 106 | 55 |
 | src/metadata/src/umm_metadata_writer.cpp | 955 | 904 | 51 | 0 |
-| docs/plan/pimio-v1-implementation.md | 815 | 645 | 145 | 25 |
+| docs/plan/pimio-v1-implementation.md | 907 | 733 | 149 | 25 |
 | .github/workflows/release.yml | 663 | 588 | 42 | 33 |
 | docs/archive/pimio-v1-implementation.md | 644 | 485 | 132 | 27 |
 | src/core/src/metadata.cpp | 642 | 566 | 76 | 0 |
-| docs/plan/browser-and-library-modes.md | 599 | 490 | 79 | 30 |
+| docs/plan/browser-and-library-modes.md | 610 | 500 | 80 | 30 |
+| docs/plan/interface-design.md | 566 | 422 | 107 | 37 |
 | src/metadata/src/umm_metadata_reader.cpp | 561 | 512 | 49 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
-| docs/plan/interface-design.md | 555 | 412 | 106 | 37 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
 | tests/app/tst_app_smoke.cpp | 532 | 437 | 74 | 21 |
 | src/app/qml/Main.qml | 527 | 422 | 57 | 48 |

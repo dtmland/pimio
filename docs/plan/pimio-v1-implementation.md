@@ -356,7 +356,8 @@ needs metadata transfer (U19).
   Original.
 - A kept original is never overwritten. The
   ["Saving again"](picasa-browser-editing.md#6-save-to-disk) rules decide what
-  a second Save renders from, and when it is unavailable.
+  a second Save renders from, and when it is unavailable. pimio records the
+  hash of each file it saves, in its own data folder, to apply them.
 - A journal in pimio's data folder for Save to Disk, Undo Save, Revert, and
   (in BL6c) moves and renames. Recovery after a crash reads the journal and
   never infers an interrupted operation from a folder's contents.
@@ -395,21 +396,22 @@ needs metadata transfer (U19).
     rollback;
   - a picture that was saved and then edited again is not mistaken for an
     interrupted Save;
-  - a second Save of edits pimio can reproduce renders from the kept original,
-    and Revert then restores that original with all edits listed as unsaved;
+  - a second Save of a file pimio saved, unchanged since, renders from the
+    kept original, and Revert then restores that original with all edits
+    listed as unsaved;
   - the same holds when the earlier save included a mirror;
-  - a saved picture that another program has since changed is not rendered
-    from its original: Save to Disk is refused with a reason, and the other
-    program's change survives;
-  - a second Save over edits pimio cannot reproduce is refused with a reason;
+  - a saved picture that another program has since changed, even by a small,
+    low-contrast retouch, is rendered from the current file, never from its
+    original, and the retouch survives the Save;
+  - a second Save over edits pimio cannot render is refused with a reason;
   - Undo Save returns the folder exactly to its state before the Save. After a
     metadata change followed by a first Save, that state is the picture with
     its changed metadata, and the kept original is untouched;
   - canonical metadata and the colour profile survive Save to Disk;
   - in a batch, one failing picture is reported and the rest are saved.
 - `editing.browser_file_operations` (BL6c):
-  - after a rename or a move, the picture shows the same edits, and Undo Save
-    still restores its original;
+  - after a rename or a move, the picture shows the same edits, and Revert to
+    Original still restores its kept original;
   - a picture restored from the trash shows its edits again;
   - stopping at each step of a move or rename, including a move across
     volumes, ends in a completed or undone operation after the next start,

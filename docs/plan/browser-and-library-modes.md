@@ -394,7 +394,7 @@ summary:
 | Windows, tabs, view state, panel sizes, last browsed folder | `workspace.json` in the application data folder | Carries `schemaVersion` and keeps unknown fields. No migration during alpha ([alpha policy](../conventions.md#alpha-data-compatibility-policy)). |
 | Browser thumbnails and folder index | Global cache folder, size-limited | Disposable |
 | Browser edits and originals | `.picasa.ini` and `.picasaoriginals` in the user's folders | Written only when the user edits |
-| The journal of Browser operations in progress, and the list of sidecars pimio created | pimio's application data folder | Never in the user's folders. Used to finish or undo an interrupted Save to Disk, Revert, move, or rename, and to let Revert remove a sidecar pimio created. |
+| The journal of Browser operations in progress, and the hashes of the files and sidecars pimio wrote | pimio's application data folder | Never in the user's folders. Used to finish or undo an interrupted Save to Disk, Revert, move, or rename; to let Revert remove a sidecar pimio created; and to know whether a saved file is still as pimio left it. |
 | Library items, their bytes, import records, history | Lore, inside `<name>.pimio` | [Layout](library-storage-and-history.md#2-what-a-library-is-on-disk) |
 | A library's conversion targets | Lore, with the library | They travel with it |
 | A running import's or conversion's prepared files | `<name>.pimio/import/<id>/`, outside the Lore store | Temporary |
