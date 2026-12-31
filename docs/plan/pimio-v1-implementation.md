@@ -121,7 +121,8 @@ Rules for the whole stream:
 
 Spike S7 (the interface in a packaged build) belongs to UX0. Spike S8
 (encoders for conversion) is described under BL10. It should start during
-BL0, because Q18 and Increment 10's video export depend on its answer.
+BL0, because Increment 10's video export and conversion on import (Q17) both
+depend on its answer.
 
 **Automated acceptance**
 
@@ -453,8 +454,15 @@ Three steps, following
   other files reported; libraries refused. Until BL9, a source with Picasa edit data is
   reported before anything is copied.
 - Free space is checked first. Sources are never changed or deleted.
-- If Q16 is accepted, `--library <folder>` and the watched-folder scan are
-  retired.
+- `--library <folder>` and the watched-folder scan are retired (Q16). A folder
+  path on the command line opens a Browser tab, and a library path opens a
+  Library tab. The [README](../../README.md), the
+  [library model](../library-model.md), and the
+  [manual checklist](../manual-testing.md) describe the old option and change
+  with it.
+- The import plan, confirmation, and record have a place for the conversion
+  that follows an import (Q17). BL10 turns it on. Until then the summary
+  lists the files a later version would convert.
 - **Interface:** the import confirmation, the "Importing" group, and the
   summary, from UX4.
 
@@ -592,10 +600,15 @@ folders edited in pimio's Browser mode, which writes the same files.
 Follows [conversion](media-capabilities-and-conversion.md#6-conversion), in two
 steps. Both are required before 1.0 (Q6).
 
-**S8, conversion spike.** The encoder routes on all three platforms; quality,
-speed, and size on fixture clips; metadata carried through libumm with the
-capture time unchanged. Its result completes decision 0014 and informs Q18.
-It starts during BL0.
+**S8, conversion spike.** Q18 decided that pimio uses the best codecs and
+that patent concerns do not limit the choice. S8 therefore compares the
+[candidate codecs](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets)
+on merit, through both encoder routes, on all three platforms: quality at a
+given size, where the result plays, and speed, on fixture clips; moving
+streams without re-encoding; metadata carried through libumm with the capture
+time unchanged; and whether the same components can encode HEIC and AVIF
+stills. An encoder's licence must be compatible with GPL-3.0. Its result
+completes decision 0014. It starts during BL0.
 
 **BL10a, images, and the conversion machinery.** Waits for BL7c and BL8.
 
@@ -605,23 +618,30 @@ It starts during BL0.
 - **Convert a Copy…** in Browser mode: a new file beside the original. The
   picture's `.picasa.ini` section is copied to the new name, and the original
   and its data are left untouched.
-- Conversion targets chosen from the preferred formats, stored in the library.
-  An option, off by default, converts after each import as a separate
-  checkpoint (Q17).
-- The [conversion rules](media-capabilities-and-conversion.md#6-conversion):
-  geometry and timing kept, metadata carried, the result checked, preferred
-  formats left alone, and unsuitable files refused with a reason.
+- Conversion targets, chosen from the Preferred formats pimio can encode and
+  stored in the library.
+- [Conversion on import](media-capabilities-and-conversion.md#61-conversion-on-import-q17)
+  (Q17): after an import commits, its files that are not Preferred are
+  converted as a further history entry. The confirmation shows what will be
+  converted and offers Keep original formats (B20). A Preferred file is never
+  converted by an import.
+- Undo Conversion on the history entry.
+- The [conversion rules](media-capabilities-and-conversion.md#62-rules):
+  geometry and timing kept, metadata carried, the result checked, Preferred
+  files left alone, unsuitable files refused with a reason, and no more loss
+  than the change of format needs.
 - A conversion is prepared outside Lore's staging area, with progress, Cancel,
   and a space check. Before the commit, each item is checked against the state
   it was converted from.
 
-**BL10b, video.** Waits for BL10a, Increment 10's video export, and an encoder
-cleared by Q18.
+**BL10b, video.** Waits for BL10a, Increment 10's video export, and the
+encoder S8 chooses.
 
-- Video conversion through the same commands, with duration, frame rate, and
-  rotation kept.
-- If Q18 clears no encoder, the maintainer decides whether video conversion is
-  dropped. It is not left out silently.
+- Video conversion through the same commands and on import, with duration,
+  frame rate, and rotation kept.
+- If S8 finds no encoder that can be built and shipped on all three
+  platforms, the maintainer decides whether video conversion is dropped. It
+  is not left out silently.
 
 **Automated acceptance**
 
@@ -638,6 +658,19 @@ cleared by Q18.
 - An interrupted conversion leaves the items and the history as they were.
 - Files that are Not viewable, RAW files, and animations are refused with a
   reason.
+- An import of Preferred and other files adds two entries. The first holds
+  every file exactly as found. The second changes only the files that were
+  not Preferred, and no Preferred file's bytes differ from its source.
+- With Keep original formats chosen, the import adds one entry and converts
+  nothing.
+- Killing the process during the conversion that follows an import leaves the
+  import complete and nothing of the conversion committed. Continuing it
+  converts the remaining files and adds one entry.
+- Undo Conversion restores every item's earlier bytes exactly and asks about
+  items changed since.
+- A file whose metadata cannot be written only because ExifTool is missing is
+  not converted on that ground.
+- A lossless source converts to pixels equal to the original's.
 - Convert a Copy leaves the original file, its section, and its kept original
   unchanged, and the copy shows the same unsaved edits.
 
@@ -842,8 +875,8 @@ verifying the libumm transition:
 - Playback adapter with software fallback, video detail view, trim recipe, and
   export path.
 - Stream-copy eligibility reporting and optional scene suggestions.
-- The encoder for re-encoded export is the one that spike S8 and question Q18
-  settle. Video conversion
+- The encoder for re-encoded export is the one that spike S8 chooses under
+  Q18. Video conversion
   ([BL10b](#increment-bl10--format-conversion-121)) builds on this export
   path.
 - Video metadata (MP4/MOV) is read and written through libumm canonical
@@ -885,7 +918,10 @@ verifying the libumm transition:
 
 **Deliverables**
 
-- Library-health UI for roots, watchers, jobs, conflicts, disk space, and cache.
+- Library-health UI for jobs, conflicts, disk space, and cache. Since Q16 a
+  library has no source roots or watchers. A folder that is missing,
+  unreadable, or no longer watched is reported in the Browser tab that shows
+  it.
 - Resource limits and measured large-library responsiveness.
 - Unsigned installable artifacts for each supported platform; signing and
   notarization are separate controlled release operations.
@@ -900,7 +936,8 @@ verifying the libumm transition:
 **Automated acceptance**
 
 - Fault tests cover restart, cache deletion/corruption, low disk, unavailable
-  roots, event loss, unsupported media, failed jobs, and metadata conflicts.
+  folders and missed change events in Browser mode, unsupported media, failed
+  jobs, and metadata conflicts.
 - Performance tests publish results without hiding functional failures; agreed
   regressions become blocking only after stable baselines exist.
 - Clean-runner install/package smoke tests launch the packaged app and archive

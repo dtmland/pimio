@@ -28,7 +28,7 @@ Browser mode writes the same files. Source folders are never changed.
 #119 proposes three passes: a baseline commit, a saved-edits commit, and
 uncommitted pending edits. This design keeps the first two as two checkpoints
 and replaces the third: pending edits are imported as edit recipes and
-committed. Sections 5 and 6 explain why. Both points are open questions
+committed. Sections 5 and 6 explain why. The maintainer accepted both
 (Q14 and Q15).
 
 ## 2. What the importer reads
@@ -118,9 +118,10 @@ the first commit. If pimio stops between the two, the next open completes the
 second from the prepared files, so a library is never left showing unedited
 originals where the user had saved edits.
 
-**Alternative.** One checkpoint, with each true original kept as a separate
-file in the library. That keeps Q8 without exception but costs a second
-working copy for every saved picture, permanently. This is Q14.
+**Alternative, not taken.** One checkpoint, with each true original kept as a
+separate file in the library. That keeps Q8 without exception but costs a
+second working copy for every saved picture, permanently. The maintainer chose
+two entries (Q14).
 
 ## 6. Edits that Picasa had not saved
 
@@ -140,8 +141,8 @@ uncommitted until the user saves. This design does neither.
   the edit can be changed or removed at any time.
 
 So the third commit in #119, "explicit user commit of active modifications",
-is simply the next time the user changes one of these recipes and saves. This
-is Q15.
+is simply the next time the user changes one of these recipes and saves. The
+maintainer accepted this (Q15).
 
 ## 7. Nothing is silently lost
 
@@ -191,12 +192,27 @@ files.
 
 ## 10. Conversion
 
-Import never converts ([Q17](browser-and-library-modes.md#14-open-questions-and-defaults)).
-Originals and Picasa's saved states enter history first, exactly as found.
-A [conversion](media-capabilities-and-conversion.md#6-conversion) is a later
-operation on the item's current bytes, and the origin stays reachable. This
-answers #119's question about which file becomes the working copy: the saved
-file, until the user converts or reverts.
+Conversion comes last. An import converts only files that are not in a
+Preferred format
+([Q17](media-capabilities-and-conversion.md#61-conversion-on-import-q17)), and
+only after the originals and Picasa's saved states are in history, exactly as
+found. A Picasa folder can therefore import as three entries: originals,
+Picasa's edits, and the conversion.
+
+- The conversion works on the item's **current bytes**: the saved file, where
+  Picasa saved one. This answers #119's question about which file becomes the
+  working copy: the saved file, converted if it is not Preferred, until the
+  user reverts.
+- The origin stays the true original. Revert to Original and Export Original
+  still reach the file from the originals folder, and Restore reaches the
+  state saved in Picasa.
+- Few saved pictures will need converting. Picasa's Save always writes JPEG
+  data, whatever the file is called (non-destructive §3.2), and a JPEG is
+  Preferred. A Picasa folder's conversion step mostly holds media that Picasa
+  never rewrote, such as old video.
+- A recipe made from edits Picasa had not saved stays on the item.
+  [Conversion keeps geometry](media-capabilities-and-conversion.md#62-rules),
+  so the recipe still applies.
 
 ## 11. Verification
 
@@ -216,6 +232,9 @@ file, until the user converts or reverts.
   imports the matched ones as originals and the unmatched one as a picture.
 - An import that overlaps a Save to Disk in the same folder never yields a
   saved picture with its saved edits still listed as waiting.
+- A folder that holds Picasa edits and a file that is not Preferred imports as
+  three entries in order. An item that has both a kept original and a
+  conversion still reverts to the file from the originals folder.
 
 Decision 0017 records the states, the two checkpoints, the treatment of
 unsaved edits, and what is kept, before BL9 starts.

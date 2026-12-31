@@ -103,8 +103,8 @@ platforms.
 
 - **Neutral greys, no tint.** A coloured frame changes how a photo's colours
   look. Picasa used light greys for the same reason (gui/design-tokens §2).
-- **Light and dark, both designed.** By default pimio follows the system
-  setting, and Preferences can force either. This is Q19.
+- **Light and dark, both designed.** By default pimio follows the system's
+  light or dark setting, and Preferences can force either (Q19).
 - **The viewer and editor always use a dark surround**, in both schemes, so a
   photo is judged the same way whatever the theme.
 - **Contrast** meets WCAG 2.1 AA: 4.5:1 for text, 3:1 for controls and focus
@@ -438,7 +438,10 @@ batches (Q8).
 are File commands with folder dialogs and a list of recent libraries. Rename,
 Move, Back Up, and Restore are commands in the Library menu, each a short
 guided step with its own progress. A library's name, location, size, and item
-count are in Library ▸ Information, with its id under Details.
+count are in Library ▸ Information, together with its conversion targets and
+whether its imports convert
+([Q17](media-capabilities-and-conversion.md#61-conversion-on-import-q17)),
+and with its id under Details.
 
 ## 12. Accessibility
 
@@ -560,7 +563,8 @@ so that leaving them out is a decision:
   icon set, and how icons are drawn.
 - **Decision 0016, interaction:** the selection rules, command definitions,
   shortcuts, the undo list, and the rules for dialogs and messages.
-- **Open:** [Q19](browser-and-library-modes.md#14-open-questions-and-defaults),
-  the default theme.
+- **Decided:** [Q19](browser-and-library-modes.md#2-maintainer-decisions). The
+  theme follows the system's light or dark setting unless Preferences say
+  otherwise.
 - **Defaults**, used unless the maintainer objects: tiles show the whole
   picture; a selection can span folders; no tray; English only for 1.0.

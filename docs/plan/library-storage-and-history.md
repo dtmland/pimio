@@ -85,7 +85,9 @@ the store.
 
 **Example.** Import 100 GB: the library takes about 200 GB. Convert 20 GB of old
 video into 8 GB of MP4: the working copy shrinks by 12 GB and the store grows by
-8 GB, for 196 GB in all, with every original still recoverable.
+8 GB, for 196 GB in all, with every original still recoverable. The figures
+are the same whether the import converts that video (Q17) or the user does
+later.
 
 **The unmeasured case matters.** Timestamp repair (Increment 9) writes metadata
 into many files at once. If Lore stores each rewritten file whole, repairing
@@ -95,7 +97,9 @@ warning, a space check, or a different approach.
 
 **Space checks.** Every operation that adds bytes (import, conversion, batch
 metadata writes) estimates what it needs from this table, checks free space
-first, and shows the number in its confirmation.
+first, and shows the number in its confirmation. The size of a converted file
+is not known until it is made, so an import that will convert shows an
+estimate, and checks again before the conversion starts.
 
 **Shrinking a library.** Lore's store keeps every version, so it only grows.
 Removing or replacing an item frees its space in the working copy and nothing
@@ -209,10 +213,12 @@ did, never commits.
 | Import | "Imported 5,000 items from Pictures/2024" | New items |
 | Import, saved-in-Picasa step | "Kept 212 edits saved in Picasa" | Bytes of those items ([Picasa import](picasa-library-import.md#5-checkpoints)) |
 | Save | "Changed 14 items" | Metadata, recipes |
+| Import, conversion step | "Converted 312 videos from Pictures/2024 to MP4" | Bytes and format of those items ([section 6.6](#66-conversion-follows-the-import)) |
 | Convert | "Converted 312 videos to MP4" | Bytes and format |
 | Revert, restore | "Reverted 3 items to their originals" | Bytes and recipes |
 | Remove | "Removed 12 items" | Items leave the current state |
 | Undo import | "Undid the import from Pictures/2024" | Removes that import's items |
+| Undo conversion | "Undid the conversion of 312 videos" | Puts the earlier bytes back |
 
 **What 1.0 shows.** A richer history browser is planned for after 1.0
 ([1.0 plan](pimio-v1.md#release-acceptance)). This stream delivers the minimum
@@ -220,7 +226,8 @@ that makes history usable:
 
 - an item's history in the inspector, with Revert to Original, Restore, and
   Export Original;
-- the library's recent operations, with Undo for an import.
+- the library's recent operations, with Undo for an import and for a
+  conversion.
 
 ## 6. Import
 
@@ -247,7 +254,8 @@ discards all of it (`lore_durable_store_commit.cpp`,
 `metadata_edit_service.cpp`). A long import must not sit there.
 
 1. **Plan.** List the sources, classify each file (section 6.4), and show a
-   confirmation: how many items, how many skipped and why, and the space needed.
+   confirmation: how many items, how many skipped and why, which files will be
+   converted afterwards (section 6.6), and the space needed.
 2. **Prepare.** Copy each file into `import/<import-id>/` inside the library
    folder. Flush it, check it against its SHA-256, and read its metadata. A
    journal in that folder records progress.
@@ -272,6 +280,7 @@ protects: a large import never looks like an empty window.
 | before the commit | The working folder and any staged leftovers are removed. Nothing was added. pimio says so and offers to import again. |
 | after the commit | pimio removes the working folder. |
 | between the two checkpoints of a [Picasa import](picasa-library-import.md#5-checkpoints) | pimio completes the second checkpoint from the prepared files. |
+| during the conversion that follows an import (section 6.6) | The import stands. Nothing of the conversion is committed. The files already converted are kept, and pimio offers to continue. |
 
 Sources are never changed or deleted, and stay untouched until the commit
 succeeds.
@@ -305,17 +314,39 @@ data that belongs to no single item, such as
 
 Today a library is fed by `--library <folder>`: pimio scans the folder, copies
 its files in, and watches it for changes (`main.cpp`, `library_session.cpp`).
-The [1.0 plan](pimio-v1.md#library-and-resilience) describes these as import
-roots. With two modes, that role splits:
+The 1.0 plan described these as import roots. With two modes, that role
+splits:
 
 - **Browser mode** is the live view of folders.
 - **Library mode** imports when asked.
 
-This design therefore proposes that a library has no watched source folders in
-1.0, and that `--library <folder>` is retired: a folder path opens a Browser
-tab, and a library path opens a Library tab. A "watched folder that imports new
-files automatically" could return later as its own feature. This changes an
-existing 1.0 bullet, so it is open question Q16.
+The maintainer decided (Q16) that a library has no watched source folders in
+1.0. BL7a retires `--library <folder>` and the watched-folder scan: a folder
+path opens a Browser tab, and a library path opens a Library tab. The
+[1.0 scope](pimio-v1.md#library-and-resilience) is changed to match. A
+"watched folder that imports new files automatically" could return later as
+its own feature.
+
+### 6.6 Conversion follows the import
+
+The maintainer decided (Q17) that an import converts the files that are not in
+a Preferred format. The rules are in
+[conversion on import](media-capabilities-and-conversion.md#61-conversion-on-import-q17).
+For storage and history they mean:
+
+- **The import commits first, exactly as found.** It is complete and durable
+  before any conversion starts, so section 6.1 holds unchanged: every original
+  is in history.
+- **The conversion is the import's next step and its own history entry.** It
+  is prepared and committed like any other conversion, through the library's
+  write queue.
+- **The import record remembers it:** that a conversion was planned, which
+  files it covers, and whether it finished. An interrupted one can therefore
+  be continued.
+- **Cost.** Each converted item adds the size of its new file to the store,
+  and its working copy changes from the old size to the new (section 3).
+- **Undo.** Undo Import removes the import's items whether or not they were
+  converted. Undo Conversion puts the earlier bytes back and keeps the items.
 
 ## 7. Loading and availability
 
@@ -338,6 +369,7 @@ existing 1.0 bullet, so it is open question Q16.
 | Edits not yet saved | Undo, Redo, and Cancel. Unsaved edits are held in memory (`MetadataEditService`) and are lost if pimio quits, so pimio asks before closing. |
 | After Save | History only grows. Undoing means a new checkpoint that restores an earlier state: Revert to Original (which keeps metadata unless told otherwise), or Restore. |
 | An import | Undo Import removes its items in one checkpoint. If some were changed since, pimio asks whether to keep those. |
+| A conversion | Undo Conversion puts back the earlier bytes of its items in one checkpoint. If some were changed since, pimio asks whether to keep those as they are. |
 | Remove from Library | One checkpoint. The item's working copy is freed; its bytes stay in the store, and pimio says so. Export first is offered. |
 
 ## 9. Spikes, decisions, and questions
@@ -354,8 +386,8 @@ existing 1.0 bullet, so it is open question Q16.
 - **Decision 0012** records commit on import, one checkpoint per import, the
   working folder and its recovery rules, operations in checkpoints, and the
   item model. It revises 0004 for imports and builds on 0005.
-- **Open:** [Q16](browser-and-library-modes.md#14-open-questions-and-defaults)
-  (sources are not watched).
+- **Decided:** [Q16](browser-and-library-modes.md#2-maintainer-decisions)
+  (sources are not watched) and Q17 (conversion follows the import).
 
 ## 10. Risks
 

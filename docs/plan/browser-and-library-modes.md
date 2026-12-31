@@ -25,7 +25,8 @@ companion page for each related topic.
   bytes are replaced, whether by a metadata change, an edit saved in Picasa, or
   a conversion. The original always stays reachable.
 - **Capabilities are computed** for each file, and every unavailable command
-  says why.
+  says why. A library converts on import only what is not in a Preferred
+  format, and keeps the original.
 - **The interface is rebuilt** in step with this work, on one visual system and
   a standard application frame.
 - Two refactors come first, because none of this fits today's structure:
@@ -54,12 +55,18 @@ Answered on 2026-12-31. Questions still open are in section 14.
 | Q5 | Picasa INI as persistence | Follow the [`.picasa.ini` specification](https://github.com/dtmland/picasa-legacy/blob/main/docs/storage/picasa-ini.md). | The specification replaces a sample-folder spike. |
 | Q6 | Where is the 1.0 line? | All of BL0–BL10 ships before pimio 1.0. 1.0 may need further work defined elsewhere. | Every increment here is 1.0 scope, so the formats they define settle while the alpha policy still applies. |
 | Q7 | Rename `pimio::browser` to `pimio::tiles`? | Yes. | Done in BL1a, along with the CTest names. |
-| Q8 | How should an import appear in history? | One Lore checkpoint at the end of each import. | [Import design](library-storage-and-history.md#6-import). Q14 asks about one exception. |
+| Q8 | How should an import appear in history? | One Lore checkpoint at the end of each import. | [Import design](library-storage-and-history.md#6-import). Q14 and Q17 each add one further entry: Picasa's edits, and conversion. |
 | Q9 | Keep the original before a metadata write in Browser mode? | Yes, but only immediately before a change the user asked for. | A file is backed up once, just before its first write. Viewing never causes a backup. |
 | Q10 | Picasa stars | pimio reads them itself; libumm is not asked to handle `.picasa.ini`. | `pimio::picasa` owns `.picasa.ini`. Stars are shown read-only (B13). |
 | Q11 | Save to Disk for JPEG only at first? | Yes, and document that other formats must follow. | BL6 covers JPEG. The rest is a [named follow-up](picasa-browser-editing.md#other-formats-q11). |
 | Q12 | A suffix for library folders? | Yes: `.pimio`, for example `mylibrary.pimio`. | New libraries are created as `<name>.pimio` (section 6.5). |
 | Q13 | Do Q4 and Q5 approve writing `.picasa.ini` and `.picasaoriginals`? | Yes. | This is decision 0007's explicit approval, recorded by decision 0013. |
+| Q14 | Two history entries for a Picasa import? | Yes, two entries. | Originals, then Picasa's edits ([details](picasa-library-import.md#5-checkpoints)). |
+| Q15 | What becomes of Picasa edits that were never saved? | As designed. | They are imported as edit recipes and committed, so they stay reversible and survive a crash ([details](picasa-library-import.md#6-edits-that-picasa-had-not-saved)). |
+| Q16 | Do libraries stop watching source folders? | Yes. | A library imports only when asked. BL7a retires `--library <folder>` and the watched-folder scan. Browser mode is the live view of folders ([details](library-storage-and-history.md#65-sources-are-not-watched)). |
+| Q17 | Does import never convert? | It converts, but only a file whose format is not already a pimio Preferred format. | Import gains a conversion step with its own history entry, after the originals are committed. A Preferred file is never re-encoded ([details](media-capabilities-and-conversion.md#61-conversion-on-import-q17)). |
+| Q18 | Which video codecs may pimio ship? | The best codecs, patent concerns aside. | Spike S8 chooses on merit. An encoder's licence must still be compatible with GPL-3.0 ([details](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets)). |
+| Q19 | Default theme? | Follow the system's light or dark setting. | Preferences can force either ([details](interface-design.md#42-theme)). |
 
 ## 3. What the code does today
 
@@ -75,7 +82,7 @@ exactly one window and one library. The interface has its own
 | QML gets process-wide objects. | `prepare()` sets `mediaLibraryModel`, `libraryActivity`, `librarySession`, and `libraryManager` as root context properties and registers one `thumbnail` image provider (lines 1002–1008). | Each window and tab needs its own objects. |
 | "Current library" is global. | `LibraryManager::currentLibraryId`; `LibraryService::close(error)` takes no library id (`library_manager.h`). | Lifecycle calls must take a library id. |
 | A library can be open only once. | An exclusive `QLockFile` on the store (`lore_durable_store.cpp:128-130`; [0001](../decisions/0001-lore-durable-store.md#locking)). | One runtime per library per process. A second pimio process would hit the lock, so a single instance is needed. |
-| A library is fed by scanning folders. | `--library <folder>` scans the folder into a library, copies its files in, and watches it (`main.cpp`, `library_session.cpp`). Creating or opening a library in the interface clears the folder list (`library_session.cpp:578,859`). | Import is new (BL7). The scanned-folder route is retired if Q16 is accepted. |
+| A library is fed by scanning folders. | `--library <folder>` scans the folder into a library, copies its files in, and watches it (`main.cpp`, `library_session.cpp`). Creating or opening a library in the interface clears the folder list (`library_session.cpp:578,859`). | Import is new (BL7). The scanned-folder route is retired (Q16). |
 | Scans commit in batches. | One `Scan: <root>` checkpoint per batch (`scanner.cpp:256`); the batch size defaults to 64 (`settings.cpp:46`). | An import commits once instead (Q8). |
 | Lore staging is shared and survives a crash. | `stage` and `stageOriginal` write into one on-disk staging area, and `commit` takes all of it. Library Save refuses while anything is staged, and Cancel discards everything staged (`lore_durable_store_commit.cpp`, `metadata_edit_service.cpp`). | A long import must not sit in Lore's staging area. |
 | History can be listed but not read. | `DurableStore` has `history(limit)` and nothing to list one item's versions or read a file at an earlier checkpoint. | Needed for originals and revert; spike S6. |
@@ -89,7 +96,7 @@ exactly one window and one library. The interface has its own
 | One FIFO thread serves every libumm call. | `UmmWorker` (`umm_worker.h:40,53`). | Bulk Browser reads can delay an interactive read. Spike S2 measures it. |
 | Watching is recursive and goes through the durable job queue. | `watchRecursively` (`qt_directory_watch_adapter.h:64`); `WatchService` needs a `JobQueue`. | Browser mode needs a non-recursive watch with no jobs. |
 | Files are classified privately, in the scanner. | A file is media if its extension is on a list (`kindFromExtension`, `scanner.cpp:58`) or libumm says it can read it (`scanner.cpp:309`). | Share the rule with Browser mode, and add a check by the renderers (BL8). |
-| pimio ships no video encoder. | The [dependency list](../dependency-bom.md) has decoders only; FFmpeg and x264/x265 are candidates. | Video conversion needs spike S8 and a legal decision (Q18). |
+| pimio ships no video encoder. | The [dependency list](../dependency-bom.md) has decoders only; FFmpeg and x264/x265 are candidates. | Conversion needs an encoder first. Q18 settled that pimio uses the best codecs; spike S8 chooses them. |
 | Recipes already keep operations pimio cannot apply. | `EditRecipe::isFullyRecognized`, `EditOperation::rawKind`. | Picasa chains can round-trip without loss. |
 | The ExifTool first-run prompt gates only the library scan. | `LibrarySession::start()` checks `exifToolSetupAcknowledged`. | Make it app-wide; MT-M7.1 changes. |
 
@@ -165,7 +172,10 @@ build change (section 13).
 - **Import** copies files in as one history entry, shows them while it runs,
   and can be cancelled ([import design](library-storage-and-history.md#6-import)).
   Folders with Picasa edits keep their originals, saved edits, and unsaved
-  edits ([Picasa import](picasa-library-import.md)).
+  edits ([Picasa import](picasa-library-import.md)). Files that are not in a
+  Preferred format are then converted, as a further history entry, with their
+  originals kept ([conversion on import](media-capabilities-and-conversion.md#61-conversion-on-import-q17)).
+  A library never watches the folders it imported from (Q16).
 - **Timeline** instead of a folder tree. Years, months, and days with counts;
   jump to a date; an "Undated" group. Dates known only to the year or month go
   in their own group at that level, never in an invented day.
@@ -224,7 +234,7 @@ operation applies to a particular file is decided by its
 | Timestamp repair (Increment 9) | yes, once BL6 is done | yes |
 | Location (Increment 11) | yes | yes |
 | Video trim (Increment 10) | as a recipe, once Picasa's trim unit is verified | as a recipe |
-| Conversion | Convert a Copy, on request | Convert, replacing the item's bytes with the original kept |
+| Conversion | Convert a Copy, on request | On import, for files not in a Preferred format (Q17), and on request. The item's bytes are replaced and the original kept. |
 | Groups of interest (#122), custom order (#123), faces | no | yes |
 | Backup, restore, promotion | no | yes |
 
@@ -262,7 +272,7 @@ The names are proposals; BL0 settles them.
 | `pimio::folders` (new) | Folder discovery, folder listing, `FolderMediaSource`, the folder tree model, a non-recursive watch. Qt Core only, through `core::FileSystem`. |
 | `pimio::picasa` (new) | `.picasa.ini` line model, translation between Picasa sections and recipes, reading stars, the originals folder, and classifying a picture's state for import. Qt Core only; no libumm and no Lore. It owns `.picasa.ini` entirely (Q10). |
 | `pimio::editing` | Adds `BrowserEditService`, including file operations that carry Picasa data, one write queue per folder, and a journal for operations with several steps. The recipe renderer is shared by thumbnails, previews, and Save to Disk. |
-| `pimio::scan` | Becomes the import engine: plan, prepare outside staging, commit, journal, and recovery. Mirroring a watched folder is retired if Q16 is accepted. |
+| `pimio::scan` | Becomes the import engine: plan, prepare outside staging, commit, journal, and recovery. Mirroring a watched folder is retired (Q16). |
 | `pimio::thumbnail` | Renders through the recipe renderer, so thumbnails show edits. BL1 settles which module depends on which. |
 | `pimio::core` | Adds the `LibraryProbe` interface, normalized `Crop` parameters, the operation carried by a checkpoint, an item's origin and earlier states, and capability types. `MediaRequest` gains a recipe digest so edited thumbnails are cached separately. |
 | `pimio::lore` | Adds the probe implementation, an item's history, and reading a file at an earlier checkpoint, keeping Lore behind its boundary. |
@@ -427,8 +437,8 @@ BL numbers are unchanged; BL6, BL7, and BL10 are delivered in lettered steps.
 | UX4 | Activity, import, and history interface | UX2; delivered with BL7 |
 | BL8 | Capability labels and per-mode operations | BL4, BL7a |
 | BL9 | Picasa library import | BL5, BL7c |
-| BL10a | Conversion of images; Convert a Copy; library targets | BL7c, BL8, spike S8 |
-| BL10b | Conversion of video | BL10a, Increment 10, an encoder cleared by Q18 |
+| BL10a | Conversion of images; Convert a Copy; library targets; conversion on import | BL7c, BL8, spike S8 |
+| BL10b | Conversion of video | BL10a, Increment 10, the encoder S8 chooses |
 | UX5 | Accessibility, translation readiness, and polish | everything above; before Increment 12 |
 
 The frame (BL2) comes before the grid, viewer, and inspector that live in it
@@ -468,7 +478,8 @@ BL0–BL10 with no release assigned.
 | A large import is one Lore commit. | Spike S5; split imports that share an id. |
 | Save to Disk replaces the user's file. | Backup first, ordered steps, crash tests at every step, read-back, and a confirmation. Blocked on U19 rather than lose metadata. |
 | Picasa and pimio editing the same folder at once. | Re-read before every write, change only pimio's own lines, and document "close Picasa first". |
-| No video encoder can be shipped. | Spike S8 and Q18 early. Image conversion (BL10a) does not wait. Dropping video conversion would need the maintainer's decision. |
+| No video encoder can be built and shipped on all three platforms. | Spike S8 early. Q18 removed the patent question, so the choice is technical. Image conversion (BL10a) does not wait. Dropping video conversion would need the maintainer's decision. |
+| Conversion on import changes a file the user wanted kept, or makes a large import slow. | Originals are committed first and stay reachable; the confirmation shows what will be converted and can decline it; the import is complete before conversion starts ([conversion on import](media-capabilities-and-conversion.md#61-conversion-on-import-q17)). |
 | Two tabs, or an import and an edit, change the same folder or item at once. | One write queue per folder in Browser mode and one per library; prepared work is checked against the current state before it is committed. |
 | A crash leaves a folder half-changed. | Operations with several steps are journalled outside the user's folders and finished or undone from the journal. |
 | The interface work is large and easy to underestimate. | A prototype first (UX0); components and rules before screens (UX1); each BL increment names its interface work. |
@@ -487,10 +498,10 @@ BL0–BL10 with no release assigned.
 | 0011 Library probe, directory boundary, and the `.pimio` suffix | BL3 |
 | 0012 Library storage and history: commit on import, one checkpoint per import, operations, the item model (revises 0004 for imports; builds on 0005) | BL0, after S5 and S6 |
 | 0013 Picasa-compatible persistence, undo, and stars; amends 0007 (Q4, Q5, Q13) and 0008 (Q10) | BL0, before BL5 |
-| 0014 Capability labels, preferred formats, and conversion | BL8, BL10 |
+| 0014 Capability labels, what makes a file Preferred and a format a target, the codecs chosen (Q18), and conversion, including on import (Q17) | BL8, BL10 |
 | 0015 Interface foundation: control style, theme, tokens, icons | UX0 |
 | 0016 Interaction: selection, commands, shortcuts, undo, dialogs and messages | UX0 |
-| 0017 Picasa import: the states, the two checkpoints, unsaved edits as recipes, what is kept | Before BL9 |
+| 0017 Picasa import: the states, the two checkpoints (Q14), unsaved edits as recipes (Q15), what is kept | Before BL9 |
 
 ## 13. Build and documentation impact
 
@@ -527,36 +538,7 @@ Documentation that changes with the increments:
 
 ### Questions for the maintainer
 
-1. **Q14: Two history entries for a Picasa import.** A folder with Picasa edits
-   would import as "originals", then "Picasa's edits", as #119 proposes. This
-   is the one exception to Q8's single checkpoint. The alternative keeps one
-   checkpoint but stores each true original as a second file, which costs
-   working-copy space for good.
-   [Details](picasa-library-import.md#5-checkpoints). Recommended: two entries.
-2. **Q15: Picasa edits that were never saved.** #119 suggests rendering them
-   into the files and leaving them uncommitted. This design imports them as
-   edit recipes and commits them, so they stay reversible and survive a crash.
-   [Details](picasa-library-import.md#6-edits-that-picasa-had-not-saved).
-   Recommended: as designed.
-3. **Q16: Libraries stop watching source folders.** Today `--library <folder>`
-   scans a folder into a library and watches it, and the 1.0 plan describes
-   import roots. With Browser mode as the live view of folders, a library
-   would import only when asked, and `--library <folder>` would be retired.
-   [Details](library-storage-and-history.md#65-sources-are-not-watched).
-   Recommended: yes for 1.0.
-4. **Q17: Import never converts.** Conversion would always be a separate step
-   with its own history entry, optionally started after an import.
-   [Details](media-capabilities-and-conversion.md#6-conversion). Recommended:
-   yes.
-5. **Q18: Which video codecs may pimio ship?** pimio has no video encoder, and
-   conversion needs one. H.264 with AAC plays everywhere but carries patent
-   questions; AV1 with Opus is royalty-free but slower and less widely
-   supported. Spike S8 measures both.
-   [Details](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets).
-   Needed now: whether patent-encumbered codecs are acceptable at all.
-6. **Q19: Default theme.** Follow the system's light or dark setting
-   (recommended), always dark, or always light as Picasa was.
-   [Details](interface-design.md#42-theme).
+Q1–Q19 are answered ([section 2](#2-maintainer-decisions)).
 
 ### Defaults used unless you object
 
@@ -601,6 +583,18 @@ Documentation that changes with the increments:
   keeps the item's current metadata, unless the user chooses to discard it
   too. In Browser mode, Revert restores the file exactly, as Picasa's does
   ([why](library-storage-and-history.md#4-items-versions-and-relationships)).
+- **B20.** Conversion on import (Q17) is on by default and can be declined.
+  The import confirmation shows what will be converted and offers Keep
+  original formats for that import; the library's settings hold the default.
+  The conversion is its own history entry after the import's, so every
+  original is in history first
+  ([details](media-capabilities-and-conversion.md#61-conversion-on-import-q17)).
+- **B21.** A file is Preferred when pimio decodes it everywhere with its own
+  components and libumm writes its metadata into the file. An encoder is no
+  longer part of that definition; it is what makes a Preferred format a
+  conversion target. Otherwise Q17 would convert HEIC and AVIF, which pimio
+  decodes but cannot yet encode, into older formats
+  ([details](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets)).
 
 ## 15. Related issues
 
