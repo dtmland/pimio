@@ -478,9 +478,9 @@ has the acceptance criteria.
 
 Reordering by drag and drop
 ([#123](https://github.com/dtmland/pimio/issues/123)) and group suggestions
-([#122](https://github.com/dtmland/pimio/issues/122)) stay in Increment 9 as
-they are. The steps are ordered so that what today's libumm can already do
-comes first: 9a and 9b wait for nothing upstream.
+([#122](https://github.com/dtmland/pimio/issues/122)) stay in Increment 9
+unchanged, as step 9f. The steps are ordered so that what today's libumm can
+already do comes first: 9a and 9b wait for nothing upstream.
 
 **Spikes**
 
@@ -494,7 +494,7 @@ comes first: 9a and 9b wait for nothing upstream.
   reference. Outcome: decision T3.
 
 **Decisions to record:** 0018, the capture time model and order (T1), before
-9a; 0019, time zone data and components (T2, T3), before 9b.
+9a; 0019, time zone data and components (T2–T4), before 9b.
 
 **Relationship to Increment 11 (location).** The two meet at one point.
 Coordinates are evidence for the offset, so when a location is assigned or
@@ -550,7 +550,8 @@ expected results that #126 asks for. In outline:
    With it, Oslo in June 1959 is `+02:00`; without it, `+01:00`. Recommended:
    include it, and keep the "before 1970" warning.
 5. **T5: File the libumm requests U20–U25.** Section 10. U20 and U21 block
-   most of Increment 9 as it is already planned, with or without this design.
+   the batch shifts and redistribution that Increment 9 already plans, with or
+   without this design.
 
 ### Defaults used unless you object
 

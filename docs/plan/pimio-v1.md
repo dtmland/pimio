@@ -119,7 +119,8 @@ would change the second and sixth bullets above. It is
 - Provide batch timestamp repair, drag-and-drop chronological reordering, and
   best-effort timezone correction using GPS location, place, year, and DST
   rules. Present uncertain inferences for user confirmation rather than silently
-  changing metadata.
+  changing metadata. See the
+  [capture time design](capture-time-and-time-zones.md).
 - Detect potentially related groups by time and location as suggestions.
 
 ### Images
