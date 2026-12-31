@@ -8,7 +8,9 @@
 | Question | Start here |
 | --- | --- |
 | What works today, and what's next? | [Status and open release checks](plan/progress.md) |
-| How will Browser and Library modes, windows, and tabs work? | [Design, risks, and open questions](plan/browser-and-library-modes.md); [Picasa-compatible Browser editing](plan/picasa-browser-editing.md) |
+| How will Browser and Library modes, windows, and tabs work? | [Overview, decisions, and open questions](plan/browser-and-library-modes.md) |
+| How will each part of that work? | [Editing in Browser mode](plan/picasa-browser-editing.md); [library storage and history](plan/library-storage-and-history.md); [Picasa import](plan/picasa-library-import.md); [capabilities and conversion](plan/media-capabilities-and-conversion.md) |
+| How should pimio look and behave? | [Interface design](plan/interface-design.md) |
 | What should 1.0 deliver? | [Release scope and acceptance criteria](plan/pimio-v1.md) |
 | What does each remaining increment require? | [Implementation and test criteria](plan/pimio-v1-implementation.md) |
 | Where is pimio headed? | [Product vision](plan/pimio.md) and [roadmap beyond 1.0](plan/pimio-v2.md) |

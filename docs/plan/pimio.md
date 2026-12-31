@@ -59,7 +59,8 @@ Picasa and every edit can be undone. **Library mode** is the managed,
 version-controlled library described above, navigated by a timeline. Moving
 between the modes is always an explicit act: opening a library found while
 browsing, or closing a library to return to folders. See the
-[design](browser-and-library-modes.md).
+[design](browser-and-library-modes.md) and the
+[interface design](interface-design.md).
 
 ### Durable versus rebuildable data
 
