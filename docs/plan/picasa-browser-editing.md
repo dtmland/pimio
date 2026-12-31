@@ -196,7 +196,8 @@ recorded in the journal (section 3).
 4. **Write the originals section** atomically: the edit keys being saved,
    `moddate`, `width`, `height`, and `textactive`. If the section already
    holds edits from an earlier save, it is rewritten to describe everything
-   applied since the original, as one equivalent rotation and crop.
+   applied since the original, as one equivalent flip, rotation, and crop in
+   Picasa's order.
 5. **Render** the recipe to a temporary file in the same folder (see "Saving
    again" for which file is rendered). Transfer the current file's EXIF, IPTC,
    and XMP through libumm (U19), and keep its colour profile. Reset
@@ -224,18 +225,32 @@ change (Q9). The specification found no rule for this case (non-destructive
 | Earlier change | pimio renders from | Result |
 | --- | --- | --- |
 | Metadata only | The current file, whose picture data is still the original's | One encoding, as for a first Save |
-| Edits pimio can reproduce in full (the originals section holds only operations pimio renders) | **The kept original**, with the earlier and the new edits combined | Still one encoding from the original: nothing is lost to saving twice |
+| Edits pimio can reproduce in full, and **verified**: the originals section holds only operations pimio renders, and applying them to the kept original gives the current picture | **The kept original**, with the earlier and the new edits combined | Still one encoding from the original: nothing is lost to saving twice |
 | Edits pimio cannot reproduce | Nothing | Save to Disk is unavailable, and says why. Saving would re-encode an already saved picture, and pimio could not record what was applied in a form that replays. The new edits stay as unsaved edits, and Export a Copy is offered. |
 
-An original kept with no record of what was applied to it, as in a legacy
-`Originals` folder without an ini, counts as the third row.
+**Why the second row is verified.** A recorded recipe does not prove what is
+in the file. Another program may have changed the picture after it was saved,
+and its recipe would look the same. Before rendering from the kept original,
+pimio applies the recorded edits to it and compares the result with the
+current picture. If they differ by more than re-encoding explains, the file
+holds something the recipe does not, and rendering from the original would
+erase it. That case, and an original kept with no record of what was applied
+(as in a legacy `Originals` folder without an ini), count as the third row.
 
 **Undo Save** is offered until the tab closes, and returns the folder exactly
-to how it was before the Save. For a first Save that means restoring the
-original and removing the backup, as Picasa does. For a later Save, pimio
-holds the replaced file in its journal until then. **Revert to Original** is
-available at any time and returns to the kept original, with every edit since
-moved back into the main section as unsaved edits.
+to how it was before the Save. What that takes depends on whether this Save
+created the backup:
+
+- If it did, Undo Save restores the picture from the backup and removes it, as
+  Picasa does.
+- If an original was already kept, whether by a metadata change or by an
+  earlier save, the file this Save replaced is not the original. pimio holds
+  that file in its journal until the tab closes, puts it back, restores the
+  originals section's earlier lines, and leaves the kept original alone.
+
+**Revert to Original** is available at any time and returns to the kept
+original, with every edit since moved back into the main section as unsaved
+edits.
 
 The JPEG quality is a stored setting whose default decision 0013 records.
 
@@ -284,11 +299,14 @@ dependency and needs a review first.
   approved sidecar types) to the file in place, as in Library mode. Picasa
   writes captions and dates the same way.
 - **Keeping the original (Q9, decided).** Immediately before the first write
-  that changes a photo's bytes, copy the original into the originals folder
-  exactly as Save to Disk does (steps 2–4). Backups are never made ahead of
-  time: browsing, viewing, rotating, or cropping (which only change
-  `.picasa.ini`) never copy a file. A file that already has an original is not
-  copied again, so later writes keep the first original. Revert to Original
+  that changes a photo's bytes, copy the original into the originals folder as
+  Save to Disk does (its steps 2 and 3). The originals section written for it
+  holds only `moddate`, `width`, and `height`. Edits waiting in the main
+  section stay there: they have not been applied to the file, and recording
+  them as applied would make the next Save apply them twice. If an original is
+  already kept, nothing in the originals folder changes. Backups are never
+  made ahead of time: browsing, viewing, rotating, or cropping (which only
+  change `.picasa.ini`) never copy a file. Revert to Original
   then undoes both metadata and baked edits. pimio asks once per folder, not
   once per file, and shows the space the kept originals will take. For a
   batch, such as Increment 9's timestamp shifts, it shows the total. Picasa
@@ -296,8 +314,13 @@ dependency and needs a review first.
 - **Sidecars.** For a type whose metadata libumm writes into an `.xmp` sidecar,
   the picture itself does not change, so no copy of it is made. What is kept is
   the sidecar as it was before the first change, in the originals folder, and
-  Revert restores it. A sidecar that pimio created, where none existed, is
-  left in place by Revert, and pimio says so; in-session undo still puts
+  Revert restores it. Where no sidecar existed, pimio records in its own data
+  folder that it created one, with the file's hash. Revert then removes that
+  sidecar, provided it is still as pimio last wrote it. If another program has
+  changed it since, pimio asks. If pimio has no record of creating it, for
+  example because the folder came from another computer, it cannot tell the
+  sidecar from one that was always there, so it leaves it and says so.
+  In-session undo still puts
   values back.
 - **In-session undo.** pimio keeps each previous value in memory and can write it
   back while the tab stays open.
@@ -388,7 +411,7 @@ in [Picasa library import](picasa-library-import.md).
 | --- | --- |
 | Originals-folder name collisions (non-destructive §10.1) | Refuse and explain |
 | Saving a picture that already has a kept original (non-destructive §3.3) | Never replace the kept original; render from it where pimio can reproduce the earlier edits ("Saving again") |
-| Revert compared with Undo Save (§10.2) | Treat them as the same, but confirm before Revert |
+| Revert compared with Undo Save (§10.2) | Undo Save returns to the state just before the Save; Revert returns to the kept original (section 6). Revert asks first. |
 | Undo All Edits and the geometry keys (§10.8) | Remove them; record the choice in 0013 |
 | Whether the `crop=` key or the chain's `crop64` wins (§10.7) | Always write both, kept equal |
 | What triggers `redo=` (ini §14.3) | Read it and preserve it; write it only for pimio's own undo |

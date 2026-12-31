@@ -138,8 +138,10 @@ nothing that ties the two together; BL7c adds that tie.
 **The record names its earlier states.** Finding an original should not mean
 walking history. Each record carries:
 
-- **Origin:** the import that brought the item in, and the fingerprint, size,
-  format, and file name of the bytes as imported. This never changes.
+- **Origin:** the import that brought the item in, and, for every file that
+  import read for it, the fingerprint, size, format, and file name. That is
+  the picture, and where they exist its kept original and its sidecar. This
+  never changes, however the item changes later.
 - **Earlier states**, one entry for each time an import replay, a conversion,
   or a revert replaced the bytes: the reason, the checkpoint in which those
   bytes were last current, their path at that checkpoint, and their
@@ -291,7 +293,7 @@ data that belongs to no single item, such as
 | Found in the source | Result |
 | --- | --- |
 | A photo or video pimio lists as media, whatever its [capability label](media-capabilities-and-conversion.md#3-labels) | Imported. A library is a place to keep media safe, so nothing is refused for being view-only. |
-| A file already in the library: its content matches a fingerprint an item's record names (current, origin, or an earlier state), and it brings no different edit data | Skipped and listed. "Import duplicates anyway" is offered. |
+| A file already in the library: its content matches a file an item was imported from (its origin lists them all) or the item's current bytes, and it brings no different edit data | Skipped and listed. "Import duplicates anyway" is offered. |
 | The same content as a library item, but with different edit data (a `.picasa.ini` section, a star, or a sidecar that differs from what the item was imported with) | Never skipped silently. Listed apart as "same picture, different edits", with a choice: skip, or import as a separate item. |
 | The same content twice within one import | Imported once if the edit data also match; otherwise as separate items. The other paths are listed. |
 | A metadata sidecar beside a media file | Travels with its item, as libumm reports it. |

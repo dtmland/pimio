@@ -81,7 +81,7 @@ Using the [item model](library-storage-and-history.md#4-items-versions-and-relat
 
 | Part of the item | States 1–2 | States 3–7 |
 | --- | --- | --- |
-| Origin (never changes) | The picture file | The file from the originals folder |
+| Origin (never changes) | The picture file | The file from the originals folder. The origin also lists the saved picture file, so that importing the folder again recognizes both. |
 | Current bytes | The picture file | The picture file, as Picasa saved it |
 | Recipe | Empty (1), or the waiting edits (2) | Empty, or the edits made after the save (4) |
 | Earlier state | None | "Original, before edits saved in Picasa", with the checkpoint that holds it and the edits Picasa applied, kept as text |
@@ -179,8 +179,9 @@ files.
   original out exactly.
 - A picture with unsaved edits shows them, where pimio can render them.
   **Undo All Edits** clears the recipe.
-- Importing the same folder again adds nothing: every file matches a
-  fingerprint its item's record names, with the same edit data.
+- Importing the same folder again adds nothing: every file matches one its
+  item was imported from, with the same edit data. That holds however the item
+  has changed since, for example after a metadata change and a conversion.
 - If the folder was edited again in Picasa or in Browser mode after the first
   import, the pictures whose edits changed are listed as "same picture,
   different edits", and nothing is skipped silently
@@ -207,8 +208,10 @@ file, until the user converts or reverts.
 - Stopping at every step, including between the two checkpoints, ends in a
   complete import or none after the next open.
 - The source tree is byte-identical before and after, with the same timestamps.
-- A second import of the same folder adds no items. After a new edit in the
-  source, the changed pictures are listed and not skipped silently.
+- A second import of the same folder adds no items, including after a saved
+  picture's item has had metadata written into it and has been converted.
+  After a new edit in the source, the changed pictures are listed and not
+  skipped silently.
 - A legacy `Originals` folder holding matched originals and one unmatched file
   imports the matched ones as originals and the unmatched one as a picture.
 - An import that overlaps a Save to Disk in the same folder never yields a

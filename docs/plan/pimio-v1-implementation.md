@@ -380,6 +380,11 @@ needs metadata transfer (U19).
   - the original is backed up immediately before the first metadata write,
     never again, and never for files that are only viewed or have only
     `.picasa.ini` edits;
+  - a metadata change to a picture with a waiting rotation leaves that
+    rotation in the main section, and a later Save applies it once;
+  - for a type whose metadata goes into a sidecar, the first change creates
+    the sidecar and Revert removes it; a sidecar changed by another program
+    since is not removed without asking;
   - a file changed outside pimio is reported, not overwritten;
   - files inside a library are refused.
 - `editing.browser_save` (BL6b), with the fixture corpus:
@@ -392,8 +397,14 @@ needs metadata transfer (U19).
     interrupted Save;
   - a second Save of edits pimio can reproduce renders from the kept original,
     and Revert then restores that original with all edits listed as unsaved;
+  - the same holds when the earlier save included a mirror;
+  - a saved picture that another program has since changed is not rendered
+    from its original: Save to Disk is refused with a reason, and the other
+    program's change survives;
   - a second Save over edits pimio cannot reproduce is refused with a reason;
-  - Undo Save returns the folder exactly to its state before the Save;
+  - Undo Save returns the folder exactly to its state before the Save. After a
+    metadata change followed by a first Save, that state is the picture with
+    its changed metadata, and the kept original is untouched;
   - canonical metadata and the colour profile survive Save to Disk;
   - in a batch, one failing picture is reported and the rest are saved.
 - `editing.browser_file_operations` (BL6c):
@@ -475,7 +486,7 @@ Three steps, following
   leaves the import untouched.
 - A second import of the same files adds nothing and lists them as already
   present, including files whose library copy has since had metadata written
-  into it. A file with the same content but a different sidecar is listed
+  into it or has been converted. A file with the same content but a different sidecar is listed
   apart, not skipped.
 - A Save that lands while an import is preparing is not lost, and an item it
   touched is not reported as a duplicate by mistake.
@@ -566,7 +577,9 @@ folders edited in pimio's Browser mode, which writes the same files.
 - Stopping at every step, including between the two checkpoints, ends in a
   complete import or none after the next open.
 - The source tree is byte-identical before and after, with the same
-  timestamps. A second import of the same folder adds no items.
+  timestamps. A second import of the same folder adds no items, including
+  after a saved picture's item has had metadata written into it and has been
+  converted.
 - An `Originals` folder with matched originals and one unmatched file imports
   the matched ones as originals and the other as a picture.
 - An import that overlaps a Save to Disk in the same folder never produces a
