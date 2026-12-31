@@ -2,7 +2,7 @@
 
 Status: **superseded** by [0008](0008-libumm-metadata-engine.md), which
 makes libumm the only metadata engine. Migration M3 removed the built-in
-reader ([libumm-migration.md](../plan/libumm-migration.md)).
+reader ([migration record](../archive/libumm-migration.md)).
 This record is kept for history. Its GPL-avoidance reasoning no
 longer applies, because pimio binaries are conveyed under GPL-3.0 with
 libumm. Originally recorded during Increment 5 (metadata read, query, and
@@ -23,7 +23,7 @@ out of scope here and are free to reach a different conclusion.
 
 ## Context
 
-[pimio-v1-tools-environment.md](../plan/pimio-v1-tools-environment.md) lists
+The [original tools survey](../archive/pimio-v1-tools-environment.md) lists
 libexiv2 as the obvious candidate and records the concern that matters:
 libexiv2 is GPL-2.0-or-later. pimio ships on Linux, Windows, and macOS, so any
 metadata dependency must be built, redistributed, and license-reviewed on all

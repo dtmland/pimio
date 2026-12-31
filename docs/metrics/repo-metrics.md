@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-05 13:46:13 UTC
+- Generated: 2026-12-31 01:19:37 UTC
 - Repository: pimio
-- Commit: 4b94020
+- Commit: c8d6d24
 
 ## Summary
-- Included files: 298
-- Total lines: 49003
-- Code lines: 38562
-- Blank lines: 7135
-- Comment lines: 3306
+- Included files: 301
+- Total lines: 48428
+- Code lines: 38169
+- Blank lines: 7001
+- Comment lines: 3258
 
 ## By language
 
@@ -17,7 +17,7 @@
 | --- | ---: |
 | C++ | 113 |
 | C/C++ Header | 73 |
-| Markdown | 35 |
+| Markdown | 38 |
 | CMake | 34 |
 | QML | 10 |
 | Shell | 10 |
@@ -35,7 +35,7 @@
 | --- | ---: |
 | src | 135 |
 | tests | 85 |
-| docs | 30 |
+| docs | 33 |
 | tools | 28 |
 | packaging | 7 |
 | cmake | 5 |
@@ -51,16 +51,16 @@
 | --- | ---: | ---: | ---: | ---: |
 | src/app/src/library_session.cpp | 1285 | 1124 | 106 | 55 |
 | src/metadata/src/umm_metadata_writer.cpp | 955 | 904 | 51 | 0 |
-| docs/plan/pimio-v1-implementation.md | 728 | 545 | 152 | 31 |
 | .github/workflows/release.yml | 663 | 588 | 42 | 33 |
+| docs/archive/pimio-v1-implementation.md | 644 | 485 | 132 | 27 |
 | src/core/src/metadata.cpp | 642 | 566 | 76 | 0 |
 | src/metadata/src/umm_metadata_reader.cpp | 561 | 512 | 49 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
 | tests/app/tst_app_smoke.cpp | 532 | 437 | 74 | 21 |
-| docs/plan/libumm-feature-requests.md | 530 | 382 | 126 | 22 |
 | src/app/qml/Main.qml | 527 | 422 | 57 | 48 |
+| docs/archive/libumm-feature-requests.md | 526 | 378 | 126 | 22 |
 | src/settings/src/settings.cpp | 523 | 433 | 72 | 18 |
-| docs/plan/pimio-v1-tools-environment.md | 516 | 380 | 102 | 34 |
+| docs/archive/pimio-v1-tools-environment.md | 509 | 374 | 101 | 34 |
 | src/lore/src/lore_durable_store_commit.cpp | 497 | 459 | 36 | 2 |
 | tests/lore/tst_lore_binary_content.cpp | 494 | 433 | 57 | 4 |

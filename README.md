@@ -15,20 +15,15 @@ one portable repository with stable identity, history, and managed originals.
 | **Users** — install, run, libraries, troubleshooting | [For users](#for-users) |
 | **Sysadmins** — platforms, deploy, diagnose, release verify | [For sysadmins](#for-sysadmins) |
 | **Developers** — build, test, architecture, contributing | [For developers](#for-developers) |
+| **Project documentation** — plans, decisions, and reference guides | [Documentation index](docs/README.md) |
 
 ---
 
 ## Status
 
-pimio is under active development toward a 1.0.0 standalone desktop release.
-Architecture, library lifecycle, and non-destructive Save/image-recipe work
-through increment **8** are in place (durable store, scan/watch, metadata,
-browser, library manager, backup/restore, offline-to-server promotion
-feasibility, embedded metadata writes, and crop/rotation recipes). Product
-workflows still ahead include timestamp repair, richer video tools, location,
-and release-candidate hardening. Unsigned multi-platform release packaging is
-already partial progress on increment 12. See
-[docs/plan/progress.md](docs/plan/progress.md).
+pimio is in **alpha**. You can import, browse, search, edit metadata,
+rotate images, and back up and restore libraries. See the
+[road to 1.0](docs/plan/progress.md) for upcoming features and release checks.
 
 Pre-release binary archives are published from version tags. Expect alpha rough
 edges: **libraries and backups made with one alpha build may not open in the
@@ -54,10 +49,6 @@ the pinned LORE 0.14.0; tracked in
   and search indexes rebuild from the durable store if caches are cleared.
 - Keep advanced storage details out of the way. LORE version control is the
   foundation, not the day-to-day UI vocabulary.
-
-Longer product vision:
-[docs/plan/pimio.md](docs/plan/pimio.md). Release goal:
-[docs/plan/pimio-v1.md](docs/plan/pimio-v1.md).
 
 ### Supported platforms (product baseline)
 
@@ -320,7 +311,7 @@ configure time.
 | `packaging/` | Shipped launcher, README.txt, doctor |
 | `cmake/` | Pinned LORE and image-format acquisition |
 | `tools/local-build/` | Reproducible Linux container and Windows Sandbox builds |
-| `docs/` | All project documentation (root keeps README + build entrypoints only) |
+| [`docs/`](docs/README.md) | Project plans, technical guides, decisions, and history |
 
 Conventions: [docs/conventions.md](docs/conventions.md).
 
@@ -337,20 +328,8 @@ Durable vs rebuildable: the LORE repository is source of truth; SQLite indexes,
 thumbnails, and job DBs are disposable and rebuilt from the repository.
 Identity lives in `records/.pimio-library.json` and survives move/copy/restore.
 
-Key decisions:
-
-- [0001 — LORE durable store](docs/decisions/0001-lore-durable-store.md)
-- [0002 — Built-in metadata reader](docs/decisions/0002-metadata-adapter.md) (superseded by 0008)
-- [0003 — Settings and view controls](docs/decisions/0003-settings-and-view-controls.md)
-- [0004 — Progressive scan and thumbnail retention](docs/decisions/0004-progressive-scan-and-thumbnail-retention.md)
-- [0005 — Managed vs referenced originals](docs/decisions/0005-managed-versus-referenced-originals.md)
-- [0006 — Local-first LORE topology](docs/decisions/0006-local-first-lore-topology.md)
-- [0007 — Prefer embedded metadata writes](docs/decisions/0007-embedded-metadata-writes.md)
-- [0008 — libumm is the only metadata engine](docs/decisions/0008-libumm-metadata-engine.md) ([migration plan](docs/plan/libumm-migration.md))
-
-Library contracts:
-[docs/library-model.md](docs/library-model.md),
-[docs/library-service-api.md](docs/library-service-api.md).
+See the [library model](docs/library-model.md), [service API](docs/library-service-api.md),
+and [architecture decisions by topic](docs/README.md#architecture-and-decisions).
 
 ### Prerequisites
 
@@ -396,7 +375,7 @@ Useful options:
 | --- | --- | --- |
 | A | **Darkroom** | Headless `ctest --preset default` on every CI push (Linux, Windows, macOS) |
 | B | **Studio** | Real-display GUI tests in `tests/studio/`; Linux CI under Xvfb; desktops via `tools/field-tests/run-studio.sh` / `.ps1` |
-| C | **Field Notes** | Manual matrix in [docs/plan/manual-testing.md](docs/plan/manual-testing.md) |
+| C | **Field Notes** | [Manual checklist](docs/manual-testing.md) |
 
 Full guide: [docs/testing.md](docs/testing.md).
 
@@ -425,45 +404,14 @@ asserts still pass.
 - PRs should name the implementation increment, list accepting CTest names, and
   link a green three-platform run. A skipped platform is an incomplete
   increment ([docs/conventions.md](docs/conventions.md)).
-- Progress board: [docs/plan/progress.md](docs/plan/progress.md).
-- Implementation plan: [docs/plan/pimio-v1-implementation.md](docs/plan/pimio-v1-implementation.md).
-
-### Useful documents
-
-**Planning**
-
-- [Product vision](docs/plan/pimio.md)
-- [1.0.0 release plan](docs/plan/pimio-v1.md)
-- [1.0.0 implementation plan](docs/plan/pimio-v1-implementation.md)
-- [Tools / environment / CI strategy](docs/plan/pimio-v1-tools-environment.md)
-- [2.0.0 release plan](docs/plan/pimio-v2.md)
-- [Picasa capability reference](docs/plan/picasa.md) /
-  [modern mapping](docs/plan/modern-picasa.md)
-
-**Policy and reference**
-
-- [Repository conventions](docs/conventions.md)
-- [Build architecture](docs/build-architecture.md)
-- [Testing tiers](docs/testing.md)
-- [Supported platforms](docs/supported-platforms.md)
-- [Dependency BOM](docs/dependency-bom.md)
-- [Library model](docs/library-model.md) /
-  [Library service API](docs/library-service-api.md)
+- Check the [implementation criteria](docs/plan/pimio-v1-implementation.md)
+  and update the [status board](docs/plan/progress.md) when work advances.
 
 ---
 
 ## License and third-party notices
 
-pimio redistributes Qt (LGPL dynamic linking), LORE (MIT, plus its
-`THIRD-PARTY-NOTICES.txt`), ExifTool (Perl Artistic License process boundary),
-and image-decode stacks (AVIF/HEIC) as recorded in
-[docs/dependency-bom.md](docs/dependency-bom.md). Legal review remains a release
-gate. Ship license texts with binaries; do not replace upstream notice files
-with summaries.
-
-Planned ([decision 0008](docs/decisions/0008-libumm-metadata-engine.md)):
-metadata moves to libumm, which statically includes Exiv2
-(GPL-2.0-or-later). pimio binaries will therefore be conveyed under GPL-3.0,
-ship libumm's notices, and offer the corresponding source. ExifTool is
-expected to be located at runtime rather than bundled. pimio's own source
-license is pending maintainer confirmation.
+pimio's source is licensed under [Apache-2.0](LICENSE). Binaries containing
+libumm are distributed under GPL-3.0 because libumm links Exiv2. ExifTool is
+bundled as a separate process. See the [dependency bill of materials](docs/dependency-bom.md)
+for licenses, required notices, corresponding source, and outstanding legal review.

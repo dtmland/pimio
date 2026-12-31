@@ -5,8 +5,8 @@ the same pinned Qt, LORE, and CMake presets as CI. Your machine keeps no
 compiler, SDK, or build output: everything is installed inside the sandbox and
 discarded when you close it.
 
-See [../../../docs/plan/pimio-v1-tools-environment.md](../../../docs/plan/pimio-v1-tools-environment.md)
-for the design this implements.
+See [build architecture](../../../docs/build-architecture.md) for how this
+environment relates to CI and Release.
 
 ## What you need
 

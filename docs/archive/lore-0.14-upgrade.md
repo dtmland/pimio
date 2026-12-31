@@ -1,5 +1,8 @@
 # LORE 0.14.0 upgrade plan
 
+> Historical upgrade record. See [current verification work](../plan/progress.md)
+> and [LORE issues](../plan/lore-upstream-issues.md).
+
 **Status:** Implemented. pimio pins LORE **0.14.0** (released 2026-11-17),
 the latest release as of 2026-11-26. Phases 1–7 are done and validated on
 local Linux x86-64. CI on Linux, Windows, and macOS, the Release workflow, and
@@ -9,7 +12,7 @@ the local container and Windows Sandbox harnesses still need to confirm it
 This plan covers moving every build context from 0.9.0 to 0.14.0, getting the
 complete test suite green, and deciding which pimio workarounds for LORE
 defects can be removed. The defects themselves are tracked in
-[lore-upstream-issues.md](lore-upstream-issues.md). It follows the same pattern
+[lore-upstream-issues.md](../plan/lore-upstream-issues.md). It follows the same pattern
 as the 0.8.5→0.9.0 move (Increment 7.8a in
 [pimio-v1-implementation.md](pimio-v1-implementation.md)).
 
@@ -37,7 +40,7 @@ passes. Do not mix versions.
 
 This section summarizes the release notes for 0.10.0 through 0.14.0. The
 detailed table and links are in
-[lore-upstream-issues.md](lore-upstream-issues.md). All five pimio-filed issues
+[lore-upstream-issues.md](../plan/lore-upstream-issues.md). All five pimio-filed issues
 (#187, #188, #190, #191, #192) are still **open** upstream with no maintainer
 response.
 
@@ -223,7 +226,7 @@ Each phase ends with a pushed checkpoint commit, following
   passes on Linux, Windows, and macOS with LORE required,
   not skipped.
 - No test allowance names 0.9.0. Every remaining allowance is gated to 0.14.0
-  and cited in [lore-upstream-issues.md](lore-upstream-issues.md).
+  and cited in [lore-upstream-issues.md](../plan/lore-upstream-issues.md).
 - Libraries created fresh under 0.14.0 pass the full suite. Compatibility
   with libraries from earlier alpha builds is out of scope.
 - The tracker and this plan record the measured outcome for every issue in

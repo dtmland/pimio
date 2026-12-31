@@ -1,11 +1,8 @@
 # LORE upstream issues tracked by pimio
 
-This is the living list of LORE defects and gaps that pimio works around. It
-replaces the former `lore-0.9-upstream-issue-drafts.md`, whose drafts have all
-been filed upstream. For each issue, this page records the upstream link, the
-pimio workaround, and the test that will notice when the issue changes. Update
-it whenever the LORE pin changes. The most recent upgrade is described in
-[lore-0.14-upgrade.md](lore-0.14-upgrade.md).
+Update this tracker whenever the LORE pin changes. Each entry links the
+upstream issue to pimio's workaround and regression test. See the
+[0.14 upgrade record](../archive/lore-0.14-upgrade.md) for the release review.
 
 Pinned version: **LORE 0.14.0** (`cmake/PimioLore.cmake`). Upstream status was
 last checked on 2026-11-26 against release notes through **v0.14.0**.
@@ -41,10 +38,6 @@ These are not defects, but pimio's tests depend on them:
 - **Local reads no longer verify content hashes** (0.11.0). pimio's own record
   parsing reports corrupt checkout files as `CorruptData`, and the corrupt
   immutable-index test still fails visibly; both pass on 0.14.0.
-
-The release-note predictions made before the upgrade are kept in
-[lore-0.14-upgrade.md](lore-0.14-upgrade.md). Treat an issue as resolved only
-after the matching test passes against the pin.
 
 ## Evidence history
 

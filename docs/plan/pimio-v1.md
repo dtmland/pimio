@@ -1,9 +1,8 @@
 # pimio 1.0.0 Release Plan
 
-Implementation is intentionally split into testable, session-sized increments
-in [pimio-v1-implementation.md](pimio-v1-implementation.md). That plan also
-records the pre-implementation decisions and the required Linux, Windows, and
-macOS GitHub Actions evidence.
+This is the target for 1.0, not a list of features available today. See the
+[status board](progress.md) for progress and the [implementation plan](pimio-v1-implementation.md)
+for the remaining acceptance criteria.
 
 ## Release Goal
 
@@ -15,19 +14,9 @@ workflows over a custom graphics engine.
 Architecturally, 1.0.0 is the **standalone desktop** stage of the
 [deployment progression](pimio.md#deployment-progression): pimio loads
 `liblore` in-process and uses a local, offline repository on one computer, for
-one user. It does not run an embedded LORE server. The
-release should be intentionally modest in visible functionality but ambitious
-in architecture — the foundations laid here (library/asset/revision/author
-identity, storage abstraction, canonical-versus-derived separation, service
-boundaries) must not require a rewrite when v2 adds servers and v3 adds
-collaboration. The guiding distinction is between "not implemented yet" and
-"architecturally impossible"; v1 must always land on the former.
-
-The application should use Qt 6, C++, and QML. The initial interface uses
-standard Qt controls and virtualized QML grid, list, timeline, and detail
-views. This is intentionally a basic frontend: the library, metadata, jobs,
-and media-request interfaces must not depend on a particular QML view so they
-can support the 2.0.0 rendering frontend without being rewritten.
+one user. It does not run an embedded LORE server. The Qt 6 frontend uses
+standard controls and virtualized QML views. Library services must remain
+independent of those views so later clients can reuse them.
 
 ## Product Scope
 
@@ -71,8 +60,8 @@ can support the 2.0.0 rendering frontend without being rewritten.
   file types for which libumm has no canonical mapping.
 - Write portable state as canonical properties, embedded through libumm where
   libumm reports the capability
-  ([decision 0007](../decisions/0007-embedded-metadata-writes.md)). Sidecar
-  writes for RAW files need explicit maintainer approval. Keep
+  ([decision 0007](../decisions/0007-embedded-metadata-writes.md)). Only use
+  libumm-written sidecars where no embedded writer exists. Keep
   application-only UI state and cache references in SQLite.
 - Surface canonical metadata simply by default, with an inspector for all
   detailed fields.
@@ -141,52 +130,17 @@ pimio additionally maintains the three-layer separation described in
 storage. LORE is reached only through the `pimio::core::DurableStore`
 abstraction; no other component may know LORE exists.
 
-### Foundation Requirements for Future Versions
+### Contracts to preserve
 
-v1 is single-user and local, but the following concepts must be implemented
-correctly from the beginning because they are prohibitively hard to retrofit:
-
-- **Library identity.** Every library carries a persistent unique identifier,
-  stored inside the repository, that survives copying, backup, restoration,
-  migration, and relocation. A library's path or network location is never
-  its identity.
-- **Asset identity.** Every media asset has a stable identity independent of
-  filename and filesystem location, under which its original, derivatives,
-  metadata, and revisions are grouped.
-- **Revision identity.** Every meaningful modification produces an
-  identifiable revision recording its parent revision, author, timestamp,
-  application version, and change information.
-- **Author identity.** Every revision carries an author field
-  (`author = user id`), even though v1 has exactly one implicit local user.
-  Multi-user history in v3 must not require rewriting v1 history.
-- **Authorization boundary.** The service layer has a conceptual
-  authorization model (read / write / administer / share per library) that
-  v1 satisfies trivially by granting the local user everything. v2/v3 make it
-  configurable without moving the boundary.
-- **Immutable history.** Canonical revisions are never destructively
-  modified; changes append revisions. This is what makes future
-  collaboration, auditing, rollback, and conflict handling tractable.
-- **Explicit asset relationships.** Original-to-derivative relationships
-  (thumbnail, preview, export, proxy, trim) are modeled in the data, not
-  inferred from filenames.
-- **Rebuildable indexes.** Every search/index/cache database can be destroyed
-  and reconstructed from the repository. This is a fundamental v1 property,
-  not an optimization.
-- **Service API boundary.** Application logic reaches library services
-  through an in-process API designed so that v2 can put a network between
-  client and services (headless pimio Server, mobile clients) without an
-  architectural rewrite. v1 does not implement networking, authentication,
-  or user management UI — only the boundaries they will need.
-- **Server promotion path.** Before release, an automated feasibility gate
-  proves that a Library created offline can be registered with a LORE server,
-  pushed with its complete identity and history, and cloned back without
-  changing its pimio library identity. This validates the storage path needed
-  by a future pimio Server; it does not add that server product to v1.
-
-Deliberately postponed (not designed out): complex permissions, team
-administration, approval workflows, asset locking, client portals,
-multi-site replication, sophisticated conflict resolution, and distributed
-deployment. See [pimio-v2.md](pimio-v2.md) for when each arrives.
+- Follow the [library model](../library-model.md) for stable library and
+  author identities, append-only revisions, and per-library permissions.
+  The implicit local user has all permissions in v1.
+- Group originals, derivatives, metadata, and revisions by stable asset
+  identity. Record derivative relationships explicitly, never by filename.
+- Keep the [library service API](../library-service-api.md) in-process.
+  The automated [promotion round trip](../decisions/0006-local-first-lore-topology.md)
+  proves storage continuity, not a server product. Remote clients, authentication,
+  collaboration, and replication belong to the [later roadmap](pimio-v2.md).
 
 ### Versioning and Commit Strategy (LORE Ground Truth)
 
@@ -210,12 +164,6 @@ deployment. See [pimio-v2.md](pimio-v2.md) for when each arrives.
   and rehydrate the SQLite cache accordingly.
 - Treat SQLite loss or corruption as recoverable by rebuilding from LORE.
   Rely on LORE commit history for auditability and user-visible undo points.
-- This model keeps v1 local-first while establishing LORE as the future sync
-  point for multi-client workflows in 2.0+.
-- This differs from a pure SQLite design by moving durable history and
-  checkpoint semantics out of the local cache. It differs from a pure `.ini`
-  design by retaining fast indexed queries through SQLite while using LORE as
-  the durable versioned source of truth.
 
 Prioritize visible thumbnails and direct interaction above viewer decoding and
 export; prioritize those above scans, scene detection, and other optional
@@ -224,7 +172,7 @@ requests as views or selections change.
 
 ## Distribution and Licensing
 
-Maintain a dependency bill of materials that records each library, enabled
+Maintain the [dependency bill of materials](../dependency-bom.md) with each library, enabled
 features, license, source location, notices, modifications, and redistribution
 status. Review both source-code and model-weight licenses before distribution.
 
@@ -239,14 +187,14 @@ status. Review both source-code and model-weight licenses before distribution.
   GPL-compatible. pimio takes this path. libumm statically includes Exiv2
   (GPL-2.0-or-later), so pimio binaries are conveyed under **GPL-3.0**
   ([decision 0008](../decisions/0008-libumm-metadata-engine.md)). pimio's own
-  source license must be GPL-3.0-compatible (pending maintainer confirmation).
+  source is licensed under [Apache-2.0](../../LICENSE).
   Every redistributed dependency must be GPL-3.0-compatible. Archives ship
   libumm's notices and offer the complete corresponding source.
 - **Separate-process path:** a GPL program can sometimes be offered as a
   separately installed or separately invoked tool, but this is not an automatic
   exemption from licensing obligations. Obtain legal review for the intended
-  packaging and integration. ExifTool is used this way: libumm locates it at
-  runtime, and pimio does not bundle it (recommended; see 0008 §7).
+  packaging and integration. pimio bundles ExifTool as a separate process
+  and lets users override its path at runtime (see 0008 §7).
 - **Commercial-license path:** use vendor licensing when closed distribution,
   static linking, or simplified operational obligations justify it.
 
@@ -285,7 +233,5 @@ monitoring, cache management, and improved version history. A user must be
 able to trust a pimio Library before pimio adds collaboration.
 
 These are release-level outcomes, not a single implementation milestone.
-Feature work must pass the per-increment gates in the implementation plan.
-In particular, production persistence work is blocked on proving the proposed
-LORE contract, and hosted headless CI does not replace manual testing of real
-desktops, GPUs, signing, or installer security prompts.
+Hosted headless CI does not replace [manual testing](../manual-testing.md)
+of real desktops, GPUs, signing, or installer security prompts.

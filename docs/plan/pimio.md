@@ -1,12 +1,14 @@
-# pimio
+# pimio product vision
 
-**pimio** is a photo and video organization app focused on helping users build
-and maintain chronological media libraries, built on a durable,
-version-controlled storage architecture.
+For release commitments see the [1.0 scope](pimio-v1.md) and
+[longer-term roadmap](pimio-v2.md). For availability see the
+[status board](progress.md).
 
 ## Vision
 
-The app is less about photo touch-ups and more about photo organization. Its primary goal is to help users take large sets of photos and organize them accurately in time, even when original metadata is missing, incomplete, or incorrect.
+pimio prioritizes organization over retouching. It helps people put large
+collections of photos and videos in chronological order, even when the
+original metadata is missing, incomplete, or incorrect.
 
 The interface should feel fluid and simple, similar in spirit to Google Picasa.
 
@@ -43,7 +45,9 @@ location**, so pimio recognizes its repository after it is moved, copied,
 backed up, restored, or re-hosted. The repository contains the managed
 originals and canonical state needed for a complete portable v1 backup. The
 Library Manager handles that unit so users do not manage media directories,
-database files, caches, or version-control internals separately.
+database files, caches, or version-control internals separately. See
+[decision 0005](../decisions/0005-managed-versus-referenced-originals.md)
+for the storage cost of keeping managed originals.
 
 ### Durable versus rebuildable data
 
@@ -89,22 +93,9 @@ configurations without changing the fundamental architecture:
 4. **Multiple servers (v4+)** — one pimio installation connected to several
    servers, replication, and cloud hosting.
 
-Remote connections distinguish three explicit modes: **open remotely** (the
-server stays authoritative), **make a local copy** (offline work, migration,
-recovery), and **mirror/synchronize** (exposed only to the extent LORE's real
-synchronization semantics support it). A **Library Manager** presents all
-libraries — local or remote — as portable first-class objects; location is an
-implementation detail. Direct connection to a bare LORE server (no pimio
-Server) remains an optional advanced path for recovery, migration, and
-tooling.
-
-## Core Goals
-
-- Emphasize chronological photo and video organization
-- Make it easy to work with large photo libraries
-- Provide best-effort tools for reconstructing or correcting timestamps
-- Keep advanced metadata capabilities available without overwhelming the user
-- Support both images and videos throughout the app
+The [server roadmap](pimio-v2.md#home-server-and-multi-device-server-track)
+distinguishes opening a remote library, making a local copy, and synchronizing
+changes. Synchronization depends on proving what LORE supports.
 
 ## Key Features
 
@@ -150,7 +141,7 @@ For video specifically:
 
 - Read and write a rich set of metadata types
 - Keep metadata presentation simple by default
-- Allow users to inspect and edit deeper metadata only when they want to
+- Let users edit canonical properties and inspect other metadata read-only
 
 ### Intelligent Assistance
 
@@ -159,17 +150,7 @@ For video specifically:
 - Allow face tracking over time, including from younger to older appearances, to help with timestamping and organization
 - Support some level of offline landmark detection to aid location tagging
 
-## Storage and File Management
-
-The core store is built on the **LORE version control system** while remaining
-fully abstracted from the user. Standalone v1 loads `liblore` locally and
-offline; later deployments may use a LORE server behind pimio Server. LORE is accessed
-only through a pimio storage abstraction so LORE-specific concepts do not
-leak into the application, and the dependency remains replaceable. The
-`.ini`-inspired approach is retired; portable sidecar/embedded metadata
-writes remain as an interoperability feature, not the system of record.
-
-## Export
+### Export
 
 - Provide export options that preserve or adapt timestamps correctly for platforms like:
   - Google Photos
@@ -192,7 +173,3 @@ writes remain as an interoperability feature, not the system of record.
 
 - What is the best metadata standard for storing multiple GPS coordinates across a video's timeline?
 - How much facial recognition and landmark detection can be done effectively offline?
-- Version 1 uses managed libraries: LORE stores original media with canonical
-  state and history. Increment 7.8c accepts the measured storage amplification
-  in exchange for a self-contained Library lifecycle. See
-  [decision 0005](../decisions/0005-managed-versus-referenced-originals.md).
