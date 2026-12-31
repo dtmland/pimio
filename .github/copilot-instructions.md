@@ -75,6 +75,11 @@
   without a canonical mapping.
 - Metadata support for each file comes from libumm capabilities. pimio keeps
   no metadata format tables of its own.
+- Exception approved by the maintainer: Picasa `.picasa.ini` files belong to
+  pimio's `pimio::picasa` module, not libumm. This covers edit recipes and
+  reading Picasa stars. See
+  [Picasa-compatible editing](../docs/plan/picasa-browser-editing.md). Metadata
+  embedded in files still goes through libumm.
 - Keep libumm types inside `src/metadata/`. The libumm pin lives only in
   `cmake/PimioUmm.cmake`. Binaries containing libumm are conveyed under
   GPL-3.0 because of Exiv2; check new dependencies for GPL-3.0 compatibility.

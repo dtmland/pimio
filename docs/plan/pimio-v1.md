@@ -20,6 +20,49 @@ independent of those views so later clients can reuse them.
 
 ## Product Scope
 
+### Operating Modes, Windows, and Tabs
+
+The [overview](browser-and-library-modes.md) and its companion designs cover
+this work, and [BL0–BL10 and UX0–UX5](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10)
+implement it. The maintainer placed it ahead of all other open work, and **all
+of BL0–BL10 ships before 1.0** (design question Q6).
+
+- pimio can open several windows, each with tabs. Each tab is fixed in
+  **Browser** or **Library** mode, and any number of either may be open,
+  including several libraries. Windows and tabs are restored on the next
+  launch, and a running pimio receives files the OS asks it to open.
+- **Browser mode** is the default. It shows a folder hierarchy and the media
+  in the selected folders as tiles, where they already are, with no copy and no
+  Lore. A first launch opens the user's Pictures folder. File → Open Directory
+  and dropping a folder open it. Opening or dropping a file opens its folder
+  with that file selected. Browsing alone changes nothing.
+- [Browser edits follow Picasa](picasa-browser-editing.md): they are kept as
+  recipes in the folder's `.picasa.ini` until Save to Disk, which keeps the
+  original in `.picasaoriginals`, with Undo Save and Revert. Folders stay
+  usable in Picasa. Save to Disk starts with JPEG; other formats follow, each
+  saved in its own format. Moving, renaming, and deleting a picture carry its
+  edits with it.
+- A pimio library is a folder named `<name>.pimio` and is a distinct object.
+  Browser mode does not scan into it, offers to open it, and never edits files
+  inside it.
+- **Library mode** is the managed library below, with import by menu or drop,
+  timeline navigation instead of folders, and search.
+  [An import](library-storage-and-history.md#6-import) is one history entry,
+  never changes its source, and ends as complete or as not started.
+- [An item keeps its identity](library-storage-and-history.md#4-items-versions-and-relationships)
+  while its bytes are replaced by a metadata change, an edit saved in Picasa,
+  or a conversion. Its original stays reachable, with Revert to Original and
+  Export Original.
+- [Folders managed by Picasa](picasa-library-import.md) import with their
+  originals, saved edits, and unsaved edits intact.
+- [Each file is labelled](media-capabilities-and-conversion.md#3-labels) by
+  what pimio can do with it, and every unavailable command says why.
+  Conversion to another format is always the user's choice and never part of
+  import.
+- [The interface](interface-design.md) uses one visual system and a standard
+  application frame: menus, tabs, a sidebar, an inspector, a status bar,
+  selection, context menus, shortcuts, and undo.
+
 ### Library and Resilience
 
 - Treat the **Library** as the fundamental, user-facing unit: one library is
@@ -45,6 +88,11 @@ independent of those views so later clients can reuse them.
   or missed events.
 - Show library health: unavailable roots, watcher problems, failed jobs, cache
   size, low-space conditions, and sidecar conflicts.
+
+The modes design proposes replacing import roots and watched folders with
+explicit import, because Browser mode becomes the live view of folders. That
+would change the second and sixth bullets above. It is
+[open question Q16](browser-and-library-modes.md#14-open-questions-and-defaults).
 
 ### Metadata and Chronological Organization
 
@@ -149,8 +197,8 @@ abstraction; no other component may know LORE exists.
   read/query cache rebuilt from LORE.
 - Keep commits user-initiated rather than background-batched. Expose explicit
   "Save" affordances (including per-group checkpoints) so each LORE commit
-  maps to a meaningful user action. Scan/ingest results are committed in
-  batches as application checkpoints.
+  maps to a meaningful user action. An import is committed as one checkpoint
+  ([decided in Q8](library-storage-and-history.md#6-import)).
 - Record author, timestamp, application version, and change description with
   each checkpoint so revisions satisfy the identity requirements above.
 - Stage metadata edits, tag changes, timestamp repairs, and recipe updates in
@@ -224,6 +272,18 @@ release.
 7. A Library created locally/offline can be promoted to a test LORE server and
    cloned into a fresh location with the same library identity, revision
    history, and content.
+8. A user can open a folder, browse it, edit
+   it, undo edits, and revert to the original without creating a library.
+   Browsing alone leaves the folder untouched, and edits stay readable by
+   Picasa. Opening a library found while browsing works, and several folders
+   and libraries can be open in tabs and windows at once. Importing into a
+   library adds one history entry and can be cancelled or interrupted without
+   leaving a partial import. After an edit saved in Picasa is imported, or an
+   item is converted, its original can still be restored and exported.
+9. *(Proposed.)* The interface passes its checklist on each platform: it can
+   be used from the keyboard alone, every control is named for screen readers,
+   light and dark themes both work, and menus, shortcuts, and dialogs follow
+   the platform.
 
 After 1.0.0, the 1.x series focuses on making the library extremely
 dependable before v2 introduces servers: robust backup and restore

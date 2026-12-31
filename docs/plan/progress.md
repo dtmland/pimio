@@ -1,13 +1,22 @@
 # Road to 1.0
 
-**Next: verify the release archives.** The libumm integration passed
+**Next: Browser and Library modes and the interface, starting with
+[BL0](pimio-v1-implementation.md#increment-bl0--decisions-and-spikes) and
+[UX0](pimio-v1-implementation.md#ux0--interface-decisions-and-prototype).**
+The design is complete enough to start the decisions and spikes. The maintainer
+has answered [Q1–Q13](browser-and-library-modes.md#2-maintainer-decisions);
+[Q14–Q19](browser-and-library-modes.md#14-open-questions-and-defaults) are
+open. All of BL0–BL10 ships before 1.0. Verifying the release archives (M7–M8)
+follows this stream: the libumm integration passed
 [three-platform CI](https://github.com/dtmland/pimio/actions/runs/47491359085),
-but the packaged app still needs verification on Linux, Windows, and macOS.
+but the packaged app still needs checking on Linux, Windows, and macOS.
 
 ## Open work
 
 | Increment | Status | What's left |
 | --- | --- | --- |
+| [BL0–BL10 · Browser and Library modes](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) | Designed; not started | Windows and tabs; Browser mode with Picasa-compatible edits; library import, timeline, and history; capability labels; Picasa import; conversion. Required for 1.0. Needs answers to Q14–Q19, libumm request U19, and spikes S1–S8. See the [overview](browser-and-library-modes.md). |
+| [UX0–UX5 · Interface](pimio-v1-implementation.md#interface-stream-ux0ux5) | Designed; not started | One visual system, a standard application frame, selection and commands, the editor, activity and history, and an accessibility pass. BL2 and BL4 build on UX1 and UX2. See the [interface design](interface-design.md). |
 | [M7–M8 · Metadata](pimio-v1-implementation.md#metadata-release-checks-m7-and-m8) | In progress | Verify bundled ExifTool, missing-backend behavior, notices, and source in release archives. Cleanup is done; M8 waits for M7. |
 | [9 · Time and organization](pimio-v1-implementation.md#increment-9--timestamp-repair-and-organization-workflows) | Not started | Batch shifts, redistribution, drag-and-drop ordering, timezone and group suggestions |
 | [10 · Video](pimio-v1-implementation.md#increment-10--video-playback-trim-and-scene-suggestions) | Not started | Go beyond thumbnails to playback, trim, export, and scene suggestions |
@@ -16,6 +25,24 @@ but the packaged app still needs verification on Linux, Windows, and macOS.
 
 ## Follow-ups and risks
 
+- **Browser and Library modes:** four results can change the design.
+  - Spike S1 (two libraries in one process) decides whether several libraries
+    can be open at once.
+  - Spike S6 decides whether an item's earlier versions can be read back from
+    Lore, which originals, revert, Picasa import, and conversion all rely on.
+    It also measures how much a library grows when metadata is written into
+    many files.
+  - Save to Disk waits for libumm metadata transfer
+    ([U19](libumm-upstream-requests.md#request-status)).
+  - Video conversion needs an encoder pimio may ship (spike S8, Q18).
+- **Interface:** the work is large. It starts with a prototype (UX0) so the
+  look is agreed before screens are built.
+- **Save to Disk for formats other than JPEG** is required follow-up work after
+  BL6 ([Other formats](picasa-browser-editing.md#other-formats-q11)).
+- **Not planned yet:** slideshow, side-by-side comparison, albums, printing and
+  sharing, and other common features are
+  [listed](interface-design.md#19-not-planned-yet) so that leaving them out is
+  a decision.
 - **LORE verification:** the [0.14 upgrade](../archive/lore-0.14-upgrade.md#acceptance-criteria)
   has local Linux evidence. Confirm the required LORE tests on all three
   CI platforms, the Release workflow, a fresh Linux container, and the Windows
