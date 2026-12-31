@@ -597,6 +597,10 @@ Documentation that changes with the increments:
 - **B18.** The interface increments (UX0–UX5) ship before 1.0 with BL0–BL10.
   The interface design lists its own
   [defaults](interface-design.md#20-decisions-questions-and-defaults).
+- **B19.** In a library, Revert to Original restores the original picture and
+  keeps the item's current metadata, unless the user chooses to discard it
+  too. In Browser mode, Revert restores the file exactly, as Picasa's does
+  ([why](library-storage-and-history.md#4-items-versions-and-relationships)).
 
 ## 15. Related issues
 
