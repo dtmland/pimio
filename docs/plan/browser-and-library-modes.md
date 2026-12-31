@@ -1,448 +1,486 @@
-# Browser and Library modes, with workspace tabs
+# Browser and Library modes, windows, and tabs
 
-> **Status: proposed design. Nothing here is implemented.** Checked against
-> `main` on 2026-12-31. Requirements and acceptance criteria are in the
-> [implementation plan](pimio-v1-implementation.md#increment-bl0--decisions-and-spikes);
-> progress is on the [status board](progress.md). Open questions are in
-> [section 9](#9-questions-and-concerns-for-the-maintainer).
+> **Status: proposed design, revision 2 (2026-12-31). Nothing here is
+> implemented.** Revision 2 adds the maintainer's answers (section 2),
+> separate windows, Picasa-compatible undo, and a reordered set of increments.
+> Requirements and acceptance criteria are in the
+> [implementation plan](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10);
+> progress is on the [status board](progress.md). Browser editing is detailed
+> in [Picasa-compatible editing](picasa-browser-editing.md).
 
-Sources: [#117](https://github.com/dtmland/pimio/issues/117) (modes) and the
-drafts it links: [#118](https://github.com/dtmland/pimio/issues/118) (Picasa-compatible
-Browser editing), [#119](https://github.com/dtmland/pimio/issues/119) (Picasa
-import), [#120](https://github.com/dtmland/pimio/issues/120) (storage and Lore
-history), [#121](https://github.com/dtmland/pimio/issues/121) (capabilities and
-conversion). Neighbouring issues are triaged in [section 10](#10-related-issues).
+Sources: [#117](https://github.com/dtmland/pimio/issues/117) and the issues it
+links, [#118](https://github.com/dtmland/pimio/issues/118) (Browser editing),
+[#119](https://github.com/dtmland/pimio/issues/119) (Picasa import),
+[#120](https://github.com/dtmland/pimio/issues/120) (library storage and
+history), and [#121](https://github.com/dtmland/pimio/issues/121)
+(capabilities and conversion). Section 16 covers the other related issues.
 
-## 1. The proposal in brief
+## 1. Summary
 
-- A pimio window hosts **tabs**. Every tab is in one **mode**, **Browser** or
-  **Library**, and any number of tabs may exist in either mode.
-- **Browser mode** (the default) shows a folder tree and tiles for media *in
-  place*. No copy, no Lore, no library. It reads only; it writes a file only
-  when the user saves an edit.
+- pimio can open **several windows**. Each window holds **tabs**, and each tab
+  is fixed in one **mode**, **Browser** or **Library**. Any number of each may
+  be open, and several libraries may be open at once.
+- **Browser mode** is the default. It shows a folder tree and the media in the
+  selected folders as tiles, where the files already are. There is no copy, no
+  library, and no Lore. Edits are kept the way Picasa keeps them: as a recipe in
+  the folder's `.picasa.ini`, with the original moved to `.picasaoriginals`
+  when the user saves to disk. That gives undo and leaves the folder usable in
+  Picasa.
 - **Library mode** is the managed, Lore-backed library pimio has today, plus
-  what it lacks: an import flow and timeline navigation.
-- Switching is explicit and *opens or focuses a tab*. It never silently
-  converts a folder into a library or the reverse.
-- Two refactors come first, because tabs cannot exist on today's structure:
+  what it lacks: import and timeline navigation.
+- Moving between modes is always explicit and opens or focuses a tab. A library
+  found while browsing is shown as a single object with an **Open Library**
+  action; closing a library returns to browsing.
+- Two refactors come first, because tabs cannot be built on today's structure:
   split the one-library `LibrarySession`, and make the tile model independent
-  of the projection database and durable store.
-- Proposed order: decisions and spikes (BL0), refactor (BL1), tabs (BL2),
-  library detection (BL3), Browser read-only (BL4), Browser edits (BL5),
-  Library import and timeline (BL6), capability labels (BL7). Picasa
-  compatibility and conversion (BL8–BL10) follow. This whole stream runs
-  ahead of M7–M8 and increments 9–12.
+  of the library database.
 
-## 2. What the code does today
+## 2. Maintainer decisions so far
 
-Library mode is present only in part. The lifecycle (create, open, rename,
-move, backup, restore, promote) and a sortable grid exist. Import and
-timeline navigation do not, and the structure assumes exactly one library.
+| # | Question | Answer (2026-12-31) | Effect on this plan |
+| --- | --- | --- | --- |
+| Q1 | Can a tab change mode? | No: a tab's mode is fixed. | Opening a library opens or focuses a Library tab. Closing a library closes its tabs. |
+| Q2 | Several libraries open at once? | Yes, if spike S1 passes. | One runtime per open library, shared by all of that library's tabs in every window. |
+| Q3 | Separate windows? | Yes, they must be supported. | Windows are in scope from BL2. A single running instance becomes necessary (section 5.1). |
+| Q4 | Undo for Browser edits | Use a method similar to Picasa ([#118](https://github.com/dtmland/pimio/issues/118); the Picasa non-destructive editing spec). | Edits live in `.picasa.ini` until Save to Disk, which keeps the original in `.picasaoriginals`, with Undo Save and Revert. See [Browser editing](picasa-browser-editing.md). |
+| Q5 | Picasa INI as persistence | Follow the [`.picasa.ini` specification](https://github.com/dtmland/picasa-legacy/blob/main/docs/storage/picasa-ini.md). | The spec replaces the sample-folder spike. Taken as decision 0007 approval for `.picasa.ini` and `.picasaoriginals`; Q13 confirms. |
+| Q6 | Where is the 1.0 line? | To be decided. | The increments carry no release labels. Section 11 suggests where a line could fall. |
+| Q7 | Rename `pimio::browser` to `pimio::tiles` | Yes. | Done in BL1a, along with the CTest names. |
+| Q8 | How should import appear in history? | Needs explanation. | Explained in section 9; still open. |
+
+## 3. What the code does today
+
+Library mode exists only in part. The library lifecycle (create, open, rename,
+move, backup, restore, promote) and a sortable grid exist, but there is no
+import and no timeline, and the app assumes exactly one window and one library.
 
 | Finding | Evidence | Consequence |
 | --- | --- | --- |
-| One class is registry, runtime, and QML facade, for one library at a time. | `LibrarySession` is 1285 lines (`src/app/src/library_session.cpp`; its `Private` at line 317 owns the store, projection, queue, scanner, watchers, thumbnails, edit service, and `LibraryManager`). The repository health guide suggests 400–500. | Split it before adding tabs (BL1). |
-| QML receives process-wide singletons. | `LibrarySession::prepare` sets `mediaLibraryModel`, `libraryActivity`, `librarySession`, and `libraryManager` as root context properties and registers one `thumbnail` image provider (lines 1002–1008). | Per-tab objects replace them. |
-| "Current library" is global. | `LibraryManager::currentLibraryId` and `LibraryService::close(error)` take no id (`library_manager.h`). | Closing and lifecycle operations need an id. |
-| A library can be open in only one place. | The store holds an exclusive `QLockFile` (`lore_durable_store.cpp:128-130`; [decision 0001](../decisions/0001-lore-durable-store.md#locking)). | One runtime per library per process, shared by that library's tabs. |
-| The tile model is welded to the library. | `MediaLibraryModel::setDatabase` and `setDurableStore` (`media_library_model.h:65-66`); rows are `MediaId`s loaded from the projection. | Introduce a source interface so a folder can feed the same model. |
-| Thumbnail retention is subtle and shared. | One provider keyed by media id; the model owns eviction ([decision 0004](../decisions/0004-progressive-scan-and-thumbnail-retention.md)). | Two models sharing a provider would evict each other's images, the 0004 "grey tiles" failure. Namespace keys per model. |
-| One FIFO thread serves all libumm calls. | `UmmWorker` (`umm_worker.h:40,53`). | A Browser tab's bulk reads can delay a detail-view read or a library scan. |
-| Watching is recursive and feeds the durable job queue. | `watchRecursively` (`qt_directory_watch_adapter.h:64`); `WatchService` needs a `JobQueue`. | Browser needs a non-recursive, job-free path. Recursively watching Pictures is not acceptable. |
-| Scanner classification is private. | `kindFromExtension` in an anonymous namespace (`scanner.cpp:58`). | Extract so Browser and Library classify identically ([#121](https://github.com/dtmland/pimio/issues/121)). |
-| The UI has no menu bar, tab bar, sidebar, drop area, or folder dialog. | No `MenuBar`, `DropArea`, `FileDialog`, or `FolderDialog` in `src/app/qml`; the Library dialog takes typed paths. | New UI foundations. Check Qt module availability in `tools/build/qt.env` (spike S3). |
-| No UI path imports media into a library. | Creating or opening a library in the UI clears the root list (`library_session.cpp:578,859`); only the `--library` option scans roots (README "Everyday use"). | Import is new work in BL6, not a refinement. |
-| No timeline. | `Main.qml` shows one flat grid; `TopBar.qml` offers sort keys only. | Timeline navigation is new (BL6). |
-| Recipes already preserve operations pimio cannot apply. | `EditRecipe::isFullyRecognized`, `EditOperation::rawKind` (`edit_recipe.h`). | The model for Picasa operations pimio cannot render ([#118](https://github.com/dtmland/pimio/issues/118)). |
-| Settings are app-wide, stored or memory-only. | [Decision 0003](../decisions/0003-settings-and-view-controls.md). | Per-tab view state and restored tabs are a third category. |
-| The first-run ExifTool prompt gates only the library scan. | `LibrarySession::start()` checks `exifToolSetupAcknowledged`. | Browser mode reads metadata on first launch, so the gate must become app-wide (BL4); MT-M7.1 must be re-specified. |
+| One class is the library registry, runtime, and QML facade, for one library. | `LibrarySession` is 1285 lines (`src/app/src/library_session.cpp`). Its `Private` (line 317) owns the store, projection, job queue, scanner, watchers, thumbnails, edit service, and `LibraryManager`. | Split it before tabs (BL1b). |
+| QML gets process-wide singletons. | `prepare()` sets `mediaLibraryModel`, `libraryActivity`, `librarySession`, and `libraryManager` as root context properties and registers one `thumbnail` image provider (lines 1002–1008). | Each window and tab needs its own objects. |
+| "Current library" is global. | `LibraryManager::currentLibraryId`; `LibraryService::close(error)` takes no library id (`library_manager.h`). | Lifecycle calls must take a library id. |
+| A library can be open only once. | An exclusive `QLockFile` on the store (`lore_durable_store.cpp:128-130`; [0001](../decisions/0001-lore-durable-store.md#locking)). | One runtime per library per process. A second pimio process would hit the lock, so a single instance is needed. |
+| The tile model is tied to the library database. | `MediaLibraryModel::setDatabase` and `setDurableStore` (`media_library_model.h:65-66`). | Add a source interface so a folder can feed the same model. |
+| One image provider, keyed by media id. | The model owns eviction ([0004](../decisions/0004-progressive-scan-and-thumbnail-retention.md)). | Two models sharing it would evict each other's images (the "grey tiles" failure). Give each model its own URL namespace and share one budget. |
+| Thumbnails ignore edit recipes. | Nothing in `src/thumbnail` or `src/browser` reads a recipe. `MediaRequest` has only an integer `recipeRevision`. | Rotated or cropped items show unedited tiles in both modes. Picasa folders need edit-aware tiles (BL5). |
+| Export drops embedded metadata. | `ImageRecipeRenderer::exportImage` writes with `QImageWriter`. | Save to Disk must not do that to a user's photo, so it needs libumm metadata transfer (U19). |
+| libumm has no metadata transfer and no Picasa INI reading. | The libumm 0.3.2 API has `read`, `write(Metadata)`, `synchronize`, and `cast`, and nothing to copy metadata between files. | Two upstream requests, [U18 and U19](libumm-upstream-requests.md#request-status). |
+| One FIFO thread serves every libumm call. | `UmmWorker` (`umm_worker.h:40,53`). | Bulk Browser reads can delay an interactive read. Spike S2 measures it. |
+| Watching is recursive and goes through the durable job queue. | `watchRecursively` (`qt_directory_watch_adapter.h:64`); `WatchService` needs a `JobQueue`. | Browser mode needs a non-recursive watch with no jobs. |
+| Scanner classification is private. | `kindFromExtension` sits in an anonymous namespace (`scanner.cpp:58`). | Share it so both modes classify files the same way. |
+| No menu bar, tab bar, sidebar, drop area, folder dialog, or second window. | None of these in `src/app/qml`; the Library dialog takes typed paths. Qt Network (for a local socket) is not linked. | New UI foundations; spike S3. |
+| No import from the UI. | Creating or opening a library in the UI clears the root list (`library_session.cpp:578,859`). Only `--library` scans roots. | Import is new (BL7). |
+| Batch scans commit many checkpoints. | One `Scan: <root>` checkpoint per batch (`scanner.cpp:256`); the batch size defaults to 64 (`settings.cpp:46`). | Import history needs grouping (Q8). |
+| Recipes already keep operations pimio cannot apply. | `EditRecipe::isFullyRecognized`, `EditOperation::rawKind`. | Picasa chains can round-trip without loss. |
+| The ExifTool first-run prompt gates only the library scan. | `LibrarySession::start()` checks `exifToolSetupAcknowledged`. | Make it app-wide; MT-M7.1 changes. |
 
-## 3. Vocabulary
+## 4. Vocabulary
 
 | Term | Meaning |
 | --- | --- |
-| **Mode** | Browser or Library. A property of a tab. |
-| **Tab** | One view in the window: a mode, a location, and view state (sort, tile size, selection, scroll). |
-| **Browser location** | One or more selected directories, the tree roots they sit under, and an optional selected file. Held in memory and in workspace state. Never in Lore. |
-| **Library** | Unchanged: one Lore repository with a stable id ([library model](../library-model.md)). |
-| **Library directory** | A directory pimio recognises as a library by probing it (section 4.4). It is an object, not an ordinary folder. |
-| **Library runtime** | The open composition for one library: store, projection, job queue, scanner, watchers, thumbnail service, edit service. At most one per library per process. |
-| **Workspace state** | Persisted tab list and last-browsed folder. Not a "session setting" in 0003's sense, which never persists. |
+| Window | A top-level window with its own tab strip, menus, and geometry. |
+| Tab | One view: a fixed mode, a location, and view state (sort, tile size, selection, scroll, preview). |
+| Mode | Browser or Library. |
+| Browser root | A top-level folder in the sidebar: the start folder, or any folder the user has opened. |
+| Library directory | A folder that the library probe recognizes as a pimio library (section 6.5). Shown as one object, never as an ordinary folder. |
+| Library runtime | Everything needed to work with one open library: store, projection, job queue, scanner, watchers, thumbnails, staged edits. At most one per library per process. |
+| Workspace | The persisted windows, tabs, and last browsed folder. Not a "session setting" in [0003](../decisions/0003-settings-and-view-controls.md)'s sense, since those never persist. |
 
-## 4. Design
+## 5. User experience
 
-### 4.1 Tabs
+### 5.1 Windows and tabs
 
 | Action | Behaviour |
 | --- | --- |
-| New Tab | Opens a Browser tab at the active tab's folder (or the start folder). |
-| Open Directory… / drop a folder | Navigates the active tab if it is a Browser tab; otherwise opens a new Browser tab. A modifier key opens a new tab. |
-| Open Library… | Focuses an existing tab for that library, or opens a new Library tab. |
-| Close Tab | Closes one tab. The library stays open while another tab shows it. Closing a library's last tab releases its runtime. |
-| Close Library | Closes every tab of the current library and returns to the most recent Browser tab, or opens one at the last-browsed folder. |
-| Duplicate Tab | Same mode and location, independent view state. |
-| Restart | Restores the tab list. A tab whose folder or library is missing or locked stays visible with an explanation. |
+| New Window | A window with one Browser tab at the last browsed folder. |
+| New Tab | A Browser tab at the active tab's folder, or at the start folder. |
+| Duplicate Tab | Same mode and location, with independent view state. |
+| Move Tab to New Window; Move to Window ▸ | Moves the tab with its state. Dragging a tab out of the strip comes later (B7). |
+| Close Tab or Close Window | The library stays open while any tab in any window shows it. Closing its last tab releases it, after asking about unsaved Library edits. |
+| Open Directory… or drop a folder | The active tab navigates if it is a Browser tab; otherwise a new Browser tab opens. Holding a modifier opens a new tab. |
+| Open Library… or New Library… | Focuses an existing tab for that library, wherever it is, or opens a Library tab. |
+| Open from the OS (file manager, "open with", command line) while pimio runs | The running instance opens it in a new tab of the most recently active window (B8). macOS delivers these as `QFileOpenEvent`s. |
+| Quit, then start again | Windows, tabs, and geometry are restored. Only each window's active tab starts work; the rest load when first activated. A missing or locked folder or library keeps its tab with an explanation. |
 
-A tab's mode is fixed at creation. This keeps behaviour predictable and
-gives the useful side-by-side layout of a folder in one tab and a library in
-another, with import by drag or by command between them. The alternative, a
-tab that changes mode in place, is Q1.
+A single instance matters because a second process cannot open a library the
+first holds, and both would overwrite the same workspace file. pimio would use
+a per-user `QLocalServer`/`QLocalSocket` (Qt Network). Qt Network is part of
+Qt's base install, so `tools/build/qt.env` does not change, but linking it is a
+build change (section 14).
 
-### 4.2 The two modes
+### 5.2 Browser mode
 
-| | Browser | Library |
-| --- | --- | --- |
-| Navigation | Folder hierarchy in a sidebar; multi-select directories | Timeline (years, months, days, undated) |
-| Files | Originals in place | Copies owned by the library |
-| Identity | Path plus size and mtime. No content hash. | Content fingerprint and stable `MediaId` |
-| Persistence | None until an edit; disposable thumbnail cache | Lore records, projection, per-library caches |
-| History | None. Edits overwrite the file. | Lore checkpoints; undo |
-| Scan | Non-recursive listing of selected directories | Whole repository; import roots |
-| Watching | Displayed directories only, no jobs | Import roots through the reconcile job queue |
-| Lore features | Never shown | Save, history, promotion |
-| Edits | In-place metadata; later Picasa-compatible recipes | Recipes and metadata, committed on Save |
-
-Both modes share the file-system boundary, classification, `FileIdentity`,
-thumbnail service, libumm reader and writer, and the tile model. They differ
-in scanning boundaries on purpose, as #117 anticipates.
-
-### 4.3 Architecture
-
-```
-Window ── TabHost (list model of tabs; workspace persistence)
-   ├─ BrowserTab ── FolderTreeModel ── core::FileSystem
-   │       └─ FolderMediaSource ─┐
-   │       └─ BrowserEditSession ─→ MetadataWriter (libumm)
-   ├─ LibraryTab ── TimelineModel ┤
-   │       └─ ProjectionMediaSource ┐
-   │                               ▼
-   │                       TileModel (per tab) ──→ ThumbnailService
-   └─ LibraryRegistry ── LibraryRuntime (one per open library, leased by tabs)
-Process-wide: Settings, UmmWorker, LibraryRegistry, thumbnail renderers
-```
-
-Names are proposals; BL0 fixes them.
-
-- `MediaListSource` is the one new abstraction: count, id and record at a
-  row, ordering, change signals. `ProjectionMediaSource` wraps today's
-  projection and store. `FolderMediaSource` lists a directory. The model keeps
-  [decision 0004](../decisions/0004-progressive-scan-and-thumbnail-retention.md)'s
-  retention logic for both modes.
-- `LibraryRegistry` owns the known-library list and lifecycle requests
-  (today's `LibraryManager` and `LibraryService`, with `close(id)`).
-  `LibraryRuntime` holds one open library and is acquired and released
-  through leases. Rename, move, backup, and restore suspend the runtime, tell
-  its tabs, and resume; tabs refer to libraries by id, never by path.
-- Staged edits belong to the runtime, so Save and Cancel act on the library.
-  Every tab of that library shows the unsaved marker.
-- `TileModel` is today's `MediaLibraryModel` renamed (Q7). Image URLs become
-  `image://thumbnail/<modelId>/<mediaId>` so models cannot evict each other.
-- Inactive tabs release decoded thumbnails and keep their view state. Each
-  model retains up to 512 images by default; at the 256 px tier that is about
-  128 MiB, and 512 MiB at the 512 px tier (upper bounds, assuming square
-  images), so memory would grow with every open tab otherwise.
-- A shared `MetadataSetupGate` replaces the library-only ExifTool gate.
-- Startup keeps today's order: show the first frame, then do storage and
-  watch work.
-
-### 4.4 Library directories as distinct objects
-
-A `LibraryProbe` answers, without opening Lore or taking the writer lock,
-whether a path is a library, inside one, or neither:
-
-| Result | Used for |
-| --- | --- |
-| Library (id, name, format) | Open prompt; sidebar node with its own icon; the Browser scan never recurses into it |
-| Inside a library | Prompt for the owning library; Browser refuses to edit the file |
-| Not a library | Ordinary folder |
-| Unreadable or newer format | Visible explanation |
-
-The probe interface lives in `pimio::core`; the Lore-aware implementation
-lives in `pimio::lore`, which keeps Lore behind its boundary. It reads the
-existing descriptor (`records/.pimio-library.json`, inside
-`<location>/store/repository`) and adds no marker file (B7). Editing a
-managed original in Browser mode would bypass Lore, so the "inside a library"
-check is a safety rule, not a nicety. A library in Pictures therefore appears
-as a single node under Pictures.
-
-### 4.5 Browser mode
-
-**Listing and identity.** `FolderMediaSource` lists each selected directory
-non-recursively through `core::FileSystem`, skips symlinks, and skips library
-directories and tool directories (`.lore`, `.picasaoriginals`). A tile's
-key is a hash of the canonical path, size, and mtime, tagged with its own
-algorithm name so it cannot be mistaken for a content fingerprint. It is
-session-scoped, never persisted, never written to Lore. Thumbnails use a
-global disk cache with `ThumbnailDiskCache::trim()`. No file is hashed.
-
-**Order.** Name, file date, type, and size are known immediately. Capture
-time arrives progressively through libumm's selective batch reads, and the
-tiles re-sort as it does. Browser and Library must order identically, so the
-ordering contract (including the ascending tie-break on descending sorts) is
-stated once and tested against both the projection's SQL and the in-memory
-sort.
-
-**Watching.** A non-recursive mode for the existing adapter, with debounce,
-refreshes a displayed directory in memory. Recursive watches are limited to
-what is displayed, because platform watch limits are finite.
-
-**Read-only until asked.** Browsing, thumbnailing, and metadata reads create
-no file and change no timestamp in the browsed folders. This extends MT-G.1
-and is tested by hashing the tree before and after.
-
-**Opening things.**
+- **Sidebar.** Browser roots, each with a folder tree that fills in while it
+  is discovered. Each node shows its media count. Empty folders can be hidden.
+  A library directory appears as one node with its own icon and name.
+  `.picasaoriginals` and Picasa `Originals` folders are not shown.
+- **Content.** The media in the selected folders. Several folders can be
+  selected; each gets a header. Sorting uses the same keys as Library mode.
+  Capture-time order arrives once metadata has been read; until then the view
+  stays in file-date order with a "sorting" indicator, and re-sorts once with
+  the selected tile kept in view.
+- **Preview and inspector.** The same detail view as Library mode. It shows
+  Picasa edits when pimio can render them, and says when it cannot.
+- **Start folder.** Pictures on a first launch with no saved workspace (Home if
+  there is no Pictures folder). Afterwards, the restored workspace.
 
 | Input | Result |
 | --- | --- |
-| Folder (menu, drop, command line) | Browser tab at that folder |
-| File | Browser tab at its folder, the file selected, scrolled into view, and previewed as if chosen there (B4) |
-| Library directory, or a path inside one | Prompt "Open library?"; accepting focuses or opens a Library tab |
-| Several items | Distinct folders become selected directories of one tab; files select within their folders |
-| Non-`file:` URL, unreadable path, unsupported type | Ignored with a visible message |
-| Anything dropped on a **Library** tab | Import (section 4.6), after confirmation. Dropping on a Browser tab never imports. |
+| A folder (menu, drop, command line) | A Browser tab at that folder; it becomes a root if it is not inside one |
+| A file | Its folder opens with the file selected, scrolled into view, and previewed, as though chosen there |
+| A library directory, or a path inside one | The library card (section 5.4) |
+| Several items | Distinct folders are all selected; files are selected within their folders |
+| An unsupported type, an unreadable path, or a non-`file:` URL | Ignored, with a visible message |
+| Anything dropped on a Library tab | Import, after confirmation (section 9). A Browser tab never imports. |
 
-**Edits.** `BrowserEditSession` mirrors `MetadataEditService` without a
-durable store: stage in memory, explicit Save, libumm embedded write with
-atomic replacement and readback ([decision 0007](../decisions/0007-embedded-metadata-writes.md)),
-and a size-and-mtime check before writing so a file changed by another
-program becomes a visible conflict. Per-file capability and the reason for
-any refusal come from libumm's `propertyAccess`, as in Library mode.
+### 5.3 Library mode
 
-### 4.6 Library mode
+- **Empty library.** A new library opens empty with Import Files…, Import Folder…,
+  and a drop target.
+- **Timeline** instead of a folder tree. Years, months, and days with counts;
+  jump to a date; an "Undated" group. Dates known only to the year or month go
+  in their own group at that level, never in an invented day.
+- **Create Library from This Folder** in a Browser tab creates a library and
+  imports the folder. This is the shortest path from browsing to a library.
+- **Location.** New libraries go under Pictures by default and can be moved
+  (Q12 asks whether the folder should have a recognizable suffix).
+- **Remote libraries** come later ([#125](https://github.com/dtmland/pimio/issues/125)).
+  Tabs refer to a library by id, and the registry keeps the
+  [`LibraryService`](../library-service-api.md) request and response shape.
 
-- **Import.** A new library opens empty and offers Import Files and Import
-  Directory, by menu or drop. Import copies originals into the repository and
-  commits them. [Decision 0005](../decisions/0005-managed-versus-referenced-originals.md)
-  requires a capacity preflight, retaining the source until the commit
-  succeeds, and visible partial work. Nothing deletes source files.
-- **Commit policy.** #120 prefers committing everything on import. Batches
-  (`scanBatchSize`, default 64) already commit as the scan proceeds, so a
-  large import is many revisions. Whether history presents it as one entry
-  is Q8.
-- **Timeline.** The folder tree is replaced by year, month, and day buckets
-  with counts, a jump-to-date control, and an undated bucket. Capture dates
-  can have year-only or year-month precision, so bucketing must say where a
-  partial date belongs.
-- **Close Library** is the tab behaviour in section 4.1.
-- **Remote libraries** (#117, #125) are later. Tabs refer to a library by
-  id, and the registry keeps the request and response shape of
-  [`LibraryService`](../library-service-api.md), so a remote entry can join
-  the same list.
+### 5.4 Moving between modes
 
-### 4.7 Where state lives
+This answers #117's question about how switching modes is presented.
+
+- **Library found while browsing.** Selecting a library node shows a card
+  instead of tiles: the library's name, its location, **Open Library**, and
+  **Open in New Window**. Enter or double-click opens it. It is shown in place,
+  not as a modal dialog, so browsing past a library is not interrupted. A file
+  inside a library shows the same card for the library it belongs to.
+- **Opening a library** adds a Library tab next to the current tab and focuses
+  it, or focuses an existing tab for it. The Library tab remembers which tab it
+  was opened from.
+- **Close Library** asks about unsaved edits, then closes that library's tabs in
+  every window. Focus returns to the tab it was opened from, or a Browser tab
+  opens at the last browsed folder.
+- **Signals.** Tab icons and window titles show the mode ("Pictures/2024 —
+  Folders", "Family — Library"). Only Library tabs show Lore features.
+- **From Browser to Library.** Select items, then choose Import into ▸ (any open
+  library, or New Library…). Dragging tiles onto a Library tab does the same,
+  with confirmation.
+
+### 5.5 What each mode can do
+
+This answers #117's question about which operations each mode offers.
+Operations that need a stable identity across sessions, durable organization
+data, or an index of the whole collection are Library-only.
+
+| Operation | Browser | Library | Applies to |
+| --- | --- | --- | --- |
+| View, preview, metadata inspector | yes | yes | Whatever a renderer decodes; metadata wherever libumm can read it |
+| Edit canonical metadata | yes: written to the file in place, original kept (Q9) | yes: staged, then Save | Where libumm reports the property writable |
+| Rotate, crop | yes: in `.picasa.ini`, without changing the file | yes: recipe stored in Lore | Images pimio decodes |
+| Other Picasa edits | kept, and shown when renderable | through Picasa import (#119) | Images |
+| Save to Disk | yes, Picasa-style | not applicable; export a copy instead | JPEG first (Q11) |
+| Undo and history | Undo/Redo, Undo Save, Revert | Lore checkpoints | |
+| Export a copy (resized) | yes | yes, recorded as a derivative | Images |
+| Timestamp repair (Increment 9) | yes, once BL6 is done | yes | Where `dateCreated` is writable |
+| Location (Increment 11) | yes | yes | Where location is writable |
+| Video trim (Increment 10) | as a recipe, once Picasa's trim unit is verified | as a recipe | Video |
+| Search | filter the current folders | whole library | |
+| Groups of interest (#122), custom order (#123), faces | no | yes | |
+| Backup, restore, promotion, history | no | yes | |
+| Conversion (#121) | on request, with a suggestion to try Library mode | per-library targets | BL10 |
+
+## 6. Architecture
+
+```
+Process: Workspace ── InstanceRouter (single instance, OS open events)
+   │       ├─ LibraryRegistry ── LibraryRuntime ×N (one per open library)
+   │       ├─ MetadataSetupGate, Settings, UmmWorker, ThumbnailBudget
+   │       └─ WindowController ×N ── TabModel
+   │              ├─ BrowserTab ── FolderTree ── FolderDiscovery
+   │              │      ├─ FolderMediaSource ──┐
+   │              │      └─ BrowserEditService ─┼→ picasa::FolderEdits, MetadataWriter
+   │              └─ LibraryTab ── TimelineModel│
+   │                     └─ ProjectionMediaSource┤ (lease on a LibraryRuntime)
+   │                                             ▼
+   │                              tiles::TileModel (one per tab) → ThumbnailService
+```
+
+The names are proposals; BL0 settles them.
+
+| Scope | Owns |
+| --- | --- |
+| Process | Workspace persistence, single instance, library registry and runtimes, settings, libumm worker, one thumbnail memory budget, image provider |
+| Window | Tab strip, menus, geometry, which tab is active |
+| Tab | Mode, location, view state, tile model, edit service (Browser) or lease (Library) |
+| Library runtime | Store, projection, job queue, scanner, watchers, staged edits shared by all of its tabs |
+
+### 6.1 Modules
+
+| Module | Change |
+| --- | --- |
+| `pimio::tiles` | Renamed from `pimio::browser` (Q7). Holds `TileModel`, `MediaListSource`, `ProjectionMediaSource`, and the image provider with a per-model URL namespace (`image://thumbnail/<model>/<id>`). |
+| `pimio::folders` (new) | Folder discovery, folder listing, `FolderMediaSource`, the folder tree model, a non-recursive watch. Qt Core only, through `core::FileSystem`. |
+| `pimio::picasa` (new) | `.picasa.ini` line model, translation between Picasa sections and recipes, the originals folder. Qt Core only; no libumm and no Lore. See [Browser editing](picasa-browser-editing.md#4-the-ini-engine-pimiopicasa). |
+| `pimio::editing` | Adds `BrowserEditService`. The recipe renderer is shared by thumbnails, previews, and Save to Disk. |
+| `pimio::thumbnail` | Renders through the recipe renderer, so thumbnails show edits. BL1 settles which module depends on which. |
+| `pimio::core` | Adds the `LibraryProbe` interface and the normalized `Crop` parameters. `MediaRequest` gains a recipe digest so edited thumbnails are cached separately. |
+| `pimio::lore` | Adds the probe implementation, keeping Lore behind its boundary. |
+| `pimio::app` | Adds `Workspace`, `WindowController`, tab controllers, `LibraryRegistry`, `LibraryRuntime`, `InstanceRouter`, and `MetadataSetupGate`, and removes the root context singletons. |
+
+### 6.2 Tiles
+
+- `MediaListSource` gives the row count, the item at each row, the order, and
+  change signals. Both sources follow one ordering contract: the same keys,
+  case-insensitive names, and an ascending tie-break on descending sorts. Tests
+  check the projection's SQL and the in-memory sort against the same cases.
+- Decision 0004's retention rule stays inside each model. A single process-wide
+  budget caps all models together; inactive tabs release their images and
+  re-request them when activated. With today's 512-image limit per model, the
+  worst case per tab is about 128 MiB at the 256 px tier and 512 MiB at the
+  512 px tier (square images). Without the shared budget, memory would grow with
+  every open tab.
+- Edit-aware tiles: thumbnails render through the recipe renderer, and the cache
+  key includes the recipe digest. This fixes stale tiles in Library mode too.
+
+### 6.3 Library registry and runtimes
+
+`LibraryRegistry` keeps the known-library list and handles lifecycle calls,
+including `close(id)`. A `LibraryRuntime` is created when the first tab takes a
+lease on it and released when the last lease ends. Rename, move, backup, and
+restore suspend the runtime, notify every tab in every window, and then resume
+it. Unsaved Library edits belong to the runtime, so every tab of that library
+shows the same unsaved marker and Save acts on the library.
+
+### 6.4 Browser scanning
+
+Browser mode scans differently from Library mode, as #117 expects:
+
+- **Discovery** walks each root recursively, so the tree can show which
+  folders contain media. It reads only directory entries: no metadata, no
+  hashing. It does not follow symlinks or Windows junctions, and stops at
+  library directories, `.lore`, Picasa originals folders, and hidden folders.
+  It fills the tree as it goes and can be cancelled. It never descends into a
+  library: that is the boundary #117 asks for.
+- **Listing** covers only the selected folders (not their subfolders). It reads
+  file names and sizes, then reads metadata through libumm in batches, visible
+  tiles first.
+- **Identity** is the canonical path plus size and modification time, labelled
+  with its own algorithm name so it can never be mistaken for a content
+  fingerprint. It lasts only for the session and is never written to Lore.
+- **Watching** covers each displayed folder and its `.picasa.ini`, without
+  recursion and without jobs. Expanded tree nodes refresh when their folders
+  change.
+- **Caches** are disposable: thumbnails in a size-limited global cache, and,
+  if S2 shows it is needed, a folder index (path, size, mtime, then capture
+  time and kind) so sorting is fast the next time. A Settings action clears
+  both.
+
+### 6.5 Library probe
+
+`core::LibraryProbe` reports whether a path is a library, is inside a library,
+is not a library, is unreadable, or uses a newer format. It reads the
+descriptor (`records/.pimio-library.json` under `<location>/store/repository`),
+never opens Lore, and never takes the writer lock. A copied library has the
+same id as its source: the probe reports this, and the registry asks which copy
+to keep.
+
+### 6.6 One recipe model, two places to keep it
+
+Library mode keeps `core::EditRecipe` in Lore records and stages changes until
+Save. Browser mode keeps the same recipes in `.picasa.ini` and writes them
+when an edit is applied, as Picasa does. Thumbnails, previews, export, and Save
+to Disk all use one renderer, so an edit looks the same in both modes.
+
+## 7. Browser editing
+
+The design is in [Picasa-compatible editing](picasa-browser-editing.md). In
+summary:
+
+- Applying a rotation or crop writes `.picasa.ini` straight away and leaves the
+  photo untouched. Undo, Redo, and Undo All Edits follow Picasa's model.
+- Save to Disk keeps the original in `.picasaoriginals`, replaces the photo with
+  the rendered JPEG (keeping its metadata, which needs U19), and offers Undo
+  Save and Revert.
+- Metadata edits are written into the file through libumm. Before the first
+  change to a file, pimio keeps its original (proposed; Q9).
+- Picasa's metadata keys (`star`, `caption`, and others) are kept unchanged until
+  libumm can read them (U18; Q10).
+
+## 8. Library mode
+
+- **Import.** A visible job with progress, cancel, and a report of anything left
+  undone. It checks free space first and copies originals into the library, and
+  never deletes source files ([0005](../decisions/0005-managed-versus-referenced-originals.md)).
+  Duplicate content keeps today's behaviour: each copy gets its own id.
+- **Timeline.** A projection query grouped by year, month, and day, with the
+  partial-date rule in section 5.3.
+- **Close Library** behaves as described in section 5.4.
+
+## 9. How an import appears in history (Q8)
+
+**What happens today.** The scanner commits every `scanBatchSize` files
+(a stored setting, default 64, range 8–2048), so tiles appear while a scan
+runs and a cancelled scan keeps the batches it finished
+([0004](../decisions/0004-progressive-scan-and-thumbnail-retention.md)).
+Each commit is one Lore checkpoint labelled `Scan: <folder>`. Importing 5,000
+files therefore creates ⌈5000 ÷ 64⌉ = 79 checkpoints. No history view exists yet,
+but Lore's history and any future history or undo screen would list about 80
+entries for what the user sees as one action.
+
+| Option | History | While importing | If interrupted |
+| --- | --- | --- | --- |
+| A. Keep it as is | About 80 entries | Tiles appear as batches commit | Finished batches stay; running it again continues from them |
+| B. One commit at the end | 1 entry | Nothing appears until the end | Nothing is committed to resume from |
+| **C. Keep batches, group them (recommended)** | 1 entry: "Imported 5,000 items from …" | As in A | As in A |
+
+With option C, each batch checkpoint carries an import id and the history view
+shows the group as one entry. Undoing an import adds one new checkpoint that
+removes all of its items, because Lore history is append-only. Decision 0012
+records the choice.
+
+## 10. Where state lives
 
 | State | Location | Notes |
 | --- | --- | --- |
-| Preferences (default tile size, sort, scroll) | `pimio.conf` | Defaults for new tabs |
-| Tabs, locations, last-browsed folder, per-tab view state | `workspace.json` under application data | Carries `schemaVersion` and keeps unknown fields. No migration under the [alpha policy](../conventions.md#alpha-data-compatibility-policy). |
-| Browser thumbnails | Global cache directory, size-bounded | Disposable |
+| Preferences | `pimio.conf` | Defaults for new tabs (revises 0003) |
+| Windows, tabs, view state, last browsed folder | `workspace.json` in the application data folder | Carries `schemaVersion` and keeps unknown fields. No migration during alpha ([alpha policy](../conventions.md#alpha-data-compatibility-policy)). |
+| Browser thumbnails and folder index | Global cache folder, size-limited | Disposable |
+| Browser edits and originals | `.picasa.ini` and `.picasaoriginals` in the user's folders | Written only when the user edits |
 | Library records, originals, history | Lore | Unchanged |
-| Library projection, jobs, thumbnails | Per library id | Unchanged |
-| Picasa INI and originals | The browsed folders | Only when editing, after BL8 |
+| Library projection, job queue, thumbnails | Per library id | Unchanged |
 
-### 4.8 Picasa compatibility (#118, #119)
-
-Browser mode has no repository to hold recipes or a copy of the original.
-The options for non-destructive edits there are Picasa-style INI files with
-`.picasaoriginals`, a pimio sidecar, or baking edits into the file with a
-backup. A pimio sidecar is not proposed: decision 0007 allows sidecars only with a
-recorded necessity and the maintainer's explicit approval. INI files need the
-same approval, which #118 amounts to; Q5 asks for it.
-
-Proposed approach, to be confirmed by spike S4 against real Picasa folders:
-
-- A pure parser and writer (no Qt GUI, `core::FileSystem` only) that
-  preserves unknown sections, keys, order, and line endings, writes
-  atomically, and writes only fields Picasa understands. It must treat input
-  as hostile because folders arrive from anywhere. QSettings cannot be
-  assumed to preserve the format, so a purpose-built parser is likely;
-  record the dependency review in the decision.
-- Operations map to `EditOperation`. One pimio cannot apply keeps its raw
-  kind and parameters, is flagged in the UI, and is never dropped, matching
-  `isFullyRecognized`.
-- Phase 1 is rotate and resize; colour operations follow with their
-  renderers.
-- The file name is unresolved: the notes use both `picasa.ini` and
-  `.picasa.ini`. S4 decides from real data.
-- For import (#119), the classification table in that issue (pristine,
-  unsaved, saved, saved plus pending) drives a replay of baseline, saved,
-  and pending states into Lore. Legacy INI and `.picasaoriginals` are not
-  stored in the repository, and source folders are never cleaned up unless the
-  maintainer says so.
-
-### 4.9 Capabilities and conversion (#121)
-
-Three categories (View-only, Supported, Preferred) become a computed
-capability, not a format list. Metadata capability comes from libumm
-(`propertyAccess`), decoding from the renderers, and editing from the recipe
-operations available. Pimio keeps no metadata format table
-([decision 0008](../decisions/0008-libumm-metadata-engine.md)). BL7 delivers
-labels and disabled controls that explain themselves. A Browser tab never
-pushes conversion.
-
-Conversion history is an open decision. The existing model leans one way:
-managed originals are stored under content-derived names with a whitelisted
-extension (`scanner.cpp`), and derivatives are explicit records
-(`DerivativeRelationship`). Tracking the old and new files with a recorded
-relationship therefore fits better than an extensionless object. The
-conversion action itself needs Increment 10's export path, so it comes
-after.
-
-## 5. Increments
+## 11. Increments
 
 Requirements and acceptance criteria are in the
-[implementation plan](pimio-v1-implementation.md#increment-bl0--decisions-and-spikes).
+[implementation plan](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10).
 
-| ID | Title | Depends on | Proposed release |
-| --- | --- | --- | --- |
-| BL0 | Decisions and spikes | none | 1.0 |
-| BL1 | Split the session; source-agnostic tile model | BL0 | 1.0 |
-| BL2 | Tab host, Library tabs, menus, workspace restore | BL1 | 1.0 |
-| BL3 | Library probe and library as a distinct object | BL1 | 1.0 |
-| BL4 | Browser mode, read-only, with open, drop, and mode transitions | BL2, BL3 | 1.0 |
-| BL5 | Browser mode metadata edits | BL4 | 1.0 |
-| BL6 | Library import, timeline, commit policy | BL2, BL3 | 1.0 |
-| BL7 | Capability labels | BL4, BL6 | 1.0 |
-| BL8 | Picasa-compatible Browser editing (#118) | BL5, S4 | After 1.0 unless Q6 says otherwise |
-| BL9 | Picasa library import (#119) | BL6, BL8 | After 1.0 |
-| BL10 | Format conversion (#121) | BL7, Increment 10 | After 1.0 |
+| ID | Title | Depends on |
+| --- | --- | --- |
+| BL0 | Decisions and spikes | none |
+| BL1 | Tile layer and session split | BL0 |
+| BL2 | Windows, tabs, workspace, single instance | BL1 |
+| BL3 | Library probe | BL1 (can run alongside BL2) |
+| BL4 | Browser mode, read-only | BL2, BL3 |
+| BL5 | Picasa edit files and non-destructive edits | BL4 |
+| BL6 | Save to Disk, Undo Save, Revert, metadata edits | BL5; U19 for Save to Disk |
+| BL7 | Library import, timeline, import history | BL2, BL3 (can run alongside BL4–BL6) |
+| BL8 | Capability labels and per-mode operations | BL4, BL7 |
+| BL9 | Picasa library import (#119) | BL5, BL6, BL7 |
+| BL10 | Format conversion (#121) | BL8, Increment 10 |
 
-Lazy or thumbnail-first checkout from #120 is not an increment. It needs
-evidence of what Lore can fetch on demand and belongs with server work.
+Two tracks can run in parallel after BL3: Browser (BL4–BL6) and Library (BL7).
+Natural milestones for Q6:
 
-## 6. Risks and mitigations
+- **Both modes usable:** BL0–BL4 and BL7.
+- **Browser editing complete:** add BL5 and BL6.
+
+Increment 9 (timestamp repair) should follow BL6, so that it works in both modes.
+
+## 12. Risks
 
 | Risk | Mitigation |
 | --- | --- |
-| BL1 rewrites the core of the app. | No behaviour change; the existing `app.*`, `browser.*`, and `studio.*` tests are the safety net; two reviewable steps. |
-| Two libraries in one process may not be safe in liblore. | Spike S1 tests it before BL2 commits to the design. Fallback: one open library at a time. |
-| Browser writes cannot be undone. | Q4: confirmation or a backup; do not ship silent overwrites. |
-| A file changes between load and save. | Size-and-mtime check; visible conflict. |
-| Bulk Browser reads starve interactive libumm calls. | Small batches and a priority lane in `src/metadata/`; measured in S2. |
-| Memory grows per tab. | Inactive tabs release images; one retained-image budget across models. |
-| Watch limits on large trees. | Watch only displayed directories; fall back to refresh on activation. |
-| OS integration differs (drag from Explorer, Finder, Nautilus; open events; permission prompts). | Cannot be automated; Field Notes on every platform. |
-| Hostile or corrupt INI and descriptors. | Fuzz and corpus tests; bounded reads; never trust ids from a probe. |
-| Copied library directories share an id. | Probe reports it; the registry shows both and asks which to keep. Define in BL3. |
-| Scope: Picasa work could swallow the release. | The 1.0 line is explicit; BL8 and BL9 are separately gated. |
+| BL1 reworks the core of the app. | No behaviour changes; the existing tests are the safety net; split into two reviewable steps. |
+| Two libraries may not be safe together in one process. | Spike S1 checks before BL2. Fallback: one library at a time. |
+| Save to Disk replaces the user's file. | Backup first, ordered steps, crash tests at every step, read-back, and a confirmation. Blocked on U19 rather than lose metadata. |
+| Picasa and pimio editing the same folder at once. | Re-read before every write, change only pimio's own lines, and document "close Picasa first". |
+| Backups double the space used by edited files. | Show the space needed before writing; Q9 lets the maintainer change the default. |
+| Bulk reads slow down interactive ones. | Small batches and a priority lane; S2 measures. |
+| Memory grows with tabs and windows. | One budget for the whole process; inactive tabs release images. |
+| Platform behaviour differs (drops, OS open events, native menus, hidden files, permission prompts). | Spike S3, then Field Notes on every platform. |
+| Corrupt or hostile `.picasa.ini` files and library descriptors | Fuzz and corpus tests, bounded reads, and a refusal to write files that are not UTF-8. |
+| Scope creep from Picasa features | Only rotate and crop are authored first; everything else is kept but not authored. |
 
-## 7. Decisions to record
-
-Numbers are reserved in order; write each record when it is accepted.
+## 13. Decisions to record
 
 | Decision | Needed by |
 | --- | --- |
-| 0009 Modes, tabs, per-tab state, workspace state (revises 0003) | BL0 |
-| 0010 Browser-mode persistence, identity, thumbnail cache, write safety | BL0 |
-| 0011 Library directory probe and boundary | BL3 |
-| 0012 Import and commit policy (resolves #120's commit question) | BL6 |
-| 0013 Picasa-compatible persistence (amends 0007 if approved) | BL8 |
-| 0014 Capability model and conversion history | BL7 / BL10 |
+| 0009 Windows, tabs, fixed modes, workspace state (revises 0003) | BL0 |
+| 0010 Browser mode: identity, scan boundaries, caches, write invariants | BL0 |
+| 0011 Library probe and directory boundary (and the suffix, if Q12 is yes) | BL3 |
+| 0012 How an import appears in history (Q8) | BL7 |
+| 0013 Picasa-compatible persistence and undo; amends 0007 and quotes Q4 and Q5 | BL0, before BL5 |
+| 0014 Capability model and how conversion appears in history | BL8, BL10 |
 
-## 8. Build and documentation impact
+## 14. Build and documentation impact
 
-None of this change touches build files. When the increments land:
+This revision changes only documentation. When the increments land:
 
-- Any new Qt module (for example Qt Quick Dialogs) must be added through
-  `tools/build/qt.env` and verified in CI, Release, the Linux container, and
-  the Windows harness, with `python -m unittest discover -s tests/build -v`
-  and the cross-context matrix in `.github/copilot-instructions.md`.
-- New components need rows in [conventions](../conventions.md#layout) and CTest
-  names in the `<area>.<subject>` form.
-- Update [library service API](../library-service-api.md) (registry, runtime,
-  `close(id)`), the [manual checklist](../manual-testing.md) (MT-BL entries,
-  MT-M7.1), the [README](../../README.md) user instructions, and the
-  [supported platforms](../supported-platforms.md) for drag-and-drop and
-  OS-open behaviour.
-- Run `tools/metrics/generate_repo_metrics.py` at the end of each increment;
-  BL1 should take `library_session.cpp` under the file-size guideline.
+- Linking `Qt6::Network` (single instance) and adding any new QML import (for
+  example QtQuick.Dialogs) are build changes. Each one must be checked in CI,
+  Release, the Linux container, and the Windows harness, as
+  `.github/copilot-instructions.md` requires, with
+  `python -m unittest discover -s tests/build -v`. Qt Network ships with Qt's
+  base install, so `tools/build/qt.env` should not need to change; S3 confirms.
+  Deployment goes through `qt_generate_deploy_qml_app_script`, which should
+  pick up the new library; the release workflow confirms it.
+- New modules need rows in the [conventions layout](../conventions.md#layout).
+  CTest names follow `<area>.<subject>`, and `browser.*` becomes `tiles.*`.
+- The [library service API](../library-service-api.md), the
+  [manual checklist](../manual-testing.md) (new MT-BL entries, and MT-M7.1),
+  the [README](../../README.md), and [supported platforms](../supported-platforms.md)
+  change with the increments that affect them.
+- Run `tools/metrics/generate_repo_metrics.py` after each increment. BL1 should
+  bring `library_session.cpp` under the file-size guideline.
 
-## 9. Questions and concerns for the maintainer
+## 15. Open questions
 
-Each question (Q1–Q8) names the default this plan assumes. Defaults B1–B9
-need an answer only if you disagree.
+1. **Q6: Where is the 1.0 line?** Still to be decided. Section 11 suggests two
+   milestones.
+2. **Q8: Import history.** Choose A, B, or C in section 9. Recommended: C.
+3. **Q9: Keep originals before metadata writes in Browser mode?** Recommended:
+   yes, so Revert also undoes metadata changes, with the space shown first.
+   Picasa keeps no copy for these writes, and every edited file would
+   otherwise be stored twice. A per-folder "don't keep originals for metadata
+   changes" option could follow.
+4. **Q10: Picasa metadata keys.** Should `star`, `caption`, `keywords`, and
+   `geotag` be requested from libumm (U18, recommended), with pimio keeping
+   them unchanged until then? Or do you approve a pimio-side reader for
+   `star` only, as an exception to 0008?
+5. **Q11: Save to Disk scope.** Recommended: JPEG only at first. Other
+   formats keep their recipe and can be exported as a copy, rather than
+   silently becoming JPEG as Picasa does. Save to Disk ships only once
+   libumm can transfer metadata (U19).
+6. **Q12: Library folder suffix.** Should new libraries be named, for example,
+   `Family.pimiolibrary`? A suffix lets the OS open them with pimio, lets macOS
+   show them as one package, and discourages hand edits. Without it, the probe
+   alone recognizes them.
+7. **Q13: Approval.** Do the Q4 and Q5 answers count as decision 0007's
+   explicit approval for writing `.picasa.ini` and `.picasaoriginals` beside
+   user media?
 
-### Needed before BL0 closes
+### Defaults used unless you object
 
-1. **Q1: Do tabs change mode in place?** Assumed: no. Mode is fixed per tab.
-   Open Library focuses or opens a Library tab; Close Library closes that
-   library's tabs and returns to a Browser tab. Your note says "Close Library
-   returns to Browser mode", which also fits a tab that morphs.
-2. **Q2: How many libraries may be open at once?** Assumed: any number, in
-   separate tabs, if spike S1 passes. Several tabs may show one library and
-   share a runtime. Otherwise: one library at a time, with a prompt.
-3. **Q3: Separate windows?** "Different views or windows" could mean tear-off
-   OS windows. Assumed: not in this stream. The design keeps a `TabHost`
-   per window so it can be added.
-4. **Q4: Browser writes have no history.** Saving metadata overwrites the
-   original, and Library mode's undo does not exist there. Assumed: a
-   confirmation on the first write per session, and a backup once `.picasaoriginals`
-   exists (BL8). Also: libumm's approved sidecar fallback (0007) would write
-   `.xmp` files beside user files in Browser mode. Disclose before creating
-   one, or treat those types as view-only?
-5. **Q5: Picasa INI.** Do you approve INI files and `.picasaoriginals` as
-   Browser mode's persistence, as an amendment to 0007? Assumed scope:
-   edit operations only; metadata stays embedded through libumm. Should
-   captions, keywords, and stars also be mirrored into the INI so Picasa
-   shows them? Could you supply sample folders saved by real Picasa
-   versions (for the file name and the four states in #119)?
-6. **Q6: Where is the 1.0 line?** Assumed: BL0–BL7 in 1.0; Picasa editing,
-   Picasa import, and conversion after. Pull BL8–BL9 in only if Picasa
-   interoperability is a 1.0 promise.
-7. **Q7: Module names.** The existing `pimio::browser` module is the tile view,
-   which collides with "Browser mode" and with the CTest names `browser.*`.
-   Assumed: rename it `pimio::tiles` in BL1 and call the folder code
-   `pimio::folders`.
-8. **Q8: Import semantics.** Assumed: one-shot copy; sources are never deleted
-   or watched afterwards; duplicates keep today's behaviour (each gets its
-   own id). Is "keep watching this folder" wanted? And is it acceptable
-   that importing 5,000 files shows as roughly 80 revisions, or should
-   history show one import entry (at the cost of staging everything before
-   the first commit)?
+- **B1.** View state is per tab, and stored settings are defaults for new tabs.
+- **B2.** The workspace is restored lazily; a first launch opens Pictures.
+- **B3.** A selected folder shows its own media only. Several folders can be
+  selected. "Include subfolders" comes later.
+- **B4.** Opening a file selects it, scrolls to it, and previews it.
+- **B5.** Unknown extensions are hidden. Known but unsupported media appears
+  with a view-only badge once BL8 lands.
+- **B6.** No deleting, renaming, or moving files in Browser mode during this
+  stream; that would also mean moving Picasa sections and originals.
+  **Reveal in File Manager** is offered instead.
+- **B7.** Move Tab to New Window comes first; dragging tabs between windows
+  comes later.
+- **B8.** OS open requests go to the running instance, in a new tab of the most
+  recently active window.
+- **B9.** A drop on a Browser tab navigates; a drop on a Library tab imports,
+  after confirmation.
+- **B10.** Files inside a library directory are never edited from Browser mode.
+- **B11.** libumm's approved `.xmp` sidecars are created in Browser mode only
+  after a one-time prompt per folder.
 
-### Defaults I will use unless you object
-
-- **B1.** View state (sort, tile size, selection, scroll) is per tab, with the
-  stored settings as defaults for new tabs. This revises 0003.
-- **B2.** Tabs are restored at launch. A first launch with no state opens
-  Pictures (or Home if absent). A path on the command line opens a new tab.
-- **B3.** Selecting a folder shows that folder's own media only; several
-  directories can be selected. "Include subfolders" is later.
-- **B4.** Opening a file selects it, scrolls it into view, and opens the
-  preview. Say if you meant only the selection.
-- **B5.** Unknown extensions are hidden. Known but unsupported media shows
-  with a view-only badge once BL7 lands.
-- **B6.** No delete, rename, or move of files in Browser mode in this stream,
-  and a "reveal in file manager" command instead.
-- **B7.** The library keeps its current layout and is detected by the probe.
-  A visible marker file or folder extension is a later option.
-- **B8.** No single-instance forwarding yet. A second process opening a
-  library that is already open gets the existing writer-lock refusal.
-- **B9.** Drops on a Browser tab navigate; drops on a Library tab import after
-  confirmation. A large drop never copies silently.
-
-### Concerns
-
-- **Same word, different meaning.** "Save" is a Lore checkpoint in Library
-  mode and an overwrite in Browser mode. The labels and confirmations must
-  differ.
-- **First-run ExifTool.** With Pictures opening at first launch, the setup
-  prompt now appears before any library exists. MT-M7.1 must be rewritten,
-  and the prompt re-verified after BL4.
-- **Accessibility.** The tab bar, folder tree, and drop targets need keyboard
-  and screen-reader behaviour; the roadmap already tests accessibility.
-- **Privacy and platform permissions.** Opening Pictures automatically
-  reads personal folders; check OS permission prompts on each platform.
-- **Alpha policy.** `workspace.json` and the registry format may change
-  between builds without migration.
-
-## 10. Related issues
+## 16. Related issues
 
 | Issue | Relationship |
 | --- | --- |
-| [#123](https://github.com/dtmland/pimio/issues/123) Custom tile ordering | Needs per-tab sort state and a place to keep order: Lore in Library mode, undecided in Browser mode. `MediaListSource` should allow a custom-order provider. Not in this stream. |
-| [#122](https://github.com/dtmland/pimio/issues/122) Groups of interest | Consumes capabilities (BL7) and possibly add-ons. Hook only. |
-| [#124](https://github.com/dtmland/pimio/issues/124) Add-ons manager | Capabilities may later report "requires add-on". Hook only. |
-| [#125](https://github.com/dtmland/pimio/issues/125) Future server | Library ids in tabs and the `LibraryService` shape keep a remote library possible. No code. |
-| [#126](https://github.com/dtmland/pimio/issues/126) Timezone reconstruction | Increment 9 consumes it. Increment 9 builds on `MediaListSource` and the edit sessions, so it must work in both modes. |
-| [#115](https://github.com/dtmland/pimio/issues/115) MCP | Services must not depend on tab UI; MCP addresses libraries and folders, not tabs. Hook only. |
+| [#123](https://github.com/dtmland/pimio/issues/123) Custom tile ordering | Library mode first; it needs per-tab sort state and a source that supports custom order. The `.picasa.ini` spec finds no manual order in the file (its §8 and §14.8), so Browser mode has no Picasa-compatible place to keep one. |
+| [#122](https://github.com/dtmland/pimio/issues/122) Groups of interest | Library-only (section 5.5). Uses capabilities (BL8). |
+| [#124](https://github.com/dtmland/pimio/issues/124) Add-ons manager | Capabilities can later report "requires an add-on". |
+| [#125](https://github.com/dtmland/pimio/issues/125) Future server | Tabs refer to libraries by id; the registry keeps the `LibraryService` shape. |
+| [#126](https://github.com/dtmland/pimio/issues/126) Timezone reconstruction | Feeds Increment 9, which follows BL6 so that it works in both modes. |
+| [#115](https://github.com/dtmland/pimio/issues/115) MCP | Services must not depend on windows or tabs. MCP would address libraries and folders, not tabs. |

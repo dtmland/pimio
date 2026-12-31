@@ -51,12 +51,13 @@ for the storage cost of keeping managed originals.
 
 ### Operating modes
 
-pimio works in two modes, each in its own tab, and a window can hold any number
-of tabs of either. **Browser mode** shows media where it already lives, in a
-folder hierarchy, with no copy and no repository; it is the default and
-changes a file only when the user saves an edit. **Library mode** is the
-managed, version-controlled library above, navigated by a timeline. Moving
-between them is always an explicit act: opening a library found while
+pimio works in two modes. Each tab is in one of them, and pimio can show any
+number of tabs, in one window or several. **Browser mode** shows media where
+it already is, in a folder hierarchy, with no copy and no repository. It is the
+default, and it keeps edits the way Picasa does, so folders stay usable in
+Picasa and every edit can be undone. **Library mode** is the managed,
+version-controlled library described above, navigated by a timeline. Moving
+between the modes is always an explicit act: opening a library found while
 browsing, or closing a library to return to folders. See the
 [design](browser-and-library-modes.md).
 

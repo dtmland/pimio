@@ -20,28 +20,35 @@ independent of those views so later clients can reuse them.
 
 ## Product Scope
 
-### Operating Modes and Tabs
+### Operating Modes, Windows, and Tabs
 
-The [design](browser-and-library-modes.md) and
-[BL0–BL7](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) cover
-this scope. Picasa compatibility and format conversion (BL8–BL10) are proposed
-for after 1.0.
+The [design](browser-and-library-modes.md), the
+[Browser editing design](picasa-browser-editing.md), and
+[BL0–BL10](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) cover
+this work. The maintainer placed it ahead of all other open work. **Which of it
+1.0 requires is undecided** (design question Q6), so this section describes
+what the increments deliver, not a release commitment.
 
-- Host tabs in one window. Each tab is in **Browser** or **Library** mode, and
-  any number of either may be open. Tabs persist across restarts.
+- pimio can open several windows, each with tabs. Each tab is fixed in
+  **Browser** or **Library** mode, and any number of either may be open,
+  including several libraries. Windows and tabs are restored on the next
+  launch, and a running pimio receives files the OS asks it to open.
 - **Browser mode** is the default. It shows a folder hierarchy and the media
-  in the selected folders as tiles, in place, with no copy and no Lore.
-  A first launch opens the user's Pictures folder. File → Open Directory and
-  dropping a folder open it; opening or dropping a file opens its folder with
-  that file selected. Browser mode reads only; it writes a file only when
-  the user saves a metadata edit.
-- A Pimio library directory is a distinct object. Browser mode does not scan
-  into it, offers to open it as a library, and never edits files inside it.
+  in the selected folders as tiles, where they already are, with no copy and no
+  Lore. A first launch opens the user's Pictures folder. File → Open Directory
+  and dropping a folder open it. Opening or dropping a file opens its folder
+  with that file selected.
+- Browser edits follow Picasa: they are kept as recipes in the folder's
+  `.picasa.ini` until Save to Disk, which keeps the original in
+  `.picasaoriginals`, with Undo Save and Revert. Folders stay usable in Picasa.
+  Browsing alone changes nothing.
+- A pimio library directory is a distinct object. Browser mode does not scan
+  into it, offers to open it, and never edits files inside it.
 - **Library mode** is the managed library below, with import by menu or drop
-  and timeline navigation instead of folders. Close Library returns to Browser
-  mode.
-- Show whether each file can be viewed, edited, or processed further, and why
-  an operation is unavailable.
+  and timeline navigation instead of folders. Close Library returns to
+  browsing.
+- Each file shows whether it can be viewed, edited, or processed further, and
+  why an operation is unavailable.
 
 ### Library and Resilience
 
@@ -247,10 +254,11 @@ release.
 7. A Library created locally/offline can be promoted to a test LORE server and
    cloned into a fresh location with the same library identity, revision
    history, and content.
-8. A user can open a folder, browse it, and save metadata edits without
-   creating a library; the folder is otherwise untouched. Opening a library
-   encountered while browsing works, and several folders and libraries can be
-   open in tabs at once.
+8. *(Proposed, pending Q6.)* A user can open a folder, browse it, edit
+   it, undo edits, and revert to the original without creating a library.
+   Browsing alone leaves the folder untouched, and edits stay readable by
+   Picasa. Opening a library found while browsing works, and several folders
+   and libraries can be open in tabs and windows at once.
 
 After 1.0.0, the 1.x series focuses on making the library extremely
 dependable before v2 introduces servers: robust backup and restore
