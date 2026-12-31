@@ -105,6 +105,10 @@ A new module that links only Qt Core and `pimio::core`, reaches files through
   it has a same-named counterpart in the parent. Otherwise it is an ordinary
   user folder and is browsed normally. Nothing inside an originals folder is
   shown as a photo.
+- **Stars.** `star=yes` marks a starred picture; any other value or no key
+  means not starred (ini §6.1). pimio reads stars itself, because `.picasa.ini`
+  is pimio's own domain and not libumm's (maintainer decision Q10). Stars are
+  read-only in this stream.
 - **Hidden attribute.** On Windows, preserve the attribute on `.picasa.ini` and
   set it on a new `.picasaoriginals`. Qt has no API for this, so it needs a
   small platform adapter.
@@ -228,14 +232,12 @@ dependency and needs a review first.
 - **In-session undo.** pimio keeps each previous value in memory and can write it
   back while the tab stays open.
 - **Picasa's metadata keys** (`star`, `caption`, `keywords`, `geotag`, `faces`,
-  `albums`, `hidden`) are metadata. Under decision 0008, reading them belongs in
-  libumm, so the need is recorded as [U18](libumm-upstream-requests.md#request-status).
-  These values exist **only** in `.picasa.ini` (and in Picasa's own database),
-  never inside the image file (metadata-interop §1). Until libumm delivers U18
-  or the maintainer decides otherwise (Q10), pimio preserves these keys
-  unchanged and does not show or write them. For JPEGs,
-  Picasa also writes captions and keywords into the file, so those already reach
-  pimio through libumm. Stars and non-JPEG captions do not.
+  `albums`, `hidden`) exist **only** in `.picasa.ini` (and in Picasa's own
+  database), never inside the image file (metadata-interop §1). The maintainer
+  decided (Q10) that `.picasa.ini` belongs to pimio, not libumm. pimio reads
+  stars and shows them read-only (section 4). The other keys are kept unchanged
+  and not shown. For JPEGs, Picasa also writes captions and keywords into the
+  file, so those reach pimio through libumm.
 
 ## 8. Concurrency and other programs
 
@@ -254,7 +256,8 @@ dependency and needs a review first.
 ## 9. Reuse by Picasa library import (#119)
 
 The same engine sorts each file into one of the four states in #119. BL9 replays
-them into Lore history as a baseline, a saved state, and pending edits. The legacy
+them into Lore history as a baseline, a saved state, and pending edits. Stars
+are kept as a library attribute on each record, not as a rating (default B14). The legacy
 `.picasa.ini` and `.picasaoriginals` are not stored in the library, and source
 folders are not modified.
 

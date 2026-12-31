@@ -25,9 +25,8 @@ independent of those views so later clients can reuse them.
 The [design](browser-and-library-modes.md), the
 [Browser editing design](picasa-browser-editing.md), and
 [BL0–BL10](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) cover
-this work. The maintainer placed it ahead of all other open work. **Which of it
-1.0 requires is undecided** (design question Q6), so this section describes
-what the increments deliver, not a release commitment.
+this work. The maintainer placed it ahead of all other open work, and **all of
+BL0–BL10 ships before 1.0** (design question Q6).
 
 - pimio can open several windows, each with tabs. Each tab is fixed in
   **Browser** or **Library** mode, and any number of either may be open,
@@ -256,11 +255,13 @@ release.
 7. A Library created locally/offline can be promoted to a test LORE server and
    cloned into a fresh location with the same library identity, revision
    history, and content.
-8. *(Proposed, pending Q6.)* A user can open a folder, browse it, edit
+8. A user can open a folder, browse it, edit
    it, undo edits, and revert to the original without creating a library.
    Browsing alone leaves the folder untouched, and edits stay readable by
    Picasa. Opening a library found while browsing works, and several folders
-   and libraries can be open in tabs and windows at once.
+   and libraries can be open in tabs and windows at once. Importing into a
+   library adds one history entry and can be cancelled or interrupted without
+   leaving a partial import.
 
 After 1.0.0, the 1.x series focuses on making the library extremely
 dependable before v2 introduces servers: robust backup and restore

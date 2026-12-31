@@ -27,14 +27,15 @@ Sources: [#117](https://github.com/dtmland/pimio/issues/117), with
 
 Rules for the whole stream:
 
-- Which increments 1.0 requires is undecided (design question Q6). These
-  increments therefore carry no release labels.
+- All of BL0–BL10 ships before pimio 1.0 (Q6). 1.0 may need further work
+  defined elsewhere.
 - Browser mode never exposes Lore and never edits a file inside a library
   directory. It writes nothing into a folder until the user edits, and then
   only that folder's `.picasa.ini`, its `.picasaoriginals`, and the edited
   photo.
-- Metadata is read and written only through libumm. Browser features that
-  need libumm requests U18 or U19 wait for them rather than work around them.
+- Embedded metadata is read and written only through libumm. Save to Disk
+  waits for libumm request U19 rather than work around it. `.picasa.ini`
+  belongs to `pimio::picasa`, including stars (Q10).
 - New modules follow the [layout and naming conventions](../conventions.md). A
   build change (for example linking Qt Network) is made in every build context,
   as `.github/copilot-instructions.md` requires.
@@ -46,12 +47,12 @@ Rules for the whole stream:
 
 **Deliverables**
 
-- Answers to the open questions Q6, Q8, and Q10 in the
-  [design](browser-and-library-modes.md#15-open-questions). Accepted decisions
-  0009 (windows, tabs, workspace), 0010 (Browser mode), and 0013 (Picasa
-  persistence, amending 0007). Final component names.
-- U18 and U19 filed with libumm, or the maintainer's alternative recorded in
-  the [upstream tracker](libumm-upstream-requests.md).
+- Accepted decisions 0009 (windows, tabs, workspace), 0010 (Browser mode),
+  and 0013 (Picasa persistence and stars, amending 0007 and 0008), recording
+  the [maintainer's answers](browser-and-library-modes.md#2-maintainer-decisions-so-far).
+  Final component names.
+- U19 filed with libumm and its status kept in the
+  [upstream tracker](libumm-upstream-requests.md).
 - **S1, two libraries in one process.** Open two `LoreDurableStore`s, each with
   a projection and dispatcher. Commit to both at once and in turn, then close
   one while the other works. Outcome: go, or one library at a time.
@@ -79,12 +80,19 @@ Rules for the whole stream:
   Where a Picasa 3.9 installation exists, also check the spec's unknowns that
   affect pimio: Revert after a non-Picasa Save, and which crop key Picasa
   honours.
+- **S5, one commit per import** (Q8). Commit 10,000 records with their
+  originals, several gigabytes in total, as one checkpoint. Measure time,
+  memory, and peak disk use, then reopen and verify. If Lore has a practical
+  limit, the maintainer chooses between a maximum import size and grouped
+  batches.
 
 **Automated acceptance**
 
-- S1 and S2 are committed as tests (`lore.multi_open`,
-  `folders.discovery_scale`) that report measurements and fail only on
-  correctness, never on speed.
+- S1, S2, and S5 are committed as tests (`lore.multi_open`,
+  `folders.discovery_scale`, `lore.import_commit_scale`) that report
+  measurements and fail only on correctness, never on speed. S5's default
+  size stays small enough for CI, with an environment variable for the full
+  run, as `lore.binary_content` does.
 - Each spike's outcome is recorded in the decision it informs. No product code
   depends on an unfinished spike.
 
@@ -239,6 +247,8 @@ opening pimio from each OS file manager while it is running.
   - finding the originals folder, and the Windows hidden attribute.
 - Translation between Picasa sections and `core::EditRecipe` in both
   directions, with normalized `Crop` parameters added to the core.
+- Picasa stars read from `.picasa.ini` and shown read-only: a badge and a
+  "Starred" filter, kept apart from the file's rating (B13).
 - Thumbnails and previews that show recipes, cached by recipe digest, in both
   modes. Badges for Picasa edits pimio cannot show, using the rule for
   partially understood chains.
@@ -259,6 +269,8 @@ opening pimio from each OS file manager while it is running.
   - fuzzed input, with no crash and no write.
 - `picasa.recipes`: Picasa's geometry order, the 65535 `rect64` divisor, the
   mirrored crop keys, and unknown tokens kept as they are.
+- `picasa.stars`: only exactly `yes` counts as starred, and stars survive
+  every edit unchanged.
 - `tiles.recipe_thumbnails`: editing in either mode changes the tile without
   touching the source file.
 - Applying, undoing, redoing, and Undo All Edits never change the photo's
@@ -314,11 +326,17 @@ in its own format, in the order and under the conditions in
 - An empty-library state with Import Files…, Import Folder…, and drag and drop. A
   confirmation shows how many files and how much space. The import runs as a
   visible job with progress, cancel, and a report of anything left undone.
+- One Lore checkpoint per import (Q8, decision 0012). Files are prepared in
+  `<library>.pimio/import/<import-id>/`, outside Lore's staging area, and
+  checked against their SHA-256. They are moved into staging and committed
+  only at the end. Incoming items appear at once in an "Importing" group,
+  rendered from the source files. Leftover import folders are removed when a
+  library opens, and the user is told what was left out. See
+  [section 9 of the design](browser-and-library-modes.md#9-how-an-import-appears-in-history-q8).
 - Import from a Browser tab (Import into ▸, or drag onto a Library tab), and
   Create Library from This Folder.
 - Free space checked first; sources kept until the commit succeeds and never
   deleted ([0005](../decisions/0005-managed-versus-referenced-originals.md)).
-- History that groups each import's batch checkpoints, per Q8 (decision 0012).
 - Timeline navigation (years, months, days, Undated, jump to a date) with the
   partial-date rule, replacing the folder tree in Library tabs.
 
@@ -326,9 +344,15 @@ in its own format, in the order and under the conditions in
 
 - `projection.timeline`: full, year-only, year-month, and missing dates; time
   zones near midnight; an empty library.
-- Importing 1,000 generated files shows them progressively. Cancelling keeps
-  what is committed. Low space fails visibly and leaves the sources untouched.
-  The batches share one import id.
+- Importing 1,000 generated files adds exactly one checkpoint, and every
+  item appears in the "Importing" group before it is committed.
+- Cancelling, failing, or killing the process at any point commits nothing.
+  After a kill, reopening removes the working folder and reports the loss.
+  Sources are never changed.
+- Save of a Library metadata edit succeeds while an import is running, and
+  its checkpoint contains none of the import's items. Cancelling an edit
+  leaves the import untouched.
+- Low space fails visibly before copying starts.
 - Dropping files, folders, mixed items, and nested libraries.
 
 **Field Notes:** a large real import on each platform, and dragging from a
@@ -356,7 +380,7 @@ Browser tab to a Library tab in another window.
 **Deliverables**
 
 - Using `pimio::picasa`, sort each file into one of the four states in #119,
-  across an import root.
+  across an import root. Stars become a library attribute on each record (B14).
 - Replay them into Lore history as a baseline, saved edits, and pending edits.
   Pending edits become a recipe where they map to pimio operations, and are
   kept raw otherwise. Legacy `.picasa.ini` files and `.picasaoriginals` are not
