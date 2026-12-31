@@ -2,7 +2,7 @@
 
 **Next: finish the Browser and Library modes decisions and spikes
 ([BL0](pimio-v1-implementation.md#increment-bl0--decisions-and-spikes)).**
-The maintainer has answered Q1–Q5 and Q7. Q6 and Q8–Q13 are
+The maintainer has answered Q1–Q5, Q7, Q9, and Q11–Q13. Q6, Q8, and Q10 are
 [still open](browser-and-library-modes.md#15-open-questions). Verifying the
 release archives (M7–M8) follows this stream: the libumm integration passed
 [three-platform CI](https://github.com/dtmland/pimio/actions/runs/47491359085),
@@ -12,7 +12,7 @@ but the packaged app still needs checking on Linux, Windows, and macOS.
 
 | Increment | Status | What's left |
 | --- | --- | --- |
-| [BL0–BL8 · Browser and Library modes](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) | Design revised | Windows and tabs, Browser mode (folders in place, Picasa-compatible edits and undo), library detection, Library import and timeline, capability labels. BL0 needs answers to Q6 and Q8–Q13 and libumm requests U18–U19. See the [design](browser-and-library-modes.md) and [Browser editing](picasa-browser-editing.md). |
+| [BL0–BL8 · Browser and Library modes](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) | Design revised | Windows and tabs, Browser mode (folders in place, Picasa-compatible edits and undo), library detection, Library import and timeline, capability labels. BL0 needs answers to Q6, Q8, and Q10, and libumm requests U18–U19. See the [design](browser-and-library-modes.md) and [Browser editing](picasa-browser-editing.md). |
 | [BL9–BL10 · Picasa import and conversion](pimio-v1-implementation.md#increment-bl9--picasa-library-import-119) | Not started | Translating Picasa edit history into Lore on import (#119), and format conversion (#121). Wait for BL5–BL8. |
 | [M7–M8 · Metadata](pimio-v1-implementation.md#metadata-release-checks-m7-and-m8) | In progress | Verify bundled ExifTool, missing-backend behavior, notices, and source in release archives. Cleanup is done; M8 waits for M7. |
 | [9 · Time and organization](pimio-v1-implementation.md#increment-9--timestamp-repair-and-organization-workflows) | Not started | Batch shifts, redistribution, drag-and-drop ordering, timezone and group suggestions |
@@ -25,9 +25,11 @@ but the packaged app still needs checking on Linux, Windows, and macOS.
 - **Browser and Library modes:** spike S1 (two libraries in one process)
   decides whether several libraries can be open at once. Save to Disk waits for
   libumm metadata transfer ([U19](libumm-upstream-requests.md#request-status)),
-  and Picasa stars and captions wait for U18. Keeping originals before every
-  metadata write roughly doubles the space used by edited files
-  ([Q9](browser-and-library-modes.md#15-open-questions)).
+  and Picasa stars and non-JPEG captions wait for U18 (Q10). Keeping the
+  original before a file's first metadata write doubles the space that file
+  uses; only changed files are copied.
+- **Save to Disk for formats other than JPEG** is required follow-up work after
+  BL6 ([Other formats](picasa-browser-editing.md#other-formats-q11)).
 - **LORE verification:** the [0.14 upgrade](../archive/lore-0.14-upgrade.md#acceptance-criteria)
   has local Linux evidence. Confirm the required LORE tests on all three
   CI platforms, the Release workflow, a fresh Linux container, and the Windows

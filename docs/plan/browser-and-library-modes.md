@@ -3,6 +3,8 @@
 > **Status: proposed design, revision 2 (2026-12-31). Nothing here is
 > implemented.** Revision 2 adds the maintainer's answers (section 2),
 > separate windows, Picasa-compatible undo, and a reordered set of increments.
+> The second round of answers settles Q9 and Q11–Q13; Q6, Q8, and Q10 remain
+> (section 15).
 > Requirements and acceptance criteria are in the
 > [implementation plan](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10);
 > progress is on the [status board](progress.md). Browser editing is detailed
@@ -43,10 +45,15 @@ history), and [#121](https://github.com/dtmland/pimio/issues/121)
 | Q2 | Several libraries open at once? | Yes, if spike S1 passes. | One runtime per open library, shared by all of that library's tabs in every window. |
 | Q3 | Separate windows? | Yes, they must be supported. | Windows are in scope from BL2. A single running instance becomes necessary (section 5.1). |
 | Q4 | Undo for Browser edits | Use a method similar to Picasa ([#118](https://github.com/dtmland/pimio/issues/118); the Picasa non-destructive editing spec). | Edits live in `.picasa.ini` until Save to Disk, which keeps the original in `.picasaoriginals`, with Undo Save and Revert. See [Browser editing](picasa-browser-editing.md). |
-| Q5 | Picasa INI as persistence | Follow the [`.picasa.ini` specification](https://github.com/dtmland/picasa-legacy/blob/main/docs/storage/picasa-ini.md). | The spec replaces the sample-folder spike. Taken as decision 0007 approval for `.picasa.ini` and `.picasaoriginals`; Q13 confirms. |
-| Q6 | Where is the 1.0 line? | To be decided. | The increments carry no release labels. Section 11 suggests where a line could fall. |
+| Q5 | Picasa INI as persistence | Follow the [`.picasa.ini` specification](https://github.com/dtmland/picasa-legacy/blob/main/docs/storage/picasa-ini.md). | The spec replaces the sample-folder spike. This is decision 0007 approval for `.picasa.ini` and `.picasaoriginals` (confirmed by Q13). |
+| Q6 | Where is the 1.0 line? | To be decided. Clarified: 1.0 means pimio's first stable release as a whole, not a version of this feature. | The increments carry no release labels. Section 11 suggests where a line could fall. |
 | Q7 | Rename `pimio::browser` to `pimio::tiles` | Yes. | Done in BL1a, along with the CTest names. |
-| Q8 | How should import appear in history? | Needs explanation. | Explained in section 9; still open. |
+| Q8 | How should import appear in history? | Needs explanation. Clarified: "history" means the library's Lore history. | Explained in section 9; still open. |
+| Q9 | Keep the original before a metadata write in Browser mode? | Yes, but only immediately before a change the user asked for. | A file gets a backup only when a write to it is about to happen, and only if it has none yet. Viewing, browsing, and unedited files never cause a backup. |
+| Q10 | Picasa metadata keys | Asked where the star is kept. | Clarified in section 15: in the folder's `.picasa.ini`, not in the image file. Still open. |
+| Q11 | Save to Disk for JPEG only at first? | Yes, and document clearly that other formats must follow. | BL6 covers JPEG. The other formats are a named follow-up ([Browser editing](picasa-browser-editing.md#other-formats-q11)). |
+| Q12 | A suffix for library folders? | Yes: `.pimio`, for example `mylibrary.pimio`. | New libraries are created as `<name>.pimio` (section 6.5). |
+| Q13 | Do Q4 and Q5 approve writing `.picasa.ini` and `.picasaoriginals`? | Yes. | This is decision 0007's explicit approval, recorded by decision 0013. |
 
 ## 3. What the code does today
 
@@ -142,8 +149,8 @@ build change (section 14).
   in their own group at that level, never in an invented day.
 - **Create Library from This Folder** in a Browser tab creates a library and
   imports the folder. This is the shortest path from browsing to a library.
-- **Location.** New libraries go under Pictures by default and can be moved
-  (Q12 asks whether the folder should have a recognizable suffix).
+- **Location.** New libraries go under Pictures by default, as a folder named
+  `<name>.pimio` (Q12), and can be moved (section 6.5).
 - **Remote libraries** come later ([#125](https://github.com/dtmland/pimio/issues/125)).
   Tabs refer to a library by id, and the registry keeps the
   [`LibraryService`](../library-service-api.md) request and response shape.
@@ -181,7 +188,7 @@ data, or an index of the whole collection are Library-only.
 | Edit canonical metadata | yes: written to the file in place, original kept (Q9) | yes: staged, then Save | Where libumm reports the property writable |
 | Rotate, crop | yes: in `.picasa.ini`, without changing the file | yes: recipe stored in Lore | Images pimio decodes |
 | Other Picasa edits | kept, and shown when renderable | through Picasa import (#119) | Images |
-| Save to Disk | yes, Picasa-style | not applicable; export a copy instead | JPEG first (Q11) |
+| Save to Disk | yes, Picasa-style | not applicable; export a copy instead | JPEG first; other formats follow (Q11) |
 | Undo and history | Undo/Redo, Undo Save, Revert | Lore checkpoints | |
 | Export a copy (resized) | yes | yes, recorded as a derivative | Images |
 | Timestamp repair (Increment 9) | yes, once BL6 is done | yes | Where `dateCreated` is writable |
@@ -287,6 +294,28 @@ never opens Lore, and never takes the writer lock. A copied library has the
 same id as its source: the probe reports this, and the registry asks which copy
 to keep.
 
+**The `.pimio` suffix (Q12).**
+
+- New Library asks for a name and a parent folder, and creates
+  `<parent>/<name>.pimio`, for example `~/Pictures/mylibrary.pimio`.
+- Move keeps the suffix, and adds it if the chosen destination lacks it.
+- Rename changes the library's display name only, as today
+  (`LibraryManager::rename`). The folder keeps its name, so a
+  folder name may differ from its display name.
+- The descriptor stays authoritative: the probe recognizes a library by its
+  descriptor, never by the suffix alone. A folder named `*.pimio` without a
+  valid descriptor is reported as damaged or foreign, and is browsed like any
+  other folder.
+- Browser mode labels a `.pimio` folder as a library before probing it, so the
+  tree shows libraries immediately.
+- On macOS, declaring `.pimio` as a document package lets Finder show a library
+  as one item that opens in pimio. That needs a custom `Info.plist`, which is a
+  packaging and build change, and is optional. Windows and Linux cannot
+  associate folders with an application, so there a double-click opens the
+  folder in the file manager.
+- During alpha, existing libraries without the suffix need no conversion
+  ([alpha policy](../conventions.md#alpha-data-compatibility-policy)).
+
 ### 6.6 One recipe model, two places to keep it
 
 Library mode keeps `core::EditRecipe` in Lore records and stages changes until
@@ -305,7 +334,8 @@ summary:
   the rendered JPEG (keeping its metadata, which needs U19), and offers Undo
   Save and Revert.
 - Metadata edits are written into the file through libumm. Before the first
-  change to a file, pimio keeps its original (proposed; Q9).
+  change to a file, pimio keeps its original (Q9). Files that are only viewed
+  are never copied.
 - Picasa's metadata keys (`star`, `caption`, and others) are kept unchanged until
   libumm can read them (U18; Q10).
 
@@ -321,11 +351,17 @@ summary:
 
 ## 9. How an import appears in history (Q8)
 
+"History" here means the library's Lore history. A pimio library is one Lore
+repository, and every commit pimio makes adds a checkpoint to that
+repository's history. That history is what backup, restore, promotion, and a
+future history or undo view work from.
+
 **What happens today.** The scanner commits every `scanBatchSize` files
 (a stored setting, default 64, range 8–2048), so tiles appear while a scan
 runs and a cancelled scan keeps the batches it finished
 ([0004](../decisions/0004-progressive-scan-and-thumbnail-retention.md)).
-Each commit is one Lore checkpoint labelled `Scan: <folder>`. Importing 5,000
+Each commit is one Lore checkpoint labelled `Scan: <folder>`
+(`d->store->commit(...)` in `src/scan/src/scanner.cpp`). Importing 5,000
 files therefore creates ⌈5000 ÷ 64⌉ = 79 checkpoints. No history view exists yet,
 but Lore's history and any future history or undo screen would list about 80
 entries for what the user sees as one action.
@@ -372,12 +408,17 @@ Requirements and acceptance criteria are in the
 | BL10 | Format conversion (#121) | BL8, Increment 10 |
 
 Two tracks can run in parallel after BL3: Browser (BL4–BL6) and Library (BL7).
-Natural milestones for Q6:
+Natural milestones for Q6, the question of which increments pimio 1.0 needs:
 
 - **Both modes usable:** BL0–BL4 and BL7.
 - **Browser editing complete:** add BL5 and BL6.
 
 Increment 9 (timestamp repair) should follow BL6, so that it works in both modes.
+
+Whatever Q6 decides, anything that fixes a stored format should land before
+1.0. At 1.0 the alpha policy ends and stored data must stay compatible. That
+covers the library suffix, the import id on checkpoints (Q8), `workspace.json`,
+and what pimio writes into `.picasa.ini`.
 
 ## 12. Risks
 
@@ -387,7 +428,7 @@ Increment 9 (timestamp repair) should follow BL6, so that it works in both modes
 | Two libraries may not be safe together in one process. | Spike S1 checks before BL2. Fallback: one library at a time. |
 | Save to Disk replaces the user's file. | Backup first, ordered steps, crash tests at every step, read-back, and a confirmation. Blocked on U19 rather than lose metadata. |
 | Picasa and pimio editing the same folder at once. | Re-read before every write, change only pimio's own lines, and document "close Picasa first". |
-| Backups double the space used by edited files. | Show the space needed before writing; Q9 lets the maintainer change the default. |
+| Backups double the space used by edited files. | Only files the user changes are backed up, once each, just before the first write (Q9). The space needed is shown before writing. |
 | Bulk reads slow down interactive ones. | Small batches and a priority lane; S2 measures. |
 | Memory grows with tabs and windows. | One budget for the whole process; inactive tabs release images. |
 | Platform behaviour differs (drops, OS open events, native menus, hidden files, permission prompts). | Spike S3, then Field Notes on every platform. |
@@ -400,9 +441,9 @@ Increment 9 (timestamp repair) should follow BL6, so that it works in both modes
 | --- | --- |
 | 0009 Windows, tabs, fixed modes, workspace state (revises 0003) | BL0 |
 | 0010 Browser mode: identity, scan boundaries, caches, write invariants | BL0 |
-| 0011 Library probe and directory boundary (and the suffix, if Q12 is yes) | BL3 |
+| 0011 Library probe, directory boundary, and the `.pimio` suffix | BL3 |
 | 0012 How an import appears in history (Q8) | BL7 |
-| 0013 Picasa-compatible persistence and undo; amends 0007 and quotes Q4 and Q5 | BL0, before BL5 |
+| 0013 Picasa-compatible persistence and undo; amends 0007, quoting Q4, Q5, and Q13 | BL0, before BL5 |
 | 0014 Capability model and how conversion appears in history | BL8, BL10 |
 
 ## 14. Build and documentation impact
@@ -428,29 +469,33 @@ This revision changes only documentation. When the increments land:
 
 ## 15. Open questions
 
-1. **Q6: Where is the 1.0 line?** Still to be decided. Section 11 suggests two
-   milestones.
-2. **Q8: Import history.** Choose A, B, or C in section 9. Recommended: C.
-3. **Q9: Keep originals before metadata writes in Browser mode?** Recommended:
-   yes, so Revert also undoes metadata changes, with the space shown first.
-   Picasa keeps no copy for these writes, and every edited file would
-   otherwise be stored twice. A per-folder "don't keep originals for metadata
-   changes" option could follow.
-4. **Q10: Picasa metadata keys.** Should `star`, `caption`, `keywords`, and
-   `geotag` be requested from libumm (U18, recommended), with pimio keeping
-   them unchanged until then? Or do you approve a pimio-side reader for
-   `star` only, as an exception to 0008?
-5. **Q11: Save to Disk scope.** Recommended: JPEG only at first. Other
-   formats keep their recipe and can be exported as a copy, rather than
-   silently becoming JPEG as Picasa does. Save to Disk ships only once
-   libumm can transfer metadata (U19).
-6. **Q12: Library folder suffix.** Should new libraries be named, for example,
-   `Family.pimiolibrary`? A suffix lets the OS open them with pimio, lets macOS
-   show them as one package, and discourages hand edits. Without it, the probe
-   alone recognizes them.
-7. **Q13: Approval.** Do the Q4 and Q5 answers count as decision 0007's
-   explicit approval for writing `.picasa.ini` and `.picasaoriginals` beside
-   user media?
+1. **Q6: Where is the 1.0 line?** 1.0 is pimio's first stable release, the
+   target described in [pimio 1.0.0](pimio-v1.md). This stream sits ahead of
+   the other 1.0 work, but which of its increments 1.0 must include is still
+   open. Section 11 suggests two milestones, and notes that format-defining
+   work should land before 1.0.
+2. **Q8: Import history.** Choose A, B, or C in section 9. "History" is the
+   library's Lore history. Recommended: C.
+3. **Q10: Picasa stars and other Picasa-only metadata.** The star is **not in
+   the image file**. Picasa keeps it only as `star=yes` in the folder's
+   `.picasa.ini`, plus a copy in its own database (`starlist.txt`). It never
+   writes a star into EXIF, IPTC, or XMP (picasa-legacy metadata-interop §1).
+   Other programs see nothing, and neither does libumm today. The same holds for
+   Picasa's `keywords` on non-JPEGs, `geotag`, `faces`, `albums`, and `hidden`,
+   and for captions on non-JPEG files. JPEG captions are also written into the
+   file, so pimio already sees those through libumm.
+
+   pimio's `pimio::picasa` module will parse `.picasa.ini` anyway, for edits, so
+   reading `star=yes` would be technically trivial. The question is ownership.
+   Turning a Picasa star into pimio's canonical rating (which the projection
+   already stores) is metadata mapping, and decision 0008 puts mapping in
+   libumm. The choices are:
+   - **(a) Recommended:** request it from libumm (U18). pimio keeps the keys
+     unchanged and does not show them until libumm can read them.
+   - **(b)** Approve an exception: `pimio::picasa` reads `star` (and perhaps
+     non-JPEG captions) and shows them read-only, until U18 replaces it.
+   - **(c)** Ignore Picasa metadata keys in Browser mode, and handle them only
+     on Picasa import (BL9).
 
 ### Defaults used unless you object
 
@@ -471,6 +516,8 @@ This revision changes only documentation. When the increments land:
 - **B9.** A drop on a Browser tab navigates; a drop on a Library tab imports,
   after confirmation.
 - **B10.** Files inside a library directory are never edited from Browser mode.
+- **B12.** Renaming a library changes its display name, not its `.pimio`
+  folder name. Move can give the folder a new name.
 - **B11.** libumm's approved `.xmp` sidecars are created in Browser mode only
   after a one-time prompt per folder.
 

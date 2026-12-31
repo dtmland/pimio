@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-31 02:22:07 UTC
+- Generated: 2026-12-31 02:56:52 UTC
 - Repository: pimio
-- Commit: 619ea13
+- Commit: 06e5e53
 
 ## Summary
 - Included files: 303
-- Total lines: 49597
-- Code lines: 39095
-- Blank lines: 7188
-- Comment lines: 3314
+- Total lines: 49693
+- Code lines: 39179
+- Blank lines: 7198
+- Comment lines: 3316
 
 ## By language
 
@@ -57,10 +57,10 @@
 | src/metadata/src/umm_metadata_reader.cpp | 561 | 512 | 49 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
+| docs/plan/browser-and-library-modes.md | 533 | 426 | 78 | 29 |
 | tests/app/tst_app_smoke.cpp | 532 | 437 | 74 | 21 |
 | src/app/qml/Main.qml | 527 | 422 | 57 | 48 |
 | docs/archive/libumm-feature-requests.md | 526 | 378 | 126 | 22 |
 | src/settings/src/settings.cpp | 523 | 433 | 72 | 18 |
 | docs/archive/pimio-v1-tools-environment.md | 509 | 374 | 101 | 34 |
-| src/lore/src/lore_durable_store_commit.cpp | 497 | 459 | 36 | 2 |
-| tests/lore/tst_lore_binary_content.cpp | 494 | 433 | 57 | 4 |
+| docs/plan/pimio-v1-implementation.md | 498 | 383 | 97 | 18 |

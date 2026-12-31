@@ -41,8 +41,10 @@ what the increments deliver, not a release commitment.
 - Browser edits follow Picasa: they are kept as recipes in the folder's
   `.picasa.ini` until Save to Disk, which keeps the original in
   `.picasaoriginals`, with Undo Save and Revert. Folders stay usable in Picasa.
+  Save to Disk starts with JPEG; other formats follow, each saved in its own
+  format.
   Browsing alone changes nothing.
-- A pimio library directory is a distinct object. Browser mode does not scan
+- A pimio library is a folder named `<name>.pimio` and is a distinct object. Browser mode does not scan
   into it, offers to open it, and never edits files inside it.
 - **Library mode** is the managed library below, with import by menu or drop
   and timeline navigation instead of folders. Close Library returns to

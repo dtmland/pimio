@@ -46,7 +46,7 @@ Rules for the whole stream:
 
 **Deliverables**
 
-- Answers to the open questions Q6 and Q8–Q13 in the
+- Answers to the open questions Q6, Q8, and Q10 in the
   [design](browser-and-library-modes.md#15-open-questions). Accepted decisions
   0009 (windows, tabs, workspace), 0010 (Browser mode), and 0013 (Picasa
   persistence, amending 0007). Final component names.
@@ -169,7 +169,9 @@ opening pimio from each OS file manager while it is running.
 - `core::LibraryProbe`, implemented in `pimio::lore`. It reads the descriptor,
   never opens Lore, and never takes the writer lock. It reports library, inside
   a library, not a library, unreadable, or newer format.
-- The default location for new libraries is under Pictures, following Q12.
+- New libraries are folders named `<name>.pimio` (Q12), under Pictures by
+  default. Move keeps the suffix. Rename changes only the display name. The
+  descriptor, not the suffix, decides what is a library.
   The registry offers to open valid libraries it does not yet know. Copied
   libraries (the same id twice) are reported, and the user chooses one.
 - One shared exclusion rule for scans: library directories, `.lore`, store
@@ -178,7 +180,10 @@ opening pimio from each OS file manager while it is running.
 **Automated acceptance**
 
 - A table of cases: a library; a path inside one; a moved, copied, restored, or
-  locked library; a corrupt descriptor; a newer format; a missing folder.
+  locked library; a corrupt descriptor; a newer format; a missing folder; a
+  `.pimio` folder with no descriptor.
+- Create and Move produce `<name>.pimio` folders, adding the suffix if the
+  chosen path lacks it.
   Nothing is written, and hashing the tree before and after gives the same
   result.
 - Neither the Library scanner nor the Browser discovery produces anything from
@@ -268,9 +273,12 @@ can land first.
 
 - `BrowserEditService`: Save to Disk, following the ordered steps in the
   [design](picasa-browser-editing.md#6-save-to-disk), with recovery on the next
-  open; Undo Save; and Revert to Original. JPEG only, unless Q11 says otherwise.
-- Canonical metadata edits written in place through libumm, with the original
-  kept first if Q9 is accepted, and in-session undo. The space needed is shown
+  open; Undo Save; and Revert to Original. JPEG only (Q11). Other formats stay
+  editable as recipes and exportable, with Save to Disk shown as unavailable
+  and the reason given.
+- Canonical metadata edits written in place through libumm, with in-session
+  undo. Immediately before the first write to a file, its original is kept
+  (Q9). Files are never backed up ahead of a requested change. The space needed is shown
   before writing, totalled for batches.
 - Re-reading before each write, with visible conflicts; the operating system's
   reason shown for refused writes (read-only file, locked file, controlled
@@ -285,13 +293,19 @@ can land first.
     or recoverably saved;
   - Undo Save restores the exact bytes and mtime;
   - canonical metadata survives Save to Disk (once U19 is in);
-  - the original is backed up before the first metadata write;
+  - the original is backed up immediately before the first metadata write,
+    never again, and never for files that are only viewed or have only
+    `.picasa.ini` edits;
   - a file changed outside pimio is reported, not overwritten;
   - files inside a library are refused.
 - The test target does not link `pimio::lore`.
 
 **Field Notes:** where a Picasa 3.9 installation exists, Picasa and pimio
 round trips (see [verification](picasa-browser-editing.md#10-verification)).
+
+**Follow-up (required, after BL6):** Save to Disk for other formats, each saved
+in its own format, in the order and under the conditions in
+[Other formats](picasa-browser-editing.md#other-formats-q11).
 
 ## Increment BL7 — Library import, timeline, and import history
 

@@ -26,9 +26,9 @@ should stay usable in Picasa 3.x.
 
 [Decision 0007](../decisions/0007-embedded-metadata-writes.md) requires the
 maintainer's explicit approval before pimio writes files beside user media.
-This plan treats the Q4 and Q5 answers as that approval, limited to
-`.picasa.ini` and `.picasaoriginals`. Decision 0013 will quote them, and Q13
-asks the maintainer to confirm.
+The maintainer confirmed (Q13) that the Q4 and Q5 answers are that approval,
+limited to `.picasa.ini` and `.picasaoriginals`. Decision 0013 will quote all
+three answers.
 
 ## 2. The model
 
@@ -43,9 +43,10 @@ Picasa has no "saved" flag. A picture's state follows from what exists on disk
 | Bytes changed by a metadata write (pimio addition, Q9) | original with new embedded metadata | the original bytes and mtime | unchanged edit keys | `moddate`, `width`, `height`, no edit keys |
 
 Picasa writes caption and date edits into a JPEG in place and keeps no backup
-(metadata-interop §1, §3.1). The last row is pimio's proposed extension: if the
-maintainer agrees (Q9), the first write that changes a photo's bytes keeps the
-original first, so **Revert to Original** can undo metadata changes too.
+(metadata-interop §1, §3.1). The last row is pimio's extension, approved in
+Q9: the first write that changes a photo's bytes keeps the original first, so
+**Revert to Original** can undo metadata changes too. Only files the user asks
+to change get a backup, and only immediately before the write.
 
 ### Commands
 
@@ -148,7 +149,7 @@ file and does not change `.picasa.ini`, as Picasa's Save a Copy does
 The steps are ordered so that a crash leaves either the untouched original or
 the new file with its backup, never a missing photo:
 
-1. **Check.** The source is a JPEG (phase 1, Q11). The chain is fully recognized,
+1. **Check.** The source is a JPEG (Q11; other formats follow, see below). The chain is fully recognized,
    the photo is unchanged since it was loaded, there is space for a backup and a
    temporary output, and libumm can transfer the metadata (U19).
 2. **Find the originals folder** (section 4). A same-named file there that the
@@ -180,7 +181,32 @@ one file to another; its `write()` takes a `Metadata` value. Under
 copy metadata itself. The need is recorded as
 [U19](libumm-upstream-requests.md#request-status).
 
-**Rotate-only JPEGs.** Picasa re-encodes on Save (non-destructive §3.4). A
+### Other formats (Q11)
+
+BL6 delivers Save to Disk for JPEG only. **Other formats are required follow-up
+work, not dropped scope.** The status board tracks them as a follow-up until
+they land.
+
+- Until then, a non-JPEG photo can still be edited: its recipe is kept in
+  `.picasa.ini`, with Undo, Redo, and Undo All Edits, and it can be exported as
+  a copy. Only Save to Disk is unavailable, and pimio says why.
+- pimio will save each file **in its own format**, under its own name. Picasa
+  does not: it warns "Non-JPEG files will be saved as JPEG" and writes JPEG
+  data under the original name, so `photo.png` ends up holding a JPEG
+  (non-destructive §3.1–§3.2). pimio will not copy that behaviour.
+- Each format needs three things: an encoder that pimio ships, libumm
+  metadata transfer for that format (U19), and fixture tests. Likely order:
+  PNG and TIFF (Qt's own writers), then WebP (Qt image formats plugin), then
+  HEIC/HEIF and AVIF (no writer today; adding one is a new dependency and needs
+  review first).
+- RAW files are never saved over. Their edits stay as recipes, and a rendered
+  copy can be exported.
+- Decision 0014's capability labels report, for each file, whether Save to Disk
+  is available.
+
+### Rotate-only JPEGs
+
+ Picasa re-encodes on Save (non-destructive §3.4). A
 lossless path is possible later, either by writing EXIF orientation through
 libumm or with a lossless JPEG transform. The transform would be a new
 dependency and needs a review first.
@@ -190,9 +216,12 @@ dependency and needs a review first.
 - Canonical properties are written through libumm (`embedded_only`, plus
   approved sidecar types) to the file in place, as in Library mode. Picasa
   writes captions and dates the same way.
-- **Keeping the original (Q9).** Recommended default: before the first write that
-  changes a photo's bytes, copy the original into the originals folder exactly
-  as Save to Disk does (steps 2–4). Revert to Original then undoes both
+- **Keeping the original (Q9, decided).** Immediately before the first write
+  that changes a photo's bytes, copy the original into the originals folder
+  exactly as Save to Disk does (steps 2–4). Backups are never made ahead of
+  time: browsing, viewing, rotating, or cropping (which only change
+  `.picasa.ini`) never copy a file. A file that already has an original is not
+  copied again, so later writes keep the first original. Revert to Original then undoes both
   metadata and baked edits. The confirmation shows how much space the backups
   will take. For a batch, such as Increment 9's timestamp shifts, it shows the
   total. Picasa itself keeps no copy for these writes.
@@ -201,8 +230,10 @@ dependency and needs a review first.
 - **Picasa's metadata keys** (`star`, `caption`, `keywords`, `geotag`, `faces`,
   `albums`, `hidden`) are metadata. Under decision 0008, reading them belongs in
   libumm, so the need is recorded as [U18](libumm-upstream-requests.md#request-status).
-  Until libumm delivers U18 or the maintainer decides otherwise (Q10), pimio
-  preserves these keys unchanged and does not show or write them. For JPEGs,
+  These values exist **only** in `.picasa.ini` (and in Picasa's own database),
+  never inside the image file (metadata-interop §1). Until libumm delivers U18
+  or the maintainer decides otherwise (Q10), pimio preserves these keys
+  unchanged and does not show or write them. For JPEGs,
   Picasa also writes captions and keywords into the file, so those already reach
   pimio through libumm. Stars and non-JPEG captions do not.
 
