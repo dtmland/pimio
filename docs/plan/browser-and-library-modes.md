@@ -80,14 +80,15 @@ exactly one window and one library. The interface has its own
 | Lore staging is shared and survives a crash. | `stage` and `stageOriginal` write into one on-disk staging area, and `commit` takes all of it. Library Save refuses while anything is staged, and Cancel discards everything staged (`lore_durable_store_commit.cpp`, `metadata_edit_service.cpp`). | A long import must not sit in Lore's staging area. |
 | History can be listed but not read. | `DurableStore` has `history(limit)` and nothing to list one item's versions or read a file at an earlier checkpoint. | Needed for originals and revert; spike S6. |
 | A checkpoint is described only by a message. | The Lore commit message carries JSON with the message, author, version, and parent (`lore_durable_store_commit.cpp`). | Add a structured operation, so history can be shown in the user's terms. |
-| Every change to an item's bytes gets a new path. | `originals/<aa>/<item>/<content>.<ext>` (`scanner.cpp:30`). | The item's record, not a file path, is its continuous identity. |
+| A file's path in a library does not identify it. | The path is `originals/<aa>/<item>/<content>.<ext>`, built at import (`scanner.cpp:30`). A metadata save rewrites the file in place under the same path (`metadata_edit_service.cpp`). | The item's record is its continuous identity. An earlier version is found by a checkpoint and the path recorded then. |
+| A sidecar is a separate record. | A sidecar libumm writes is stored as its own record beside the media file, with nothing tying the two together (`metadata_edit_service.cpp`). | An item's bytes must include its sidecar, or a restore would leave newer metadata in place. |
 | The tile model is tied to the library database. | `MediaLibraryModel::setDatabase` and `setDurableStore` (`media_library_model.h:65-66`). | Add a source interface so a folder can feed the same model. |
 | One image provider, keyed by media id. | The model owns eviction ([0004](../decisions/0004-progressive-scan-and-thumbnail-retention.md)). | Two models sharing it would evict each other's images. Give each model its own URL namespace and share one budget. |
 | Thumbnails ignore edit recipes. | Nothing in `src/thumbnail` or `src/browser` reads a recipe. `MediaRequest` has only an integer `recipeRevision`. | Rotated or cropped items show unedited tiles in both modes (BL5). |
 | Export drops embedded metadata. | `ImageRecipeRenderer::exportImage` writes with `QImageWriter`. | Save to Disk needs libumm metadata transfer ([U19](libumm-upstream-requests.md#request-status)). |
 | One FIFO thread serves every libumm call. | `UmmWorker` (`umm_worker.h:40,53`). | Bulk Browser reads can delay an interactive read. Spike S2 measures it. |
 | Watching is recursive and goes through the durable job queue. | `watchRecursively` (`qt_directory_watch_adapter.h:64`); `WatchService` needs a `JobQueue`. | Browser mode needs a non-recursive watch with no jobs. |
-| Files are classified by extension, privately. | `kindFromExtension` sits in an anonymous namespace (`scanner.cpp:58`). | Share it, and add a content check for unknown extensions (BL8). |
+| Files are classified privately, in the scanner. | A file is media if its extension is on a list (`kindFromExtension`, `scanner.cpp:58`) or libumm says it can read it (`scanner.cpp:309`). | Share the rule with Browser mode, and add a check by the renderers (BL8). |
 | pimio ships no video encoder. | The [dependency list](../dependency-bom.md) has decoders only; FFmpeg and x264/x265 are candidates. | Video conversion needs spike S8 and a legal decision (Q18). |
 | Recipes already keep operations pimio cannot apply. | `EditRecipe::isFullyRecognized`, `EditOperation::rawKind`. | Picasa chains can round-trip without loss. |
 | The ExifTool first-run prompt gates only the library scan. | `LibrarySession::start()` checks `exifToolSetupAcknowledged`. | Make it app-wide; MT-M7.1 changes. |
@@ -260,7 +261,7 @@ The names are proposals; BL0 settles them.
 | `pimio::tiles` | Renamed from `pimio::browser` (Q7). Holds `TileModel`, `MediaListSource`, `ProjectionMediaSource`, the selection model, and the image provider with a per-model URL namespace (`image://thumbnail/<model>/<id>`). |
 | `pimio::folders` (new) | Folder discovery, folder listing, `FolderMediaSource`, the folder tree model, a non-recursive watch. Qt Core only, through `core::FileSystem`. |
 | `pimio::picasa` (new) | `.picasa.ini` line model, translation between Picasa sections and recipes, reading stars, the originals folder, and classifying a picture's state for import. Qt Core only; no libumm and no Lore. It owns `.picasa.ini` entirely (Q10). |
-| `pimio::editing` | Adds `BrowserEditService`, including file operations that carry Picasa data. The recipe renderer is shared by thumbnails, previews, and Save to Disk. |
+| `pimio::editing` | Adds `BrowserEditService`, including file operations that carry Picasa data, one write queue per folder, and a journal for operations with several steps. The recipe renderer is shared by thumbnails, previews, and Save to Disk. |
 | `pimio::scan` | Becomes the import engine: plan, prepare outside staging, commit, journal, and recovery. Mirroring a watched folder is retired if Q16 is accepted. |
 | `pimio::thumbnail` | Renders through the recipe renderer, so thumbnails show edits. BL1 settles which module depends on which. |
 | `pimio::core` | Adds the `LibraryProbe` interface, normalized `Crop` parameters, the operation carried by a checkpoint, an item's origin and earlier states, and capability types. `MediaRequest` gains a recipe digest so edited thumbnails are cached separately. |
@@ -393,6 +394,7 @@ summary:
 | Windows, tabs, view state, panel sizes, last browsed folder | `workspace.json` in the application data folder | Carries `schemaVersion` and keeps unknown fields. No migration during alpha ([alpha policy](../conventions.md#alpha-data-compatibility-policy)). |
 | Browser thumbnails and folder index | Global cache folder, size-limited | Disposable |
 | Browser edits and originals | `.picasa.ini` and `.picasaoriginals` in the user's folders | Written only when the user edits |
+| The journal of Browser operations in progress | pimio's application data folder | Never in the user's folders. Used to finish or undo an interrupted Save to Disk, Revert, move, or rename. |
 | Library items, their bytes, import records, history | Lore, inside `<name>.pimio` | [Layout](library-storage-and-history.md#2-what-a-library-is-on-disk) |
 | A library's conversion targets | Lore, with the library | They travel with it |
 | A running import's or conversion's prepared files | `<name>.pimio/import/<id>/`, outside the Lore store | Temporary |
@@ -402,14 +404,14 @@ summary:
 
 Requirements and acceptance criteria are in the
 [implementation plan](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10).
-BL numbers are unchanged; BL6 and BL7 are now delivered in lettered steps.
+BL numbers are unchanged; BL6, BL7, and BL10 are delivered in lettered steps.
 
 | ID | Title | Depends on |
 | --- | --- | --- |
 | BL0 | Decisions and spikes | none |
 | UX0 | Interface decisions and prototype | none (alongside BL0) |
 | BL1 | Tile layer (BL1a) and session split (BL1b) | BL0 |
-| UX1 | Design system and commands | UX0, BL1a |
+| UX1 | Design system and commands | UX0, BL1 |
 | BL2 | Windows, tabs, workspace, single instance | BL1, UX1 |
 | BL3 | Library probe | BL1 (alongside BL2) |
 | UX2 | Grid interaction, viewer, inspector, library search | UX1, BL2 |
@@ -425,7 +427,8 @@ BL numbers are unchanged; BL6 and BL7 are now delivered in lettered steps.
 | UX4 | Activity, import, and history interface | UX2; delivered with BL7 |
 | BL8 | Capability labels and per-mode operations | BL4, BL7a |
 | BL9 | Picasa library import | BL5, BL7c |
-| BL10 | Format conversion | BL7c, BL8, spike S8 |
+| BL10a | Conversion of images; Convert a Copy; library targets | BL7c, BL8, spike S8 |
+| BL10b | Conversion of video | BL10a, Increment 10, an encoder cleared by Q18 |
 | UX5 | Accessibility, translation readiness, and polish | everything above; before Increment 12 |
 
 The frame (BL2) comes before the grid, viewer, and inspector that live in it
@@ -438,8 +441,13 @@ with UX3) and Library (BL7, with UX4). Useful milestones:
 - **Library history complete:** add BL7c, UX4, BL8, BL9.
 - **Stream complete:** add BL10, UX5.
 
-Increment 9 (timestamp repair) should follow BL6a and BL7c, so that it works in
-both modes and its storage cost is known.
+Two increments outside this stream are tied to it:
+
+- **Increment 9** (timestamp repair) should follow BL6a and BL7c, so that it
+  works in both modes and its storage cost is known.
+- **Increment 10** (video) provides the video export that BL10b's conversion
+  shares an encoder with. BL10b is therefore the one step of this stream that
+  comes after Increment 10. Spike S8 runs early so both can plan.
 
 All of BL0–BL10 ships before pimio 1.0 (Q6). The interface increments are
 assumed to ship with them (B18), because BL2 and BL4 are built on UX1 and UX2.
@@ -454,13 +462,15 @@ BL0–BL10 with no release assigned.
 | Risk | Mitigation |
 | --- | --- |
 | BL1 reworks the core of the app. | No behaviour changes; the existing tests are the safety net; split into two reviewable steps. |
-| Two libraries may not be safe together in one process. | Spike S1 checks before BL2. Fallback: one library at a time. |
+| Two libraries may not be safe together in one process. | Spike S1 checks before BL2. If it fails, the first fallback keeps the feature: each library's store runs in its own helper process. One library at a time is the last resort, and the maintainer's call. |
 | Earlier versions cannot be read back from Lore. | Spike S6, before anything depends on it. Fallback: keep replaced originals as files ([storage](library-storage-and-history.md#4-items-versions-and-relationships)). |
 | Batch metadata writes grow a library by the size of every file touched. | S6 measures; space checks and a warning. |
 | A large import is one Lore commit. | Spike S5; split imports that share an id. |
 | Save to Disk replaces the user's file. | Backup first, ordered steps, crash tests at every step, read-back, and a confirmation. Blocked on U19 rather than lose metadata. |
 | Picasa and pimio editing the same folder at once. | Re-read before every write, change only pimio's own lines, and document "close Picasa first". |
-| No video encoder can be shipped. | Spike S8 and Q18 early; BL10 can deliver image conversion alone. |
+| No video encoder can be shipped. | Spike S8 and Q18 early. Image conversion (BL10a) does not wait. Dropping video conversion would need the maintainer's decision. |
+| Two tabs, or an import and an edit, change the same folder or item at once. | One write queue per folder in Browser mode and one per library; prepared work is checked against the current state before it is committed. |
+| A crash leaves a folder half-changed. | Operations with several steps are journalled outside the user's folders and finished or undone from the journal. |
 | The interface work is large and easy to underestimate. | A prototype first (UX0); components and rules before screens (UX1); each BL increment names its interface work. |
 | Bulk reads slow down interactive ones. | Small batches and a priority lane; S2 measures. |
 | Memory grows with tabs and windows. | One budget for the whole process; inactive tabs release images. |
@@ -577,10 +587,11 @@ Documentation that changes with the increments:
   stream.
 - **B14.** Picasa import keeps each star with its item, not as a rating, so
   nothing is written into the file.
-- **B15.** An import skips files whose content is already in the library, and
-  lists them. "Import duplicates anyway" is offered.
-- **B16.** A file found only in a Picasa originals folder is not imported
-  unless the user asks, because it may have been deleted on purpose.
+- **B15.** An import skips files that are already in the library with the same
+  edit data, and lists them. "Import duplicates anyway" is offered. A file
+  with the same content but different edits is never skipped silently.
+- **B16.** A kept original with no picture beside it is not imported unless
+  the user asks, because the picture may have been deleted on purpose.
 - **B17.** Each imported picture's `.picasa.ini` section is kept word for word
   with its item, so nothing Picasa stored is lost.
 - **B18.** The interface increments (UX0–UX5) ship before 1.0 with BL0–BL10.

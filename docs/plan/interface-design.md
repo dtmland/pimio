@@ -138,8 +138,12 @@ a test enforces that.
   Qt module or asset type is a build change in every context.
 - **The application icon** is needed in each platform's format and in the
   window title bar. That is packaging work in every build context.
-- **Photo colours.** UX0 assesses converting photos that carry a colour profile
-  to the display's colour space when they are decoded.
+- **Photo colours.** Photos that carry a colour profile are converted for
+  display, so that Adobe RGB and Display P3 pictures do not look dull or
+  oversaturated. Only what is shown is converted: stored, saved, and exported
+  files keep their own profile. UX0 chooses the method and UX2 delivers it,
+  tested with Adobe RGB and Display P3 fixtures. A photo application that
+  shows wrong colours cannot be trusted for editing or comparison.
 
 ## 5. The window
 
@@ -364,6 +368,13 @@ it is harmless. On macOS, Cmd replaces Ctrl.
 | Next region | F6 |
 | Preferences | Ctrl+comma |
 
+**Shortcuts depend on where the focus is.** Keys without a modifier (digits,
+Delete, arrows, Space, Enter) act on pictures only while the grid or viewer
+has the focus. In a text or date field, typing, text selection, and the
+field's own undo come first, and Select All selects the field's text. Escape
+returns the focus to the pictures. Tests cover typing digits, deleting text,
+and undoing in an inspector field with pictures selected.
+
 ### 9.4 Undo
 
 Undo follows what is being edited, and the Edit menu names the step ("Undo
@@ -520,8 +531,8 @@ Using the tiers in the [testing guide](../testing.md):
 | ID | Delivers | Comes |
 | --- | --- | --- |
 | UX0 | Decisions 0015 and 0016, and a prototype of the frame, grid, viewer, and inspector with sample data on all three platforms | With BL0 |
-| UX1 | `Pimio.Ui`, command definitions, the gallery, the rule tests, the application icon; today's screens restyled with no change in behaviour | After BL1a, before BL2 |
-| UX2 | Selection, context menus, shortcuts, tooltips, drag out; group headers and badges; the new viewer; the inspector; library search and filters | After BL2, before BL4 and BL7 |
+| UX1 | `Pimio.Ui`, command definitions, the gallery, the rule tests, the application icon; today's screens restyled with no change in behaviour | After BL1, before BL2 |
+| UX2 | Selection, context menus, shortcuts, tooltips, drag out; group headers and badges; the new viewer with colour-correct display; the inspector; library search and filters | After BL2, before BL4 and BL7 |
 | UX3 | The editor: rotate, crop, undo and redo, compare, state line, Save to Disk and Revert | With BL5 and BL6 |
 | UX4 | Activity panel and notifications; the import steps; the timeline sidebar; item history; library commands | With BL7 |
 | UX5 | The accessibility pass, translation readiness, platform review, and the fluidity measurements | Before Increment 12 |
@@ -540,7 +551,7 @@ so that leaving them out is a decision:
 - albums and virtual collections;
 - printing, e-mail, and sharing;
 - copying edits from one picture to others;
-- display colour management beyond the assessment in UX0;
+- matching each monitor's own colour profile;
 - touch gestures.
 
 ## 20. Decisions, questions, and defaults

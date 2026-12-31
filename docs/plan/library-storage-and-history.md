@@ -43,10 +43,14 @@ Family.pimio/                       the library folder (Q12)
 - **Rebuildable:** the SQLite projection, the job queue, and thumbnails. They
   live in the user's application data and cache folders, keyed by library id,
   and can be deleted at any time.
-- **A file's name inside the library is not its source name.** The path is built
-  from the item id and a hash of the content, plus the extension. So every
-  change to an item's bytes already produces a new path. The item's *record* is
-  what stays put.
+- **A file's path inside the library does not identify it.** The path is built
+  at import from the item id, a hash of the content, and the extension. A
+  metadata save then rewrites the file in place under the same path
+  (`metadata_edit_service.cpp`), while a change of format needs a new one. So
+  the same path can hold different content at different checkpoints, and one
+  item can have different paths over time. The item's *record* is what stays
+  put, and an earlier version is found by a checkpoint together with the path
+  the record had then.
 
 ## 3. What storage costs
 
@@ -93,10 +97,11 @@ warning, a space check, or a different approach.
 metadata writes) estimates what it needs from this table, checks free space
 first, and shows the number in its confirmation.
 
-**Shrinking a library.** Lore history only grows. Removing or replacing items
-does not give space back. Whether LORE can prune history is not known; S6
-records what it finds, and a question goes to the
-[LORE tracker](lore-upstream-issues.md) if nothing exists.
+**Shrinking a library.** Lore's store keeps every version, so it only grows.
+Removing or replacing an item frees its space in the working copy and nothing
+in the store, and pimio reports the two figures separately. Whether LORE can
+prune history is not known; S6 records what it finds, and a question goes to
+the [LORE tracker](lore-upstream-issues.md) if nothing exists.
 
 ## 4. Items, versions, and relationships
 
@@ -120,7 +125,15 @@ any change to the bytes.
 This answers #121's two alternatives. pimio does not track "an extensionless
 object", and it does not show a WMV and an MP4 as two items. The item's record
 is the continuous thread. The file it points to may change name and format
-from one checkpoint to the next, as it already does today for every change.
+from one checkpoint to the next.
+
+**An item's bytes are every file that carries it.** That is the media file,
+and its metadata sidecar where libumm keeps one. Origin, earlier states,
+Revert, Restore, Export Original, conversion, and duplicate detection all
+treat them as one unit. Otherwise restoring a picture while leaving a newer
+sidecar beside it would not restore its metadata. Today a sidecar is stored as
+a separate record next to its media file (`metadata_edit_service.cpp`), with
+nothing that ties the two together; BL7c adds that tie.
 
 **The record names its earlier states.** Finding an original should not mean
 walking history. Each record carries:
@@ -129,8 +142,9 @@ walking history. Each record carries:
   format, and file name of the bytes as imported. This never changes.
 - **Earlier states**, one entry for each time an import replay, a conversion,
   or a revert replaced the bytes: the reason, the checkpoint in which those
-  bytes were last current, and their fingerprint, format, and size. Ordinary
-  metadata saves do not add entries; their versions remain in history.
+  bytes were last current, their path at that checkpoint, and their
+  fingerprint, format, and size. Ordinary metadata saves do not add entries;
+  their versions remain in history.
 
 With these, pimio can offer for any item:
 
@@ -155,8 +169,10 @@ earlier state.
 **What the code has, and what it lacks.** Records, fingerprints, managed paths,
 and derivative links exist. `DurableStore` can list checkpoints
 (`history(limit)`), but it cannot list one item's versions or read a file as it
-was at an earlier checkpoint. Its Lore adapter binds only staging, commit, and
-revision history. Spike S6 finds the LORE calls for both, and checks that an
+was at an earlier checkpoint. The LORE calls its adapter uses create, inspect,
+and flush a repository; stage, unstage, and reset files; commit; list
+revisions; and push (`lore_api.cpp`). None reads an earlier version. Spike S6
+finds the LORE calls for both, and checks that an
 earlier version still reads back byte for byte after a backup and restore, a
 move, and a reopen.
 
@@ -233,9 +249,12 @@ discards all of it (`lore_durable_store_commit.cpp`,
 2. **Prepare.** Copy each file into `import/<import-id>/` inside the library
    folder. Flush it, check it against its SHA-256, and read its metadata. A
    journal in that folder records progress.
-3. **Commit.** Move the prepared files into staging (a rename on the same
-   disk) and commit once. Writes to one library are serialized, so a Save
-   waits only for this step.
+3. **Commit.** Take the library's write queue. Check the prepared work
+   against the library as it is now, because a Save may have landed since the
+   plan was made: duplicates are looked for again, and anything prepared from
+   an item that has since changed is redone or left out and reported. Then
+   move the prepared files into staging (a rename on the same disk) and
+   commit once. A Save waits only for this step.
 4. **Finish.** Remove the working folder and report what happened.
 
 **While it runs**, the incoming items appear straight away in an "Importing"
@@ -272,8 +291,9 @@ data that belongs to no single item, such as
 | Found in the source | Result |
 | --- | --- |
 | A photo or video pimio lists as media, whatever its [capability label](media-capabilities-and-conversion.md#3-labels) | Imported. A library is a place to keep media safe, so nothing is refused for being view-only. |
-| A file whose content is already in the library (the same fingerprint as an item's current bytes or its origin) | Skipped and listed. "Import duplicates anyway" is offered. |
-| The same content twice within one import | Imported once; the other paths are listed. |
+| A file already in the library: its content matches a fingerprint an item's record names (current, origin, or an earlier state), and it brings no different edit data | Skipped and listed. "Import duplicates anyway" is offered. |
+| The same content as a library item, but with different edit data (a `.picasa.ini` section, a star, or a sidecar that differs from what the item was imported with) | Never skipped silently. Listed apart as "same picture, different edits", with a choice: skip, or import as a separate item. |
+| The same content twice within one import | Imported once if the edit data also match; otherwise as separate items. The other paths are listed. |
 | A metadata sidecar beside a media file | Travels with its item, as libumm reports it. |
 | Picasa edit data (`.picasa.ini`, `.picasaoriginals`) | Read and translated, never stored as files ([Picasa import](picasa-library-import.md)). Until BL9 delivers that, an import that finds such data says the edits will not be carried over, before anything is copied. |
 | Anything else | Not imported; counted and listed. |
@@ -316,7 +336,7 @@ existing 1.0 bullet, so it is open question Q16.
 | Edits not yet saved | Undo, Redo, and Cancel. Unsaved edits are held in memory (`MetadataEditService`) and are lost if pimio quits, so pimio asks before closing. |
 | After Save | History only grows. Undoing means a new checkpoint that restores an earlier state: Revert to Original (which keeps metadata unless told otherwise), or Restore. |
 | An import | Undo Import removes its items in one checkpoint. If some were changed since, pimio asks whether to keep those. |
-| Remove from Library | One checkpoint. The bytes stay in history, so space is not freed, and pimio says so. Export first is offered. |
+| Remove from Library | One checkpoint. The item's working copy is freed; its bytes stay in the store, and pimio says so. Export first is offered. |
 
 ## 9. Spikes, decisions, and questions
 
@@ -343,5 +363,7 @@ existing 1.0 bullet, so it is open question Q16.
 | Batch metadata writes grow the store by the size of every file touched | S6 measures; space checks and a warning before batch writes |
 | A single huge commit strains LORE | S5; split imports with a shared id |
 | A crash between prepare and commit leaves staged files | The journal and the recovery table in section 6.2; crash tests at each step |
+| Work prepared from one state is committed over another | Everything prepared is checked against the current library under the write queue before it is committed |
+| A picture is restored but its sidecar is not | An item's bytes include its sidecar (section 4) |
 | Libraries only grow | Say so in the interface; ask LORE about pruning |
 | The item model changes stored records | Alpha: no migration ([policy](../conventions.md#alpha-data-compatibility-policy)). It must settle before 1.0. |

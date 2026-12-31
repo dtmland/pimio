@@ -15,7 +15,9 @@ not just the index. Never modify originals without an explicit supported write.
 interface stream (UX0–UX5) come first, in the order of the
 [dependency table](browser-and-library-modes.md#10-increments). M7–M8 and
 increments 9–12 follow. After UX2 and BL3, two tracks can run in parallel:
-Browser (BL4–BL6, with UX3) and Library (BL7, with UX4).
+Browser (BL4–BL6, with UX3) and Library (BL7, with UX4). One step is out of
+sequence: video conversion (BL10b) follows Increment 10, whose video export it
+shares an encoder with.
 
 ## Browser and Library modes (BL0–BL10)
 
@@ -72,7 +74,9 @@ Rules for the whole stream:
   [upstream tracker](libumm-upstream-requests.md).
 - **S1, two libraries in one process.** Open two `LoreDurableStore`s, each with
   a projection and dispatcher. Commit to both at once and in turn, then close
-  one while the other works. Outcome: go, or one library at a time.
+  one while the other works. Outcome: go; or each library's store in its own
+  helper process; or, as a last resort the maintainer must agree to, one
+  library at a time.
 - **S2, Browser scale.** Discovery over a tree of 5,000 folders and 100,000
   files. Listing a 10,000-file folder with path-and-stat keys. Capture-time
   reads through libumm batches while an interactive read waits. Record time to
@@ -116,7 +120,8 @@ Rules for the whole stream:
   metadata writes need a warning.
 
 Spike S7 (the interface in a packaged build) belongs to UX0. Spike S8
-(conversion) runs before BL10.
+(encoders for conversion) is described under BL10. It should start during
+BL0, because Q18 and Increment 10's video export depend on its answer.
 
 **Automated acceptance**
 
@@ -260,7 +265,8 @@ opening pimio from each OS file manager while it is running.
   - files deleted and appearing;
   - permission errors;
   - symlinks and junctions, which are not followed;
-  - a user folder named `Originals`, which is shown, next to a Picasa one, which is hidden;
+  - an `Originals` folder holding kept originals, which are hidden, and one
+    unmatched picture, which is shown;
   - a 10,000-entry folder listed progressively.
 - `folders.never_writes`: browsing, thumbnails, and metadata reads leave the
   tree byte-identical, with the same timestamps.
@@ -301,9 +307,12 @@ opening pimio from each OS file manager while it is running.
 - Export a Resized Copy: a new file, with no change to the ini.
 - A folder pimio cannot write to is browsed normally, and edit commands there
   say why they are unavailable.
+- One write queue per folder, shared by every tab and window.
 
 **Automated acceptance**
 
+- Two tabs editing pictures in the same folder at the same time lose neither
+  change.
 - `picasa.ini`:
   - every example and edge case in the spec round-trips byte for byte when
     nothing changes;
@@ -335,13 +344,23 @@ needs metadata transfer (U19).
 - Each target is re-read before it is written, and conflicts are shown. A
   refused write shows the operating system's reason (read-only file, locked
   file, controlled folder access).
-- A one-time prompt per folder before libumm creates an `.xmp` sidecar.
+- A one-time prompt per folder before libumm creates an `.xmp` sidecar. Where
+  metadata goes into a sidecar, the sidecar as it was is what is kept, not a
+  copy of the picture.
+- pimio asks about keeping originals once per folder, not once per file.
 
 **BL6b, Save to Disk, Undo Save, and Revert**
 
 - `BrowserEditService`: Save to Disk, following the ordered steps in the
-  [design](picasa-browser-editing.md#6-save-to-disk), with recovery on the next
-  open; Undo Save; and Revert to Original.
+  [design](picasa-browser-editing.md#6-save-to-disk); Undo Save; and Revert to
+  Original.
+- A kept original is never overwritten. The
+  ["Saving again"](picasa-browser-editing.md#6-save-to-disk) rules decide what
+  a second Save renders from, and when it is unavailable.
+- A journal in pimio's data folder for Save to Disk, Undo Save, Revert, and
+  (in BL6c) moves and renames. Recovery after a crash reads the journal and
+  never infers an interrupted operation from a folder's contents.
+- The saved file keeps the source's colour profile.
 - JPEG only (Q11). Other formats stay editable as recipes and exportable, with
   Save to Disk shown as unavailable and the reason given.
 - Save to Disk for a selection, and for a folder from its header, as one job
@@ -366,15 +385,24 @@ needs metadata transfer (U19).
 - `editing.browser_save` (BL6b), with the fixture corpus:
   - inject a failure at each Save to Disk step: the folder ends up as it was,
     or recoverably saved;
-  - Undo Save restores the exact bytes and mtime;
-  - canonical metadata survives Save to Disk;
+  - an original kept earlier, by a metadata change or a previous save, is
+    byte-identical after a later Save, after a failed Save, and after its
+    rollback;
+  - a picture that was saved and then edited again is not mistaken for an
+    interrupted Save;
+  - a second Save of edits pimio can reproduce renders from the kept original,
+    and Revert then restores that original with all edits listed as unsaved;
+  - a second Save over edits pimio cannot reproduce is refused with a reason;
+  - Undo Save returns the folder exactly to its state before the Save;
+  - canonical metadata and the colour profile survive Save to Disk;
   - in a batch, one failing picture is reported and the rest are saved.
 - `editing.browser_file_operations` (BL6c):
   - after a rename or a move, the picture shows the same edits, and Undo Save
     still restores its original;
   - a picture restored from the trash shows its edits again;
-  - stopping midway through a move ends in a completed or reported move, never
-    a lost picture;
+  - stopping at each step of a move or rename, including a move across
+    volumes, ends in a completed or undone operation after the next start,
+    never a lost picture;
   - name collisions, read-only destinations, and library directories are
     refused.
 - None of these test targets links `pimio::lore`.
@@ -401,9 +429,15 @@ Three steps, following
   started.
 - Checkpoints carry a structured operation, and each import leaves an import
   record.
+- Every record carries its origin from the moment it is imported: the import,
+  and the fingerprint, size, format, and name of the bytes as imported. BL7c
+  builds on this; duplicate detection needs it at once.
+- At the commit step, under the library's write queue, the prepared work is
+  checked against the library as it then is.
 - [What an import accepts](library-storage-and-history.md#64-what-an-import-accepts):
-  every listed media type; duplicates skipped and listed (B15); other files
-  reported; libraries refused. Until BL9, a source with Picasa edit data is
+  every listed media type; duplicates skipped and listed (B15); the same
+  content with different edit data listed apart and never skipped silently;
+  other files reported; libraries refused. Until BL9, a source with Picasa edit data is
   reported before anything is copied.
 - Free space is checked first. Sources are never changed or deleted.
 - If Q16 is accepted, `--library <folder>` and the watched-folder scan are
@@ -421,7 +455,8 @@ Three steps, following
 
 - `DurableStore` gains an item's history and reading a file at an earlier
   checkpoint, as S6 established.
-- Records carry their origin and earlier states
+- Records carry their earlier states, and an item's sidecar is tied to it, so
+  that both are restored together
   ([item model](library-storage-and-history.md#4-items-versions-and-relationships)).
 - Revert to Original, which keeps the item's metadata unless the user chooses
   otherwise; Restore; Export Original; Undo Import; and Remove from Library.
@@ -440,7 +475,10 @@ Three steps, following
   leaves the import untouched.
 - A second import of the same files adds nothing and lists them as already
   present, including files whose library copy has since had metadata written
-  into it.
+  into it. A file with the same content but a different sidecar is listed
+  apart, not skipped.
+- A Save that lands while an import is preparing is not lost, and an item it
+  touched is not reported as a duplicate by mistake.
 - Low space fails visibly before copying starts.
 - Dropping files, folders, mixed items, and nested libraries.
 - `projection.timeline`: full, year-only, year-month, and missing dates; time
@@ -450,7 +488,8 @@ Three steps, following
   library. Revert to Original with "discard metadata changes" makes those
   bytes current; without it, the picture data matches the original and the
   canonical metadata matches the item's. A reverted state can itself be
-  restored. All of this still holds after a backup and restore and a move.
+  restored. An item with a sidecar is restored together with it. All of this
+  still holds after a backup and restore and a move.
 - Undo Import removes exactly that import's items, and asks about items changed
   since.
 
@@ -502,8 +541,13 @@ folders edited in pimio's Browser mode, which writes the same files.
   are kept in place as raw tokens.
 - Each picture's `.picasa.ini` section is kept with its item (B17), stars are
   kept (B14), and folder data goes into the import record.
-- Files found only in an originals folder are listed, not imported, unless the
-  user asks (B16).
+- Kept originals are recognized file by file. One with no picture beside it
+  is listed, not imported, unless the user asks (B16). Other files in a
+  visible `Originals` folder are imported as pictures.
+- Each picture is read together with its section and its original under the
+  folder's write queue.
+- A picture already in the library whose edits have changed in the source is
+  listed as "same picture, different edits".
 - `.picasa.ini` files and originals folders are not stored as files. Source
   folders are not modified.
 - **Interface:** the import summary counts each state and each unsupported
@@ -523,24 +567,29 @@ folders edited in pimio's Browser mode, which writes the same files.
   complete import or none after the next open.
 - The source tree is byte-identical before and after, with the same
   timestamps. A second import of the same folder adds no items.
+- An `Originals` folder with matched originals and one unmatched file imports
+  the matched ones as originals and the other as a picture.
+- An import that overlaps a Save to Disk in the same folder never produces a
+  saved picture with its saved edits still waiting.
 
 ## Increment BL10 — Format conversion (#121)
 
-Follows [conversion](media-capabilities-and-conversion.md#6-conversion). Waits
-for BL7c, BL8, and spike S8. Video conversion also waits for a cleared encoder
-(Q18) and Increment 10; without one, this increment delivers image conversion
-and video follows separately.
+Follows [conversion](media-capabilities-and-conversion.md#6-conversion), in two
+steps. Both are required before 1.0 (Q6).
 
-**Deliverables**
+**S8, conversion spike.** The encoder routes on all three platforms; quality,
+speed, and size on fixture clips; metadata carried through libumm with the
+capture time unchanged. Its result completes decision 0014 and informs Q18.
+It starts during BL0.
 
-- **S8, conversion spike:** the encoder routes on all three platforms; quality,
-  speed, and size on fixture clips; metadata carried through libumm with the
-  capture time unchanged. Its result completes decision 0014.
+**BL10a, images, and the conversion machinery.** Waits for BL7c and BL8.
+
 - **Convert…** in a library: the selected items' bytes are replaced in one
-  checkpoint. Each record gains an earlier-state entry, and Revert to Original
-  and Export Original work.
-- **Convert a Copy…** in Browser mode: a new file beside the original, which
-  is left untouched with its `.picasa.ini` data.
+  checkpoint. Each record gains an earlier-state entry. Restore, Revert to
+  Original, and Export Original work.
+- **Convert a Copy…** in Browser mode: a new file beside the original. The
+  picture's `.picasa.ini` section is copied to the new name, and the original
+  and its data are left untouched.
 - Conversion targets chosen from the preferred formats, stored in the library.
   An option, off by default, converts after each import as a separate
   checkpoint (Q17).
@@ -548,19 +597,34 @@ and video follows separately.
   geometry and timing kept, metadata carried, the result checked, preferred
   formats left alone, and unsuitable files refused with a reason.
 - A conversion is prepared outside Lore's staging area, with progress, Cancel,
-  and a space check.
+  and a space check. Before the commit, each item is checked against the state
+  it was converted from.
+
+**BL10b, video.** Waits for BL10a, Increment 10's video export, and an encoder
+cleared by Q18.
+
+- Video conversion through the same commands, with duration, frame rate, and
+  rotation kept.
+- If Q18 clears no encoder, the maintainer decides whether video conversion is
+  dropped. It is not left out silently.
 
 **Automated acceptance**
 
 - After a conversion the item has the same id, and its capture time, frame
   size, orientation, and duration are unchanged.
 - Canonical metadata reads back equal.
-- Revert to Original restores the pre-conversion bytes exactly, including
-  after a further edit to the converted item.
+- Restoring the state before conversion yields the pre-conversion bytes
+  exactly, including after a further edit to the converted item.
+- For an item with an earlier original, such as a picture saved in Picasa,
+  Revert to Original with metadata discarded yields the imported bytes
+  exactly, not the pre-conversion ones.
+- A Save that lands on an item while it is being converted is not overwritten:
+  that item is converted again or reported.
 - An interrupted conversion leaves the items and the history as they were.
 - Files that are Not viewable, RAW files, and animations are refused with a
   reason.
-- Convert a Copy changes nothing but the new file.
+- Convert a Copy leaves the original file, its section, and its kept original
+  unchanged, and the copy shows the same unsaved edits.
 
 ## Interface stream (UX0–UX5)
 
@@ -591,6 +655,9 @@ run alongside the BL increments, which name the interface work they depend on.
 - No product code depends on the prototype.
 
 ### UX1 — Design system and commands
+
+Follows BL1, because its rules forbid the process-wide QML objects that BL1b
+removes.
 
 **Deliverables**
 
@@ -625,7 +692,9 @@ Follows BL2, because the viewer and inspector live inside the frame.
   the design. A click selects; a double-click opens.
 - Context menus, tooltips, and dragging pictures out to other programs.
 - Group headers and badges.
-- The viewer inside the tab: zoom, pan, filmstrip, and full screen.
+- The viewer inside the tab: zoom, pan, filmstrip, and full screen. Photos
+  that carry a colour profile are converted for display; stored and exported
+  files keep their own.
 - The inspector: information, a metadata form with a control suited to each
   property, all metadata, and editing several items at once.
 - The search field and filters, working for a library through the existing
@@ -639,6 +708,10 @@ Follows BL2, because the viewer and inspector live inside the frame.
   menu; zoom and pan; a metadata change applied to several items; mixed
   values.
 - The existing smoke tests are updated for "a click selects", and say so.
+- With pictures selected and the focus in an inspector field, typing digits,
+  deleting text, selecting all, and undoing affect only the field.
+- Adobe RGB and Display P3 fixtures are shown with the expected colours, and
+  an export of each keeps its profile.
 - The accessibility walk passes for every screen.
 
 **Field Notes:** wheel and touchpad feel is unchanged (MT-7.5.1 to MT-7.5.3).
@@ -754,6 +827,10 @@ verifying the libumm transition:
 - Playback adapter with software fallback, video detail view, trim recipe, and
   export path.
 - Stream-copy eligibility reporting and optional scene suggestions.
+- The encoder for re-encoded export is the one that spike S8 and question Q18
+  settle. Video conversion
+  ([BL10b](#increment-bl10--format-conversion-121)) builds on this export
+  path.
 - Video metadata (MP4/MOV) is read and written through libumm canonical
   `iptc.video.*` properties and the shared cross-media editor. Writes need
   ExifTool at runtime and degrade visibly without it. Duration, frame size,

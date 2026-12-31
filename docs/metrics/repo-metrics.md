@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-31 03:46:36 UTC
+- Generated: 2026-12-31 04:34:55 UTC
 - Repository: pimio
-- Commit: 629b977
+- Commit: e4c110c
 
 ## Summary
-- Included files: 303
-- Total lines: 49739
-- Code lines: 39224
-- Blank lines: 7199
-- Comment lines: 3316
+- Included files: 307
+- Total lines: 51504
+- Code lines: 40582
+- Blank lines: 7512
+- Comment lines: 3410
 
 ## By language
 
@@ -17,7 +17,7 @@
 | --- | ---: |
 | C++ | 113 |
 | C/C++ Header | 73 |
-| Markdown | 40 |
+| Markdown | 44 |
 | CMake | 34 |
 | QML | 10 |
 | Shell | 10 |
@@ -35,7 +35,7 @@
 | --- | ---: |
 | src | 135 |
 | tests | 85 |
-| docs | 35 |
+| docs | 39 |
 | tools | 28 |
 | packaging | 7 |
 | cmake | 5 |
@@ -51,16 +51,16 @@
 | --- | ---: | ---: | ---: | ---: |
 | src/app/src/library_session.cpp | 1285 | 1124 | 106 | 55 |
 | src/metadata/src/umm_metadata_writer.cpp | 955 | 904 | 51 | 0 |
+| docs/plan/pimio-v1-implementation.md | 815 | 645 | 145 | 25 |
 | .github/workflows/release.yml | 663 | 588 | 42 | 33 |
 | docs/archive/pimio-v1-implementation.md | 644 | 485 | 132 | 27 |
 | src/core/src/metadata.cpp | 642 | 566 | 76 | 0 |
+| docs/plan/browser-and-library-modes.md | 599 | 490 | 79 | 30 |
 | src/metadata/src/umm_metadata_reader.cpp | 561 | 512 | 49 | 0 |
 | tests/scan/tst_scan_incremental_crud.cpp | 558 | 443 | 99 | 16 |
+| docs/plan/interface-design.md | 555 | 412 | 106 | 37 |
 | tests/projection/tst_projection_jobs.cpp | 554 | 421 | 102 | 31 |
-| docs/plan/browser-and-library-modes.md | 544 | 436 | 79 | 29 |
 | tests/app/tst_app_smoke.cpp | 532 | 437 | 74 | 21 |
 | src/app/qml/Main.qml | 527 | 422 | 57 | 48 |
 | docs/archive/libumm-feature-requests.md | 526 | 378 | 126 | 22 |
 | src/settings/src/settings.cpp | 523 | 433 | 72 | 18 |
-| docs/plan/pimio-v1-implementation.md | 522 | 407 | 97 | 18 |
-| docs/archive/pimio-v1-tools-environment.md | 509 | 374 | 101 | 34 |

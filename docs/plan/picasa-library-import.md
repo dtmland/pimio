@@ -36,14 +36,21 @@ committed. Sections 5 and 6 explain why. Both points are open questions
 For each folder under the import root, through `pimio::picasa`:
 
 - the folder's `.picasa.ini`, or the legacy `Picasa.ini` (ini §2);
-- its originals folder: `.picasaoriginals`, or a Picasa `Originals` folder that
-  passes the pairing rule in the
-  [Browser editing design](picasa-browser-editing.md#4-the-ini-engine-pimiopicasa);
+- its originals folder: `.picasaoriginals`, or the files in an `Originals`
+  folder that the file-by-file rule in the
+  [Browser editing design](picasa-browser-editing.md#4-the-ini-engine-pimiopicasa)
+  recognizes as kept originals;
 - that folder's own `.picasa.ini`, which holds the edits Picasa applied when it
   saved (non-destructive §3.2).
 
-Originals folders are read as the originals of the pictures beside them. Their
-files are never imported as separate items.
+Kept originals are read as the originals of the pictures beside them, and are
+never imported as separate items. Other files in a visible `Originals` folder
+are ordinary pictures and are imported as such.
+
+**A consistent reading.** A picture, its ini section, and its kept original are
+read together under the folder's write queue, the one Browser mode uses for
+its own writes. An import therefore cannot catch a Save to Disk halfway, with
+the edits already written into the picture but still listed as waiting.
 
 ## 3. Classifying each picture
 
@@ -60,8 +67,8 @@ already written, not edits waiting to be applied (non-destructive §4).
 | 4 | Saved, then edited again | An original is kept; edit keys waiting | As 3, plus the new edits as a recipe on the saved file |
 | 5 | Retouch or Red-eye applied | An original is kept; the main chain holds only `retouch` or `redeye` markers | As 3. Picasa writes these tools into the file when applied. |
 | 6 | Original kept before a metadata change | An original is kept; its section has no edit keys | As 3, labelled "before metadata changes". pimio's Browser mode creates this state (Q9). |
-| 7 | Legacy `Originals` folder with no ini | An original passes the pairing rule; no record of the edits | As 3, with the applied edits unknown |
-| 8 | An original with no picture beside it | A file in the originals folder only | Not imported by default. Listed, with "Import these too". It may be a picture the user deleted. |
+| 7 | Kept original in a legacy `Originals` folder with no ini | A picture of the same name beside the folder; no record of the edits | As 3, with the applied edits unknown |
+| 8 | An original with no picture beside it | A file only in `.picasaoriginals`, or only in an `Originals` folder whose own ini describes it | Not imported by default. Listed, with "Import these too". It may be a picture the user deleted. |
 | 9 | A section with no file | An ini section only | Ignored and counted |
 | 10 | Content that does not match the extension | For example a `.png` holding JPEG data, which Picasa's Save produces for non-JPEG files (non-destructive §3.1) | Imported as it is. The record notes the real format, and exports use the matching extension. |
 
@@ -172,8 +179,14 @@ files.
   original out exactly.
 - A picture with unsaved edits shows them, where pimio can render them.
   **Undo All Edits** clears the recipe.
-- Importing the same folder again adds nothing: every file matches an item's
-  current bytes or its origin.
+- Importing the same folder again adds nothing: every file matches a
+  fingerprint its item's record names, with the same edit data.
+- If the folder was edited again in Picasa or in Browser mode after the first
+  import, the pictures whose edits changed are listed as "same picture,
+  different edits", and nothing is skipped silently
+  ([import rules](library-storage-and-history.md#64-what-an-import-accepts)).
+  Updating an existing item's edits from its source is not part of this
+  stream.
 
 ## 10. Conversion
 
@@ -194,7 +207,12 @@ file, until the user converts or reverts.
 - Stopping at every step, including between the two checkpoints, ends in a
   complete import or none after the next open.
 - The source tree is byte-identical before and after, with the same timestamps.
-- A second import of the same folder adds no items.
+- A second import of the same folder adds no items. After a new edit in the
+  source, the changed pictures are listed and not skipped silently.
+- A legacy `Originals` folder holding matched originals and one unmatched file
+  imports the matched ones as originals and the unmatched one as a picture.
+- An import that overlaps a Save to Disk in the same folder never yields a
+  saved picture with its saved edits still listed as waiting.
 
 Decision 0017 records the states, the two checkpoints, the treatment of
 unsaved edits, and what is kept, before BL9 starts.

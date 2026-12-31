@@ -56,8 +56,8 @@ to change get a backup, and only immediately before the write.
 | Undo / Redo | editor Undo / Redo | untouched | Moves the last chain entry between `filters` and `redo`. A quarter-turn rotation is not part of Picasa's chain; pimio undoes it in-session only. | no |
 | Undo All Edits | Picture ▸ Undo All Edits | untouched | Removes `filters`, `redo`, `crop`, `rotate`, and `flipped`. Keeps `text` and all metadata keys. Picasa's handling of the geometry keys is unknown (non-destructive §5.3), so this choice is recorded in decision 0013. | yes |
 | Save to Disk | File ▸ Save | backed up, then replaced by the rendered JPEG | Edit keys move to the originals section; the main section keeps `backuphash`. | yes, "A backup of this file will be made", with "Don't ask again" |
-| Undo Save | Undo Save | original bytes and mtime restored; backup deleted | Edit keys move back; the originals section is removed. | no |
-| Revert to Original | File ▸ Revert | as Undo Save | as Undo Save | yes |
+| Undo Save (until the tab closes) | Undo Save | returned exactly to its state before the Save | Returned to their state before the Save | no |
+| Revert to Original (at any time) | File ▸ Revert | the kept original's bytes and mtime restored; the backup removed | Every edit since the original moves back into the main section as unsaved edits; the originals section is removed. | yes |
 | Edit metadata | caption setter, Adjust Date and Time | written in place through libumm | none (section 7) | once per folder, with the space the kept originals need; "Don't ask again" is offered |
 
 Library mode keeps its own word, **Save**, for a Lore checkpoint. Browser mode
@@ -83,9 +83,20 @@ Picasa's own keys in Picasa's own form, and adds no keys of its own.
   writer (decision 0007). pimio asks once per folder before creating one.
 - Every write is atomic (a temporary file in the same folder, then a rename) and
   flushed before pimio reports success. Edited photos are read back.
+- **One queue per folder.** All of pimio's writes to a folder, to its
+  `.picasa.ini`, its originals folder, and its pictures, go through one queue
+  shared by every tab and window. Two tabs can therefore never interleave a
+  read and a write of the same file.
 - Before each write, pimio re-reads the target. A changed `.picasa.ini` is parsed
   again, and only pimio's own change is applied to it. A changed photo is a visible
   conflict.
+- **A kept original is never overwritten or deleted**, except by the commands
+  that exist to restore it (Undo Save and Revert).
+- **Operations with several steps are journalled.** Save to Disk, Undo Save,
+  Revert, and moving or renaming a picture each record their steps, paths, and
+  file hashes in a journal in pimio's own data folder, never in the user's
+  folders. After a crash, pimio finishes or undoes the operation from the
+  journal. It never guesses from what it finds in a folder.
 - pimio never edits a file inside a library directory, never deletes unknown
   keys or sections, and never changes a photo's mtime just to make Picasa notice an edit.
 - A folder pimio cannot write to, such as a read-only disc or a share without
@@ -112,12 +123,16 @@ A new module that links only Qt Core and `pimio::core`, reaches files through
   `rotate(N)`, `flipped(N)`, the `backuphash` time-stamp formula (ini §6.3),
   and `moddate` as little-endian FILETIME hex. Never write `[encoding]`.
 - **Originals folder.** Look up `.picasaoriginals`, then `Originals`, and create
-  `.picasaoriginals` when neither exists (non-destructive §3.3). Most legacy
-  `Originals` folders have no ini of their own, so a folder named `Originals`
-  counts as Picasa's when its parent folder has a Picasa ini and every file in
-  it has a same-named counterpart in the parent. Otherwise it is an ordinary
-  user folder and is browsed normally. Nothing inside an originals folder is
-  shown as a photo.
+  `.picasaoriginals` when neither exists (non-destructive §3.3).
+  - Everything in a `.picasaoriginals` folder is a kept original.
+  - A visible folder named `Originals` may be Picasa's or the user's own, and
+    most of Picasa's have no ini (52 of the 181 in the specification's corpus
+    have one). It is therefore judged **file by file**. A file in it is a kept
+    original when the folder has a Picasa ini describing it, or when the parent
+    folder has a Picasa ini and a picture of the same name.
+  - Kept originals are not shown as pictures. Any other file in an `Originals`
+    folder is an ordinary picture and is shown, so one unmatched file never
+    changes how the rest are treated.
 - **Stars.** `star=yes` marks a starred picture; any other value or no key
   means not starred (ini §6.1). pimio reads stars itself, because `.picasa.ini`
   is pimio's own domain and not libumm's (maintainer decision Q10). Stars are
@@ -163,31 +178,66 @@ file and does not change `.picasa.ini`, as Picasa's Save a Copy does
 
 ## 6. Save to Disk
 
-The steps are ordered so that a crash leaves either the untouched original or
-the new file with its backup, never a missing photo:
+The steps are ordered so that a crash leaves either the picture as it was or
+the new file with its original kept, never a missing photo. Each step is
+recorded in the journal (section 3).
 
 1. **Check.** The source is a JPEG (Q11; other formats follow, see below). The
-   chain is fully recognized, the photo is unchanged since it was loaded, there is space for a backup and a
-   temporary output, and libumm can transfer the metadata (U19).
-2. **Find the originals folder** (section 4). A same-named file there that the
-   originals ini does not describe is a collision: pimio refuses and explains.
-   Picasa's own rule for this case is unknown.
-3. **Copy the original** into it, keeping its mtime, then flush and verify the copy.
-4. **Write the originals section** atomically: the previous edit keys,
-   `moddate`, `width`, `height`, and `textactive`.
-5. **Render** the recipe to a temporary file in the same folder. Transfer the
-   source's EXIF, IPTC, and XMP through libumm (U19). Reset orientation, record
-   the new pixel size, and flush.
+   chain is fully recognized, the photo is unchanged since it was loaded,
+   there is space for a backup and a temporary output, and libumm can transfer
+   the metadata (U19).
+2. **Find the originals folder** (section 4), and whether an original is
+   already kept for this picture. A same-named file there that nothing
+   identifies as this picture's original is a collision: pimio refuses and
+   explains. Picasa's own rule for this case is unknown.
+3. **Keep the original, once.** If none is kept, copy the picture into the
+   originals folder, keeping its mtime, then flush and verify the copy. If one
+   is already kept, leave it exactly as it is.
+4. **Write the originals section** atomically: the edit keys being saved,
+   `moddate`, `width`, `height`, and `textactive`. If the section already
+   holds edits from an earlier save, it is rewritten to describe everything
+   applied since the original, as one equivalent rotation and crop.
+5. **Render** the recipe to a temporary file in the same folder (see "Saving
+   again" for which file is rendered). Transfer the current file's EXIF, IPTC,
+   and XMP through libumm (U19), and keep its colour profile. Reset
+   orientation, record the new pixel size, and flush.
 6. **Replace** the photo atomically with the temporary file.
 7. **Update the main section:** remove the edit keys and re-stamp `backuphash`.
 8. **Read back:** decode the new file and compare its canonical metadata
    through libumm.
 
-A failure before step 6 removes the temporary file, the backup, and the
-originals section, leaving the folder as it was. On the next open, pimio
-detects a Save interrupted after step 6 (a backup exists, but the main section
-still has edit keys) and offers to finish or undo it. The JPEG quality is a
-stored setting whose default decision 0013 records.
+**If a step fails**, pimio undoes only what this Save did. It removes the
+temporary file. It removes the backup and the originals section only if this
+Save created them, and restores the section's earlier lines if it changed
+them. An original kept by an earlier operation is never touched.
+
+**After a crash**, the journal says which step was reached, and pimio finishes
+or undoes the Save from there. A backup beside a main section that still has
+edit keys is not evidence of an interrupted Save: it is also the normal state
+of a picture that was saved and then edited again.
+
+**Saving again.** A picture may already have a kept original: from an earlier
+Save to Disk in pimio or Picasa, from Retouch or Red-eye, or from a metadata
+change (Q9). The specification found no rule for this case (non-destructive
+§3.3), so pimio's is:
+
+| Earlier change | pimio renders from | Result |
+| --- | --- | --- |
+| Metadata only | The current file, whose picture data is still the original's | One encoding, as for a first Save |
+| Edits pimio can reproduce in full (the originals section holds only operations pimio renders) | **The kept original**, with the earlier and the new edits combined | Still one encoding from the original: nothing is lost to saving twice |
+| Edits pimio cannot reproduce | Nothing | Save to Disk is unavailable, and says why. Saving would re-encode an already saved picture, and pimio could not record what was applied in a form that replays. The new edits stay as unsaved edits, and Export a Copy is offered. |
+
+An original kept with no record of what was applied to it, as in a legacy
+`Originals` folder without an ini, counts as the third row.
+
+**Undo Save** is offered until the tab closes, and returns the folder exactly
+to how it was before the Save. For a first Save that means restoring the
+original and removing the backup, as Picasa does. For a later Save, pimio
+holds the replaced file in its journal until then. **Revert to Original** is
+available at any time and returns to the kept original, with every edit since
+moved back into the main section as unsaved edits.
+
+The JPEG quality is a stored setting whose default decision 0013 records.
 
 **Why U19 is required.** Today's export (`ImageRecipeRenderer::exportImage`)
 writes pixels through `QImageWriter`, which carries no EXIF, IPTC, or XMP.
@@ -243,6 +293,12 @@ dependency and needs a review first.
   once per file, and shows the space the kept originals will take. For a
   batch, such as Increment 9's timestamp shifts, it shows the total. Picasa
   itself keeps no copy for these writes.
+- **Sidecars.** For a type whose metadata libumm writes into an `.xmp` sidecar,
+  the picture itself does not change, so no copy of it is made. What is kept is
+  the sidecar as it was before the first change, in the originals folder, and
+  Revert restores it. A sidecar that pimio created, where none existed, is
+  left in place by Revert, and pimio says so; in-session undo still puts
+  values back.
 - **In-session undo.** pimio keeps each previous value in memory and can write it
   back while the tab stays open.
 - **Picasa's metadata keys** (`star`, `caption`, `keywords`, `geotag`, `faces`,
@@ -278,8 +334,10 @@ these commands itself (BL6c), and each one carries the picture's data with it.
 - **Leftovers are harmless.** A section or an original whose picture is gone is
   left alone, as it is when a file is deleted outside pimio.
 - **Order.** The destination's data is written first and the picture moves
-  last. If pimio stops midway, the next visit finds the leftover and finishes
-  the move or reports it.
+  last. Each move and rename is journalled (section 3), with its source,
+  destination, and file hashes, so an interrupted one is finished or undone
+  exactly. A move across volumes copies, verifies, and only then removes the
+  source.
 - **Refused, with a reason:** anything inside a library directory; a name that
   already exists at the destination (pimio offers to rename or skip); a
   location pimio cannot write to. Where the system has no trash, pimio asks
@@ -297,6 +355,9 @@ these commands itself (BL6c), and each one carries the picture's data with it.
   same folders in pimio.
 - pimio watches `.picasa.ini` in each displayed folder and reloads recipes when
   it changes. In-session undo entries for the affected files are dropped.
+- Within pimio, the folder's queue (section 3) orders every write, including
+  an [import into a library](picasa-library-import.md#2-what-the-importer-reads)
+  that is reading the same folder.
 - A file renamed outside pimio leaves an orphaned section. pimio shows the file
   unedited and leaves the orphan alone.
 - Write failures show the operating system's reason. For example, Windows
@@ -326,6 +387,7 @@ in [Picasa library import](picasa-library-import.md).
 | Unknown (spec section) | pimio's answer |
 | --- | --- |
 | Originals-folder name collisions (non-destructive §10.1) | Refuse and explain |
+| Saving a picture that already has a kept original (non-destructive §3.3) | Never replace the kept original; render from it where pimio can reproduce the earlier edits ("Saving again") |
 | Revert compared with Undo Save (§10.2) | Treat them as the same, but confirm before Revert |
 | Undo All Edits and the geometry keys (§10.8) | Remove them; record the choice in 0013 |
 | Whether the `crop=` key or the chain's `crop64` wins (§10.7) | Always write both, kept equal |

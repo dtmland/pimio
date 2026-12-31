@@ -26,7 +26,7 @@
 
 | Capability | Meaning | What decides it |
 | --- | --- | --- |
-| Listed | pimio treats the file as a photo or video | Its extension today (`kindFromExtension`, `scanner.cpp:58`). BL8 adds a content check for extensions pimio does not know. |
+| Listed | pimio treats the file as a photo or video | Today, its extension is on pimio's list, or libumm says it can read the file (`scanner.cpp:58,309`). BL8 adds a check by the renderers for files neither recognizes. |
 | Viewable | A thumbnail and a preview can be made | The renderers: Qt's image readers with the bundled plugins, and Qt Multimedia for video. Known only by trying, so the result is cached. |
 | Metadata readable | Its metadata can be shown | libumm |
 | Metadata writable | Canonical properties can be changed | libumm's access report for that file: in the file, in a sidecar, or not at all, with a reason. The detail view already shows this. |
@@ -99,9 +99,14 @@ Supported, a Supported file Preferred, or a large file smaller.
 | | Browser mode: **Convert a Copy…** | Library mode: **Convert…** |
 | --- | --- | --- |
 | Result | A new file beside the original | The same item, with new current bytes |
-| Original | Untouched, with its `.picasa.ini` data | Reachable: Revert to Original and Export Original |
+| What is converted | The file as stored, not how it looks with its unsaved edits | The item's current bytes |
+| Unsaved edits | The picture's `.picasa.ini` section is copied to the new name, so the copy shows the same edits and they stay reversible. A kept original is not copied. | The recipe stays on the item |
+| The file before | Untouched, with its `.picasa.ini` data | Reachable: Restore the state before conversion, Revert to Original, and Export Original |
 | History | None | One checkpoint for the whole selection |
 | Suggestion | "A library keeps the original for you and remembers the conversion" | None |
+
+To get a file that *looks* like the edited picture, with the edits written into
+it, the command is Export, not Convert.
 
 Rules for both:
 
@@ -127,6 +132,10 @@ Rules for both:
 8. **Prepared outside Lore's staging area**, like an import, with progress,
    cancel, a space check, and the same recovery rules
    ([storage](library-storage-and-history.md#62-one-checkpoint-prepared-outside-lores-staging-area)).
+   Before the commit, each item is checked against the state it was converted
+   from. If its bytes or metadata have changed since, for example through a
+   Save, that item is converted again or left out and reported. A conversion
+   never overwrites a change it did not see.
 
 ## 7. Conversion in history
 
@@ -144,14 +153,16 @@ neither is needed as stated:
   to MP4", with the checkpoint that holds the WMV, its fingerprint, and its
   format.
 - Later edits to the MP4 are ordinary checkpoints on the same item.
-- **Revert to Original** makes the WMV current again, as a new checkpoint,
-  keeping the item's metadata where the WMV can hold it
+- **Restore** the state before conversion makes the WMV current again, exactly
+  as it was, as a new checkpoint.
+- **Revert to Original** goes back further where there is further to go: to
+  the bytes as imported, keeping the item's metadata where they can hold it
   ([revert rules](library-storage-and-history.md#4-items-versions-and-relationships)).
-  **Export Original…** copies it out without changing anything.
+  In this example the WMV is also the original.
+- **Export Original…** copies it out without changing anything.
 
-Inside the library the two files do have different names, as #121 expects.
-That is already true of every change to an item's bytes, and the record is
-what ties them together.
+Inside the library the two files do have different names, as #121 expects. The
+record is what ties them together.
 
 **Cost.** The working copy holds only the current file. Lore's store keeps
 both, so a conversion adds the size of the new file
@@ -193,12 +204,16 @@ and product decision. This is Q18.
 for images and one for video. They are stored in the library, so they travel
 with it. Changing them affects only later conversions.
 
-If no video encoder is cleared in time, BL10 delivers image conversion and
-Convert a Copy, and video conversion follows as its own increment.
+**Delivery in two steps.** Image conversion, Convert a Copy, library targets,
+and conversion in history are BL10a. Video conversion is BL10b. It shares its
+encoder with Increment 10's video export, so it follows that increment, and it
+is still required before 1.0 (Q6). If Q18 rules out every encoder, dropping
+video conversion is the maintainer's decision, not a silent omission.
 
 ## 9. Spikes, decisions, and questions
 
-- **S8, conversion:** the two encoder routes on all three platforms; quality,
+- **S8, conversion:** run early, because Increment 10's video export needs the
+  same answer. The two encoder routes on all three platforms; quality,
   speed, and size on fixture clips; rotation, variable frame rate, and audio;
   metadata carried through libumm with the capture time unchanged; what a
   reduced working copy costs to make.
@@ -211,7 +226,8 @@ Convert a Copy, and video conversion follows as its own increment.
 
 | Risk | Mitigation |
 | --- | --- |
-| No video encoder is cleared for distribution | S8 and Q18 early; BL10 can ship without video conversion |
+| No video encoder is cleared for distribution | S8 and Q18 early; image conversion (BL10a) does not wait; dropping video conversion needs the maintainer's decision |
+| A conversion overwrites a change made while it was running | Each item is checked against the state it was converted from before the commit |
 | Conversion loses metadata the canonical set does not cover | The original stays reachable; the result is compared; the summary lists what was not carried |
 | A converted item moves on the timeline | Capture time is checked after every conversion; a mismatch fails that item |
 | Platform codecs differ, so "viewable" differs between machines | Capability is computed where pimio runs and never stored in the library |
