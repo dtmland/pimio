@@ -27,8 +27,9 @@
 - **Order** uses the instant where the offset is known. Media without an offset
   needs one stated assumption, the user's *home time zone*, and stays marked
   until it is fixed.
-- pimio should **ship its own time zone rules** (the IANA database, 235 KB), so
-  that every platform gives the same answer and old dates work on Windows.
+- pimio should **ship its own time zone rules** (one experimental IANA build
+  measured about 235 KB), so that platforms use the same rules, including
+  historical data on Windows.
   Looking up a zone from coordinates is an optional second step. No online
   service is needed.
 - The largest obstacles are outside this design: **six gaps in libumm**, found
@@ -76,7 +77,7 @@ short answer:
 | Apply that zone's rules for the date, with daylight saving | **Keep, and ship the rules with pimio** | The rules that come with each operating system differ, and Qt says of Windows' that they "may only be accurate for the current year" (section 8.1). |
 | An offline lookup database | **Keep, optional, as a second step** | Everything else works with a city picker alone. The map adds convenience, and its data carries licence duties (section 8.2). |
 | An online lookup service | **Leave out** | It sends photo locations to a third party, needs a key and a network, and is no better at history. |
-| Historical boundary atlases | **Leave out; say what is unreliable instead** | No such atlas exists. Today's map with each zone's own history covers most cases since 1970 (section 8.2). |
+| Historical boundary atlases | **Leave out for now; say what is unreliable instead** | No suitable comprehensive historical boundary dataset was identified. Today's map and each zone's history have known limitations (section 8.2). |
 | Gaps and folds at daylight-saving changes | **Keep, as one rule** | A change produces two candidate offsets where there is normally one. pimio shows both and never picks (section 6). |
 | Precedence between offsets, zone names, GPS time, and the user | **Simplify** | What the file or the user says is a fact to protect. Everything else is a suggestion. |
 | A neighbouring photo as a hint | **Keep** | Cheap, and usually right within a trip. |
@@ -88,23 +89,24 @@ short answer:
 | Sort by the derived instant | **Keep, with one stated assumption** | Media without an offset has no instant. Placing it needs a home time zone (section 7). |
 | A zone name stored with each item | **Leave out** | No standard field holds one, and the offset already says what is needed. |
 | A bulk time-zone repair wizard | **Replace** | A "No time zone" filter and the same dialog. |
-| A downloadable time-zone data add-on (#124) | **Not needed for this** | The rules are 235 KB and ship with pimio. A photo needs the rules in force when it was taken, and those rarely change afterwards. |
+| A downloadable time-zone data add-on (#124) | **Not needed for the rules initially** | An experimental rules build is small enough to bundle; packaging size still needs measurement. Historical rules can also be corrected in later releases. |
 | A lookup server (#125) | **Not needed for this** | Nothing to host when the lookup is a local file. |
 
 **Other photo managers have the same shape.** None of those examined shows
 the user a database, a version, or a boundary
 ([evidence](capture-time-evidence.md#5-other-applications)):
 
-- Apple Photos and Google Photos offer one dialog: a date, a time, and a time
-  zone chosen by city. Google's can shift a selection or set one value.
+- Apple Photos offers one dialog: a date, a time, and a time zone chosen from
+  a map or by city. Google Photos edits a date and time, and for a selection
+  either shifts them all or sets one value.
 - Lightroom Classic, Photo Mechanic, and digiKam shift a batch by correcting
   one photo, or set one value for all.
 - Immich and PhotoPrism work out a zone from coordinates. Immich orders its
   timeline by each item's local day, then by instant.
 - Where they fall short is honesty. In a controlled test, Apple Photos fell
-  back to the computer's own zone without saying so. Immich guesses in the
-  background. darktable throws the offset away. None was found to ask which
-  of two repeated hours was meant.
+  back to the computer's own zone. Immich infers a zone in the background,
+  and no confirmation step was found. darktable throws the offset away. None
+  was found to ask which of two repeated hours was meant.
 
 pimio's version is the familiar dialog with those gaps closed.
 
@@ -119,8 +121,8 @@ pimio's version is the familiar dialog with those gaps closed.
 | A date known only to the year or month is not a time. | The reader converts only full date-times (`umm_metadata_reader.cpp:169`); the rest sort first. | BL7b's partial-date rule owns this. |
 | A video whose only date is in its container has no capture time. | The reader asks libumm only for `videoTechnical`, so that date is not read. libumm's camera-style test video is such a file. | It sorts by its file date. |
 | The date field is one line of ISO text. | [Interface audit](interface-design.md#2-where-the-interface-stands-today). | UX2's date control replaces it. |
-| Setting a clock time **with** an offset works in every type tested. | Written through the pinned libumm and read back with ExifTool ([evidence](capture-time-evidence.md#4-what-libumm-reads-and-writes)). | The time zone job can be built on today's libumm. |
-| Setting a clock time **without** an offset does not survive in JPEG, TIFF, PNG, or DNG. | It reads back as `+00:00` (same evidence). pimio's read-back check would then reject the save; that follows from `umm_metadata_writer.cpp:805` and was not run. | Shift and Set are blocked for the commonest files until libumm changes (section 10). The time zone job is not. |
+| Setting a clock time **with** an offset worked in the tested cases. | Written through the pinned libumm and read back with ExifTool, using a sidecar for BMP ([evidence](capture-time-evidence.md#4-what-libumm-reads-and-writes)). | Start the time zone job with verified cases; test other formats and failure paths. |
+| Setting a clock time **without** an offset does not survive in the JPEG and PNG cases tested. | It reads back as `+00:00` (same evidence). pimio's read-back check would then reject the save; that follows from `umm_metadata_writer.cpp:805` and was not run. | Shift and Set are blocked for those cases until libumm changes (section 10). Other formats need testing. |
 
 ## 4. The model
 
@@ -148,7 +150,8 @@ the same way on every computer. Browser tabs use the one in Preferences.
 - write an assumed offset into a file;
 - change a clock time because a time zone was set, unless the user said the
   clock was on another zone's time;
-- choose between two candidate offsets on the user's behalf.
+- choose between two candidate offsets for a write on the user's behalf.
+  Timeline placement has a separate, explicitly marked convention (section 7).
 
 ## 5. Adjust Date and Time
 
@@ -251,9 +254,9 @@ location in the file (Asia/Tokyo)" or "like 85 photos taken the same day".
 ### 6.2 One rule for doubt
 
 **A suggestion is a list of candidate offsets, each with a reason.** One
-candidate and no warning: it is filled in, and still needs Apply. Anything
-else: the user picks, or leaves the item as it is. pimio never fills in one of
-several.
+candidate may be filled in with any warning visible, and still needs Apply.
+When there are several, the user picks, or leaves the item as it is; pimio
+never fills in one of several.
 
 | Situation | What pimio shows | Filled in? |
 | --- | --- | --- |
@@ -263,7 +266,7 @@ several.
 | The place is close to a zone border | The suggestion, with "near a time zone border" | Yes, with the warning |
 | At sea, or no zone found | No suggestion from the place | — |
 | Before 1970 | The suggestion, with "time zone records before 1970 are incomplete" | Yes, with the warning |
-| Before the place had standard time | No suggestion. The offset then had seconds in it, which no metadata field holds. | — |
+| Before the place had standard time | No suggestion when the historical offset has seconds, which the proposed minute-precision representation cannot preserve. | — |
 | The date is later than pimio's time zone data | The suggestion, with "newer than pimio's time zone data" | Yes, with the warning |
 | The zone name is unknown to the rules data | No suggestion, naming the zone | — |
 | No time of day, or no date | The time zone job is unavailable, with the reason | — |
@@ -294,8 +297,10 @@ Each item gets one position:
 1. **Offset known:** its instant.
 2. **Offset unknown:** its clock time read in the home time zone. The item is
    marked as assumed, and nothing is written. If that clock time falls in a
-   daylight-saving change of the home zone, the earlier instant is used. This
-   only places the item.
+   gap or fold of the home zone, the earlier of the instants calculated using
+   the offsets on either side is used as a deterministic sort key, marked as
+   ambiguous. In a gap neither is a valid local-time conversion. This
+   convention only places the item; it never chooses an offset for a write.
 3. **No home time zone accepted yet:** every item is placed by clock time and
    offsets are ignored, exactly as today. Nothing changes until the user opts
    in.
@@ -304,6 +309,10 @@ Each item gets one position:
 
 Ties fall back to clock time and then to the item id, which ascends in both
 directions as it does now.
+
+Changing the home zone or rules data can reorder assumed items; it does not
+change their files. Rebuild the relevant keys when either changes and show
+the assumption in the interface.
 
 **Days are grouped by each item's own clock date,** so a photo taken at 23:30
 belongs to that day wherever it was taken. A view grouped by day orders the
@@ -352,9 +361,9 @@ an offset, and which map turns coordinates into a zone.
 | Qt's `QTimeZone` with each platform's data | Nothing | No | Limited where Qt reads the registry, which it documents as "severely limited" | No |
 | Qt 6.9 or later with its `std::chrono` backend | A Qt upgrade and a custom Qt build; Qt keeps the backend off by default, citing the standard libraries' defects | No | Depends on the standard library | No |
 | C++20 `std::chrono` directly | Nothing | No. Wrong on two of our test dates with GCC 13, and still experimental in the LLVM library that macOS uses | Uses Windows' ICU | Yes |
-| **CCTZ reading IANA data that pimio ships** | CCTZ (Apache-2.0) and the data (public domain) | **Yes** | **Full** | **Yes, because pimio builds it** |
-| Howard Hinnant's `date` with IANA source files | `date` (MIT) and the data | Yes | Full, but it does not read the pre-1970 file | Yes |
-| ICU | About 27 MiB of data, by ICU's own example | Yes | Full | Yes |
+| **CCTZ reading IANA data that pimio ships** | CCTZ (Apache-2.0) and the data (public domain) | **Yes, with the same bundle** | **Bundled IANA history, subject to its limits** | **Yes, because pimio builds it** |
+| Howard Hinnant's `date` with IANA source files | `date` (MIT) and the data | Yes, with the same bundle | IANA history, but it does not read the pre-1970 file | Yes |
+| ICU | About 27 MiB of data, by ICU's own example | Yes, with the same data | IANA history, subject to its limits | Yes |
 
 **Recommendation: ship the IANA data and read it with CCTZ.**
 
@@ -363,7 +372,9 @@ an offset, and which map turns coordinates into a zone.
   Windows, Qt's source and documentation predict wrong offsets for dates
   before the registry's earliest rule, and distinct zones collapsed into one.
   That prediction is not yet measured (section 13).
-- **Small.** The whole database, built with its pre-1970 file, is 235 KB.
+- **Small in the experiment.** One compact build with selected pre-1970 data
+  measured 234,599 apparent bytes; packaged size and link handling remain to
+  be measured.
 - **It settles provenance.** `QTimeZone` cannot say which data it used. Data
   that pimio builds has a version and a checksum pimio knows.
 - **Checked here.** CCTZ gave the expected answer on each of the 16 test
@@ -374,17 +385,17 @@ Both Qt and CCTZ can report a gap or a fold without choosing; the
 [evidence](capture-time-evidence.md#2-clock-rules) shows how. The engine sits
 behind one small interface, so spike S9 can still overturn this choice.
 
-**Updates.** New data arrives with a pimio release. That is enough because a
-photo needs the rules that applied when it was taken. Stale data can only
-mislead for photos newer than the data, in the few zones that changed their
-rules since, and section 6.2 warns in exactly that case.
+**Updates.** New data arrives with a pimio release. Older data can be wrong
+for future dates after rule changes, and later releases can also correct
+historical entries. Section 6.2 warns for dates newer than the data and
+before 1970; those warnings cannot identify every historical error.
 
 ### 8.2 From a place to a zone
 
 | Option | Verdict |
 | --- | --- |
 | **No map; a city and zone picker only** | The first step (9b). Complete on its own. |
-| **ZoneDetect**, a small C library, with a database pimio builds | **The candidate for 9d, after spike S10.** Built from the 2026f boundary data, its 5 MB database agreed with an independent implementation on 99.991% of 100,000 random points. Its smallest database format returned nothing for parts of Dubai, Qatar, and Iran, so that format is not to be used. Maintenance is occasional. |
+| **ZoneDetect**, a small C library, with a database pimio builds | **The candidate for 9d, after spike S10.** Built from the 2026f boundary data, its 5 MB database agreed with a separate implementation on 99.991% of 100,000 random points. Both use the same boundary source, so this is not independent geographic truth. Its smallest database format returned nothing for parts of Dubai, Qatar, and Iran, so that format is not to be used. Maintenance is occasional. |
 | tzf-rs | Well maintained and faster, but it is Rust, and no C interface was found: a Rust toolchain or prebuilt libraries in all four build contexts. |
 | pimio's own reader over the raw boundary data | No new code dependency, but it rebuilds what the two above already do. |
 | An online service | Left out (section 2). Google's own documentation says its service does not account for a place having belonged to another zone. |
@@ -402,8 +413,9 @@ and three rules follow from it:
   is right wherever the zone database gave a place its own zone when it
   changed, as it did for Beulah, North Dakota. It is wrong where the database
   did not, as in the part of Kearny County, Kansas, that was on mountain time
-  until 1990, and it is weaker before 1970. No historical atlas exists to do
-  better, so pimio warns instead (section 6.2).
+  until 1990, and it is weaker before 1970. No suitable comprehensive
+  historical boundary dataset was identified, so pimio warns where it can
+  (section 6.2); a warning cannot catch every incorrect suggestion.
 
 ### 8.3 Licences
 
@@ -490,15 +502,17 @@ and is not to be worked around in pimio.
 
 | # | What happens now | What pimio needs | Blocks |
 | --- | --- | --- | --- |
-| U20 | A clock time with no offset, written to a JPEG, TIFF, PNG, or DNG, reads back as `+00:00`. | An unknown offset stays unknown through a write. | Shift and Set on any such file without an offset (9c) |
+| U20 | A clock time with no offset, written in the tested JPEG and PNG cases, reads back as `+00:00`. | An unknown offset stays unknown through a write. | Shift and Set on those files without an offset (9c) |
 | U21 | Writing a value that lacks something the file has leaves the old part behind: a stale offset, or a full EXIF date beside a year-only one. A date without a time reads back as midnight. | After a write, every representation agrees with the value, at its precision. | Removing a wrong offset; dating scans to a year, month, or day (9c) |
-| U22 | A date held only in an MP4 or MOV container is read only on request, an unset one becomes "year 0" and overrides a real date, and the container time is never written. | Unset dates ignored; the container time written as the instant when the offset is known. | Camera videos (9e) |
+| U22 | A date held only in an MP4 or MOV container is read only on request, an unset one becomes "year 0" and overrides a real date, and the tested container time is left unchanged. | Ignore unset dates; define and report appropriate capture-time interoperability without assuming every container creation field means capture. | Camera videos (9e) |
 | U23 | GPS date and time arrive as raw text. | A typed UTC value. | GPS time as evidence (9e) |
 | U24 | A write that changed nothing can report success. | A failure. | Nothing; pimio's read-back check catches it and must stay |
 | U25 | The same instant written as local time with an offset in EXIF and as UTC in XMP is reported as a disagreement, and the UTC form wins. | Equal instants treated as agreeing, keeping the clock time. | Nothing; affects what is shown for such files |
 
-The time zone job (9b) depends on none of these. It always ends with a known
-offset, and adding or replacing one works today in every type tested.
+The tested known-offset writes do not need U20 or U21. They do not prove all
+formats, existing conflicts, or failure and recovery cases work. Scope 9b to
+verified cases and surface unsupported or failed writes; unresolved upstream
+issues may still block individual files.
 
 ## 11. Increments
 
@@ -511,14 +525,14 @@ has the acceptance criteria.
 | 9a Time model, rules, and order | Precision in `CaptureTime`; the rules engine and its data; the placement of section 7; the home time zone; the "No time zone" and "No capture date" filters; a file-date fallback that does not depend on the computer | BL1a, BL7b; spike S9; decisions T1, T2, T4 |
 | 9b The command and the time zone job | Adjust Date and Time: the plan, the preview, and its application in both modes. The city and zone picker; the two questions; two candidates at a clock change; recorded offsets protected; the history operation; the inspector's date control | 9a; BL6a, BL7c, UX2 |
 | 9c Shift and Set | The other two jobs, at every precision; spacing in the current order | 9b; U20, U21 |
-| 9d Suggestions | From coordinates, neighbours, and the home time zone; the "does not match location" filter; an offer after a location is assigned | 9b; spike S10, decision T3 |
+| 9d Suggestions | From coordinates and neighbours, building on the home-zone suggestion in 9b; the "does not match location" filter; an offer after a location is assigned | 9b; spike S10, decision T3 |
 | 9e Videos and GPS time | Container dates read with their two readings and written; GPS time as a cross-check | 9b; U22, U23 |
 
 Reordering by drag and drop
 ([#123](https://github.com/dtmland/pimio/issues/123)) and group suggestions
 ([#122](https://github.com/dtmland/pimio/issues/122)) stay in Increment 9
-unchanged, as step 9f. The steps are ordered so that what today's libumm can
-already do comes first: 9a and 9b wait for nothing upstream.
+unchanged, as step 9f. The steps put tested known-offset cases first; 9b's
+remaining format and recovery coverage still needs verification.
 
 **Spikes**
 
@@ -562,7 +576,7 @@ expected results that #126 asks for. In outline:
 | Risk | Mitigation |
 | --- | --- |
 | Windows and macOS are not measured. The case for shipping rules data rests on Qt's source and documentation. | A probe is ready and waiting for the maintainer to approve its run ([evidence](capture-time-evidence.md#1-what-was-verified)). S9 measures it properly before anything depends on it. |
-| libumm changes take time, and 9c waits for two of them. | 9a and 9b do not wait. The requests carry exact reproductions. |
+| libumm changes take time, and 9c waits for two of them. | Start with 9a and verified 9b cases; surface unsupported cases. The requests carry observations for reproduction. |
 | A new order surprises users. | Nothing changes until a home time zone is accepted. Assumed items are marked and filterable. |
 | The home time zone is wrong for a trip. | It is an assumption that is shown, not a value that is written. Setting "taken in" fixes it. |
 | ZoneDetect is lightly maintained and one of its formats is faulty. | The lookup is optional and behind an interface. S10 tests the format pimio would ship. tzf-rs remains the alternative. |
@@ -598,8 +612,9 @@ expected results that #126 asks for. In outline:
   Picture menu.
 - **D2.** pimio saves a clock time and an offset. It saves no zone name.
 - **D3.** A time zone batch skips items that already record an offset.
-- **D4.** Two candidates are never chosen between automatically, including by
-  "the same as last time".
+- **D4.** Two candidates are never chosen between automatically for a write,
+  including by "the same as last time". Placement uses the marked convention
+  in section 7.
 - **D5.** No suggestion at sea, or before a place had standard time.
 - **D6.** No online lookup in 1.0.
 - **D7.** A date held only in a video's container is a clock time with an

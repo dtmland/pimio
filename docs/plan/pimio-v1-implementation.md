@@ -814,8 +814,9 @@ Follows the [capture time design](capture-time-and-time-zones.md)
 ([#126](https://github.com/dtmland/pimio/issues/126)), which is proposed and
 has [open decisions](capture-time-and-time-zones.md#14-open-decisions-and-defaults)
 T1–T5. Its [evidence page](capture-time-evidence.md) holds the test dates and
-expected results. The increment is delivered in steps. 9a and 9b need nothing
-from libumm beyond what exists; 9c and 9e wait for upstream requests.
+expected results. The increment is delivered in steps. Start with 9a and
+9b's verified known-offset cases; other formats and recovery need testing.
+9c and 9e wait for upstream requests.
 
 Rules for the whole increment:
 
@@ -827,7 +828,8 @@ Rules for the whole increment:
 - pimio saves a clock time and a numeric offset, never a zone name. It never
   uses the computer's time zone unless the user has accepted it as the home
   time zone, never writes an assumed offset, and never chooses between two
-  candidates.
+  candidates for a write. Ambiguous timeline placement uses the marked,
+  deterministic convention in the design.
 - Nothing is written without a preview and the user's Apply. A change that
   cannot be written is shown with libumm's reason, and is never counted as
   done.
@@ -878,6 +880,7 @@ Rules for the whole increment:
   the two differ, the clock time moves by the difference between the zones on
   that date.
 - A searchable city and zone picker, with an offset as a last resort.
+- Offer the accepted home zone as a weak, labelled suggestion.
 - A clock time that happened twice, or never, gives two candidates and no
   choice by pimio. Items that already record an offset are skipped unless the
   user includes them.
@@ -897,9 +900,10 @@ Rules for the whole increment:
 
 **9d, suggestions** (the lookup needs S10)
 
-- Suggestions from coordinates in the file, from neighbouring items that have
-  an offset, and from the home time zone. Each names its evidence and carries
-  its warnings in words: near a border, before 1970, newer than the data.
+- Suggestions from coordinates in the file and from neighbouring items that
+  have an offset, alongside the home-zone suggestion in 9b. Each names its
+  evidence and carries its warnings in words: near a border, before 1970,
+  newer than the data.
 - No suggestion at sea, where no zone is found, or before a place had
   standard time. The lookup is optional at run time, and says why when it is
   unavailable.

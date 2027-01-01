@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2026-12-31 05:08:27 UTC
+- Generated: 2027-01-01 19:23:40 UTC
 - Repository: pimio
-- Commit: d7ac2a0
+- Commit: 5d4f2f5
 
 ## Summary
-- Included files: 307
-- Total lines: 51769
-- Code lines: 40830
-- Blank lines: 7529
-- Comment lines: 3410
+- Included files: 309
+- Total lines: 53055
+- Code lines: 41830
+- Blank lines: 7749
+- Comment lines: 3476
 
 ## By language
 
@@ -17,7 +17,7 @@
 | --- | ---: |
 | C++ | 113 |
 | C/C++ Header | 73 |
-| Markdown | 44 |
+| Markdown | 46 |
 | CMake | 34 |
 | QML | 10 |
 | Shell | 10 |
@@ -35,7 +35,7 @@
 | --- | ---: |
 | src | 135 |
 | tests | 85 |
-| docs | 39 |
+| docs | 41 |
 | tools | 28 |
 | packaging | 7 |
 | cmake | 5 |
@@ -50,11 +50,12 @@
 | Path | Total lines | Code lines | Blank lines | Comment lines |
 | --- | ---: | ---: | ---: | ---: |
 | src/app/src/library_session.cpp | 1285 | 1124 | 106 | 55 |
+| docs/plan/pimio-v1-implementation.md | 1028 | 838 | 165 | 25 |
 | src/metadata/src/umm_metadata_writer.cpp | 955 | 904 | 51 | 0 |
-| docs/plan/pimio-v1-implementation.md | 907 | 733 | 149 | 25 |
 | .github/workflows/release.yml | 663 | 588 | 42 | 33 |
 | docs/archive/pimio-v1-implementation.md | 644 | 485 | 132 | 27 |
 | src/core/src/metadata.cpp | 642 | 566 | 76 | 0 |
+| docs/plan/capture-time-and-time-zones.md | 626 | 474 | 116 | 36 |
 | docs/plan/browser-and-library-modes.md | 614 | 504 | 80 | 30 |
 | docs/plan/interface-design.md | 566 | 422 | 107 | 37 |
 | src/metadata/src/umm_metadata_reader.cpp | 561 | 512 | 49 | 0 |
@@ -63,4 +64,3 @@
 | tests/app/tst_app_smoke.cpp | 532 | 437 | 74 | 21 |
 | src/app/qml/Main.qml | 527 | 422 | 57 | 48 |
 | docs/archive/libumm-feature-requests.md | 526 | 378 | 126 | 22 |
-| src/settings/src/settings.cpp | 523 | 433 | 72 | 18 |

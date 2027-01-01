@@ -127,7 +127,7 @@ Qt 6.8.3 chooses its source of rules at build time
 
 | Platform | Source of rules | Consequence |
 | --- | --- | --- |
-| Linux | The system's compiled zone files, from `TZDIR`, `/usr/share/zoneinfo`, or `/usr/lib/zoneinfo` | Full history. Agrees with the reference (section 2.2). |
+| Linux | The system's compiled zone files, from `TZDIR`, `/usr/share/zoneinfo`, or `/usr/lib/zoneinfo` | History depends on the installed data and its build options. Agrees with the tested reference (section 2.2). |
 | macOS | Foundation's `NSTimeZone` | Expected to be full. **Not run.** |
 | Windows | ICU, but only if Qt was built with it. Otherwise the registry. | The official Qt builds are believed to be without ICU. **Not confirmed.** |
 
@@ -415,6 +415,8 @@ Increment 9 turns this section into tests. Tiers are those of the
 | A metadata conflict | `jpeg-exif-offset.jpg` with its conflicting sidecar | The conflict is settled first |
 | Mixed batch | Items with an offset, without one, with a year only, a BMP, a read-only file, and row 3 | Each has its own status. Apply changes exactly the eligible ones, reports the counts, and leaves the rest byte-identical. |
 | Data update after confirmation | Row 31 applied with the pre-1970 data, then the data replaced by the default build | The item still reads `+02:00` and keeps its place. Nothing changes without Apply. With Oslo coordinates, the "does not match location" filter now lists it. |
+| Assumed placement at a transition | New York 2023-11-05 01:30 and 2023-03-12 02:30, both without offsets, with New York as home | Mark each ambiguous. Use the earlier instant calculated from the two offsets only as a deterministic sort key; write no offset. A gap has no valid local-time conversion. |
+| Change home zone or rules data | Items without offsets, then change the accepted zone or update the bundled rules | Rebuild their placement keys and show the assumption; no file is modified. Known-offset items keep their instants. |
 | Order across zones | Tokyo 2023-07-15 09:00 `+09:00`; London 2023-07-15 01:15 `+01:00`; New York 2023-07-14 21:30 `−04:00`; and 2023-07-15 02:30 with no offset, home zone Europe/Paris | In a view with no groups: Tokyo (00:00 UTC), London (00:15), the assumed item (00:30), New York (01:30). Grouped by day: 14 July holds New York; 15 July holds Tokyo, London, and the assumed item, in that order. With no home zone accepted: New York, London, the fourth item, Tokyo. |
 | Equal and missing | Two items at one instant; an item with no capture date | Ties by clock time, then id, ascending in both directions. The undated item sits at its file date, marked, wherever the computer is. |
 | Save and reload | Apply, Save, close, reopen | The record and the file read the same values. A projection rebuilt from the store gives the same order. |
