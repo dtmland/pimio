@@ -1,14 +1,14 @@
 # pimio repository health metrics
 
-- Generated: 2027-01-02 06:59:53 UTC
+- Generated: 2027-01-02 07:01:22 UTC
 - Repository: pimio
-- Commit: 7d2fd09
+- Commit: 08a9d0a
 
 ## Summary
 - Included files: 313
-- Total lines: 55081
+- Total lines: 55082
 - Code lines: 43567
-- Blank lines: 7968
+- Blank lines: 7969
 - Comment lines: 3546
 
 ## By language
@@ -50,7 +50,7 @@
 | Path | Total lines | Code lines | Blank lines | Comment lines |
 | --- | ---: | ---: | ---: | ---: |
 | src/app/src/library_session.cpp | 1285 | 1124 | 106 | 55 |
-| docs/plan/pimio-v1-implementation.md | 1275 | 1088 | 162 | 25 |
+| docs/plan/pimio-v1-implementation.md | 1276 | 1088 | 163 | 25 |
 | src/metadata/src/umm_metadata_writer.cpp | 955 | 904 | 51 | 0 |
 | docs/plan/interface-design.md | 733 | 569 | 126 | 38 |
 | docs/plan/browser-and-library-modes.md | 721 | 608 | 83 | 30 |
