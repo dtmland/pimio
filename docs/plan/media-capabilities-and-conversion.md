@@ -24,6 +24,8 @@
   makes a copy. In a library it replaces the item's bytes in one history step.
 - **pimio uses the best codecs** (Q18). Patent questions do not limit the
   choice, and spike S8 chooses on merit.
+- **HEIC/HEIF and AVIF handling and encoding are required** on all supported
+  platforms. Patent concerns do not remove either format from scope.
 
 ## 2. Capabilities are computed for each file
 
@@ -256,20 +258,23 @@ streams. An MP4 file is Preferred only if pimio also decodes what is inside
 it.
 
 **A Preferred format is also a conversion target** when pimio ships an encoder
-for it. The same encoder is what lets Browser mode's Save to Disk rewrite a
-file of that format.
+for it. HEIC/HEIF and AVIF are required image conversion targets even if
+libumm's metadata support means they do not meet the Preferred definition.
+The same encoder is what lets Browser mode's Save to Disk rewrite a file of
+that format, once metadata transfer is available.
 
 Both lists are a result of the build. The capability report publishes them,
 and they grow as components are added.
 
 **Why "Preferred" no longer requires an encoder.** While the label only
 explained, it did no harm to require one. Q17 makes the label decide what an
-import converts. pimio decodes HEIC and AVIF and writes their metadata, but
-cannot yet encode them ([dependency list](../dependency-bom.md)). Had an
-encoder stayed part of the definition, an import would have converted those
-modern files into an older format. #121 describes Preferred as formats "suited
-to advanced processing", which is about reading a file, not writing one. Being
-a target is therefore a separate property (default B21).
+import converts. A format can be suitable for processing without being
+encodable by the build. #121 describes Preferred as formats "suited to
+advanced processing", which is about reading a file, not writing one. Being
+a target is therefore a separate property (default B21). HEIC/HEIF and AVIF
+must still meet both criteria to be Preferred; the answer depends on libumm's
+embedded-write capabilities and pimio's
+[storage policy](libumm-upstream-requests.md#backend-constraints).
 
 **Where the build stands** ([dependency list](../dependency-bom.md)):
 
@@ -302,9 +307,10 @@ merit:
   encoder's own licence must be compatible with it. The dependency list
   records x264 and x265 as compatible. Each encoder is still a new dependency
   with its own review, notices, and source.
-- **Still images benefit too.** HEIC is coded with HEVC and AVIF with AV1, so
-  the same decision clears the way for encoders of both. That would make them
-  targets, and would let Save to Disk handle them
+- **Still images are required too.** HEIC is coded with HEVC and AVIF with
+  AV1. S8 determines whether the same components can encode both, or chooses
+  other suitable encoders. Both must be shipped as image targets on all three
+  platforms in BL10a; Save to Disk also needs metadata transfer
   ([other formats](picasa-browser-editing.md#other-formats-q11)).
 
 **Each library chooses its targets** from the conversion targets: by default
@@ -326,8 +332,8 @@ conversion is the maintainer's decision, not a silent omission.
   codecs of section 8, compared on its criteria with fixture clips; rotation,
   variable frame rate, and audio; moving streams without re-encoding; metadata
   carried through libumm with the capture time unchanged; the quality setting
-  for each target; what a reduced working copy costs to make; and whether the
-  same components can encode HEIC and AVIF stills.
+  for each target; what a reduced working copy costs to make; and how to
+  ship HEIC/HEIF and AVIF still encoders on all three platforms.
 - **Decision 0014** records the capability model, the label definitions, what
   makes a file Preferred and a format a target, the codecs S8 chooses, the
   conversion rules including conversion on import, and how a conversion
@@ -340,7 +346,7 @@ conversion is the maintainer's decision, not a silent omission.
 
 | Risk | Mitigation |
 | --- | --- |
-| No encoder can be built and shipped on all three platforms | S8 early. Q18 removed the patent question, so the choice is technical. Image conversion (BL10a) does not wait; dropping video conversion needs the maintainer's decision. |
+| An encoder cannot be built and shipped on all three platforms | S8 early. Patent concerns do not limit codec choice. HEIC/HEIF and AVIF encoding is required in BL10a; dropping video conversion needs the maintainer's decision. |
 | An import converts a file the user wanted kept as it was | The confirmation shows what will be converted and offers Keep original formats; the original stays in history; Undo Conversion restores a whole step |
 | Conversion on import makes a large import slow | The import is complete and durable before conversion starts; conversion runs as a job that can be paused, cancelled, and continued |
 | "Not Preferred" is decided by a fault, such as a missing backend | Decided by what the build can do; a missing backend is reported and converts nothing |

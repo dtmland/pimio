@@ -443,8 +443,8 @@ they land.
 - Each format needs three things: an encoder that pimio ships, libumm
   metadata transfer for that format (U19), and fixture tests. Likely order:
   PNG and TIFF (Qt's own writers), then WebP (Qt image formats plugin), then
-  HEIC/HEIF and AVIF (no writer today; adding one is a new dependency and needs
-  review first).
+  HEIC/HEIF and AVIF (no writer today; required encoders need dependency and
+  licence review first).
 - RAW files are never saved over. Their edits stay as recipes, and a rendered
   copy can be exported.
 - Decision 0014's capability labels report, for each file, whether Save to Disk
@@ -518,11 +518,11 @@ only rotated should not cost it a round of JPEG compression.
   | Named faces | Yes | Only in a JPEG that Picasa rewrote, if its option was on |
 
   The maintainer decided (Q10) that `.picasa.ini` belongs to pimio, not
-  libumm. pimio reads stars and shows them read-only (section 4). The other
-  keys are kept unchanged and not shown. Captions and keywords that Picasa
-  wrote into JPEGs reach pimio through libumm. Whether pimio may show more of
-  the ini, read-only, is
-  [question Q20](browser-and-library-modes.md#14-open-questions-and-defaults).
+  libumm. pimio shows stars (section 4), hidden marks, and Picasa-only
+  captions, keywords, and geotags read-only, apart from file metadata (Q20).
+  It does not merge them into the file or write these INI values. Other keys
+  are preserved; faces and albums remain later work. Captions and keywords
+  that Picasa wrote into JPEGs reach pimio through libumm.
 - **Reading each other's captions.** Picasa reads a JPEG's caption from one
   IPTC field, and whether it reads the XMP description is not established
   (metadata-interop §2.2, §2.5). A Field Note checks both directions: a

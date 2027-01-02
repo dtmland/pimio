@@ -76,7 +76,7 @@ Each item links to the design that now carries it.
 | Crop is a tool that is applied or cancelled, with Picasa's list of proportions. Leaving it asks. | [Interface design §7](interface-design.md#7-viewer-and-editor) |
 | Quit never cuts a write short, and a safe start exists. | [Interface design §10](interface-design.md#10-telling-the-user-what-is-happening) |
 | Statements about Picasa that went further than the specification were corrected. | [Section 19](#19-corrections-made) |
-| One new question for the maintainer: may Browser mode read more of `.picasa.ini`? | [Q20](browser-and-library-modes.md#14-open-questions-and-defaults) |
+| Browser mode reads additional `.picasa.ini` data read-only. | [Q20](browser-and-library-modes.md#2-maintainer-decisions) |
 
 ## 2. Folders and scanning
 
@@ -104,7 +104,7 @@ Design: [Browsing folders](browser-folders.md).
 | Rows show an icon, the name, and a count. An option shows a small picture in place of the icon. | library-window §5.2, §5.4 (S) | **Adopt** name and count. A cover picture: **Later**. |
 | Collections (Albums, People, Projects, Folders) group the rows. | library-window §5.2 (S) | **Not copied.** Albums: **Later**. |
 | The row that will receive a drop is drawn one shade from the row under the pointer. | mouse-and-selection §8.3 (S) | **Not copied.** The three row states look clearly different. |
-| A folder's display name, description, and date are in `[Picasa]`. Hide Folder writes `P2category=Hidden Folders`. | ini §5.1 (V); library-and-folders §9.3 (S) | **Question Q20.** Not read until the maintainer approves. |
+| A folder's display name, description, and date are in `[Picasa]`. Hide Folder writes `P2category=Hidden Folders`. | ini §5.1 (V); library-and-folders §9.3 (S) | **Adapt.** Show read-only folder information and badge hidden folders (Q20). |
 | The Hidden Folders password is an unsalted MD5 kept only in the database. The files stay as they are. | library-and-folders §9.3 (S) | **Not copied.** |
 
 ## 4. The grid
@@ -235,13 +235,13 @@ Design: [Files and folders in Browser mode](browser-file-operations.md).
 | Picasa | Reference | pimio |
 | --- | --- | --- |
 | A star is one level, `star=yes`, toggled with F4. It is never written into the file. | tags §2 (V); metadata-interop §1 (V) | **Adapt.** Shown read-only, apart from the file's rating. |
-| A caption on a JPEG is written into the original file (IPTC), and usually has no line in the ini. On other files it exists only in the ini. | metadata-interop §1, §3.2 (V) | **Adapt.** pimio writes the description through libumm and keeps the original first. Captions that exist only in the ini: Q20. |
-| A keyword on a JPEG probably goes into the file as well. | metadata-interop §1 (S) | **Adapt.** Keywords through libumm. |
+| A caption on a JPEG is written into the original file (IPTC), and usually has no line in the ini. On other files it exists only in the ini. | metadata-interop §1, §3.2 (V) | **Adapt.** pimio writes the description through libumm and keeps the original first. INI-only captions are shown separately, read-only (Q20). |
+| A keyword on a JPEG probably goes into the file as well. | metadata-interop §1 (S) | **Adapt.** File keywords through libumm; INI-only keywords separately, read-only (Q20). |
 | Caption and date writes put the file's times back afterwards. | metadata-interop §3.1 (V) | Path, size, and time are therefore only a hint for pimio's index. |
 | Adjust Date and Time shifts every date by one amount, or sets them all to one time. On a file that is not a JPEG it changes only the file's creation time. | dialogs §6.1 (S); metadata-interop §5 (V) | **Adapt.** Increment 9 writes the capture time through libumm, and adds a mode that writes an order. |
-| A geotag is one pair of numbers in the ini. Picasa writes it into a file only when it saves or exports a JPEG. | metadata-interop §3.3 (S) | **Not copied.** One store: the file, through libumm (Increment 11). A geotag that exists only in the ini: Q20. |
+| A geotag is one pair of numbers in the ini. Picasa writes it into a file only when it saves or exports a JPEG. | metadata-interop §3.3 (S) | **Adapt.** File location writes go through libumm (Increment 11); an INI-only geotag is shown separately, read-only (Q20). |
 | Faces are rectangles in the ini, with names in `[Contacts2]`. | faces §6.3 (V) | Kept, and carried when a picture moves. Showing them: **Later**. |
-| Picture ▸ Hide writes `hidden=yes`, and View ▸ Hidden Pictures shows such pictures again. | menus §5, §7 (V) | Q20. |
+| Picture ▸ Hide writes `hidden=yes`, and View ▸ Hidden Pictures shows such pictures again. | menus §5, §7 (V) | **Adapt.** Badge and allow filtering, without hiding pictures by default (Q20). |
 | Album membership is `albums=` with `[.album:…]` sections. | ini §5.4 (V) | Kept. Albums: **Later**. |
 | Tagging more than 30 items asks first. Ten Quick Tag buttons. | dialogs §4.4 (S); tags §4 | **Later.** |
 

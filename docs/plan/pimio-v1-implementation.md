@@ -395,6 +395,9 @@ anything into a user's folder.
   - the chain is read as strictly as Picasa reads it, and its text is kept.
 - Picasa stars read from `.picasa.ini` and shown read-only: a badge and a
   "Starred" filter, kept apart from the file's rating (B13).
+- Read and display Picasa folder information, hidden marks, and INI-only
+  captions, keywords, and geotags separately from file metadata (Q20).
+  Hidden items are badged and filterable, not omitted by default.
 - Thumbnails and previews that show recipes, cached by recipe digest, in both
   modes. Badges for Picasa edits pimio cannot show, using the rule for
   partially understood chains.
@@ -437,6 +440,10 @@ anything into a user's folder.
     leaves the section not fully recognized.
 - `picasa.stars`: only exactly `yes` counts as starred, and stars survive
   every edit unchanged.
+- INI folder information and hidden marks appear as specified; INI-only
+  captions, keywords, and geotags remain separate from conflicting file
+  metadata. Reading them changes neither INI nor media, and hidden items
+  remain included by default.
 - `tiles.recipe_thumbnails`: editing in either mode changes the tile without
   touching the source file.
 - Applying, undoing, redoing, and Undo All Edits never change the photo's
@@ -768,8 +775,8 @@ that patent concerns do not limit the choice. S8 therefore compares the
 on merit, through both encoder routes, on all three platforms: quality at a
 given size, where the result plays, and speed, on fixture clips; moving
 streams without re-encoding; metadata carried through libumm with the capture
-time unchanged; and whether the same components can encode HEIC and AVIF
-stills. An encoder's licence must be compatible with GPL-3.0. Its result
+time unchanged; and how to ship HEIC/HEIF and AVIF still encoders on all three
+platforms. An encoder's licence must be compatible with GPL-3.0. Its result
 completes decision 0014. It starts during BL0.
 
 **BL10a, images, and the conversion machinery.** Waits for BL7c and BL8.
@@ -780,8 +787,11 @@ completes decision 0014. It starts during BL0.
 - **Convert a Copy…** in Browser mode: a new file beside the original. The
   picture's `.picasa.ini` section is copied to the new name, and the original
   and its data are left untouched.
-- Conversion targets, chosen from the Preferred formats pimio can encode and
-  stored in the library.
+- Conversion targets stored in the library: encodable Preferred formats, plus
+  HEIC/HEIF and AVIF even if their metadata support prevents Preferred status.
+- Ship HEIC/HEIF and AVIF decoding and encoding on all supported platforms.
+  Their Save to Disk support also needs libumm metadata transfer (U19), as
+  described in [Other formats](picasa-browser-editing.md#other-formats-q11).
 - [Conversion on import](media-capabilities-and-conversion.md#61-conversion-on-import-q17)
   (Q17): after an import commits, its files that are not Preferred are
   converted as a further history entry. The confirmation shows what will be
@@ -807,6 +817,9 @@ encoder S8 chooses.
 
 **Automated acceptance**
 
+- On Linux, Windows, and macOS, HEIC/HEIF and AVIF fixtures decode and encode;
+  conversion to each format produces a readable result with the conversion
+  rules and metadata-transfer checks applied.
 - After a conversion the item has the same id, and its capture time, frame
   size, orientation, and duration are unchanged.
 - Canonical metadata reads back equal.

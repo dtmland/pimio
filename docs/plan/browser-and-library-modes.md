@@ -54,7 +54,7 @@ companion page for each related topic.
 
 ## 2. Maintainer decisions
 
-Answered on 2026-12-31. Questions still open are in section 14.
+Q1–Q19 were answered on 2026-12-31; Q20 was answered on 2027-01-02.
 
 | # | Question | Answer | Effect on this plan |
 | --- | --- | --- | --- |
@@ -77,6 +77,7 @@ Answered on 2026-12-31. Questions still open are in section 14.
 | Q17 | Does import never convert? | It converts, but only a file whose format is not already a pimio Preferred format. | Import gains a conversion step with its own history entry, after the originals are committed. A Preferred file is never re-encoded ([details](media-capabilities-and-conversion.md#61-conversion-on-import-q17)). |
 | Q18 | Which video codecs may pimio ship? | The best codecs, patent concerns aside. | Spike S8 chooses on merit. An encoder's licence must still be compatible with GPL-3.0 ([details](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets)). |
 | Q19 | Default theme? | Follow the system's light or dark setting. | Preferences can force either ([details](interface-design.md#42-theme)). |
+| Q20 | May Browser mode read more of `.picasa.ini`? | Yes. | Read the folder information, hidden marks, and Picasa-only captions, keywords, and geotags read-only, separately from file metadata ([details](browser-folders.md#10-picasas-own-data-about-a-folder)). |
 
 ## 3. What the code does today
 
@@ -605,22 +606,11 @@ Documentation that changes with the increments:
 
 ### Questions for the maintainer
 
-Q1–Q19 are answered ([section 2](#2-maintainer-decisions)). The review of
-Picasa raised one more.
-
-1. **Q20: May Browser mode read more of `.picasa.ini`?** The approval so far
-   covers edit recipes and stars (Q10, Q13). A `.picasa.ini` also holds:
-   - for the folder: a display name, a description, and a date;
-   - marks for the folders and pictures the user hid in Picasa;
-   - for files that are not JPEGs: the only copy of a caption, of keywords,
-     or of a geotag set in Picasa.
-
-   pimio would only read them. They would be shown apart from the file's own
-   metadata, as stars are, and never written or merged into it. This widens
-   the exception to decision 0008 that Q10 made, so it needs the maintainer.
-   [Details](browser-folders.md#10-picasas-own-data-about-a-folder).
-   Recommended: yes, read-only. Until it is answered, the plan reads none of
-   them, and a picture hidden in Picasa shows like any other.
+Q1–Q20 are answered ([section 2](#2-maintainer-decisions)). Q20 approves
+reading more `.picasa.ini` data in Browser mode: folder name, description and
+date; hidden marks; and Picasa-only captions, keywords and geotags. These are
+shown read-only, separately from file metadata, and are not merged into it.
+Decision 0013 records the widened exception to decision 0008.
 
 ### Defaults used unless you object
 
@@ -679,8 +669,8 @@ Picasa raised one more.
 - **B21.** A file is Preferred when pimio decodes it everywhere with its own
   components and libumm writes its metadata into the file. An encoder is no
   longer part of that definition; it is what makes a Preferred format a
-  conversion target. Otherwise Q17 would convert HEIC and AVIF, which pimio
-  decodes but cannot yet encode, into older formats
+  conversion target. This avoids converting a format solely because its
+  encoder is unavailable
   ([details](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets)).
 - **B22.** Browser mode keeps a folder's hand-made order in pimio's own data,
   not in the folder. It is durable, but it does not travel with the folder;

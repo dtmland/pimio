@@ -271,6 +271,9 @@ release. The maintainer decided
 ([Q18](browser-and-library-modes.md#2-maintainer-decisions)) that pimio uses
 the best codecs and that patent concerns do not limit which are chosen. An
 encoder's own licence must still be compatible with GPL-3.0.
+HEIC/HEIF and AVIF handling and encoding are required on all supported
+platforms, regardless of patent concerns
+([conversion plan](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets)).
 
 ## Release Acceptance
 

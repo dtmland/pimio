@@ -276,14 +276,13 @@ Picasa's first-run panel made the same promise (startup-and-shutdown §5.2).
 ## 10. Picasa's own data about a folder
 
 A `.picasa.ini` can hold a display name, a description, and a date for the
-folder, and marks for folders and pictures the user hid in Picasa. Browser
-mode reads none of this today: the maintainer's approval covers edit recipes
-and stars. Whether to read more is
-[question Q20](browser-and-library-modes.md#14-open-questions-and-defaults).
-If it is approved:
+folder, and marks for folders and pictures the user hid in Picasa.
+[Q20](browser-and-library-modes.md#2-maintainer-decisions) approves reading
+these in Browser mode:
 
 - the header shows Picasa's name for the folder, where it differs, and its
-  description, on a second line and read-only;
+  description and date, on a second line and read-only. The Picasa date does
+  not replace the independently computed folder date used for sorting;
 - a folder or picture hidden in Picasa is shown with a badge and can be
   filtered. It is not left out: a file browser that hides files makes Select
   All and Move leave them behind, and Picasa's hiding was never access
