@@ -467,7 +467,7 @@ Lightroom.
 | The time zone or offset shown, if any | Is the offset honoured, ignored, or replaced by the device's? |
 | The position among the twelve files when sorted by date | By instant or by clock time? |
 | The same after an upload and a download | Does the service rewrite the date? |
-| For the videos, whether the old container date reappears anywhere | The cost of U22 |
+| For the videos, whether the old container date reappears anywhere | The cost of U23 |
 
 ### 6.5 Environments not available
 

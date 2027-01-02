@@ -143,3 +143,12 @@ integration.
 | CCTZ | Reads the time zone database | Apache-2.0, which is compatible with GPL-3.0 conveyance. |
 | ZoneDetect | Looks up a time zone from coordinates | BSD-3-Clause. No releases, so it would be pinned by commit. |
 | Timezone Boundary Builder data | The database behind that lookup | ODbL 1.0: attribution, the same license on the database built from it, and an offer of that database or of the method used to build it. Needs legal review before it ships. |
+
+**Codec choice.** The maintainer decided on 2026-12-31
+([Q18](plan/browser-and-library-modes.md#2-maintainer-decisions)) that pimio
+uses the best codecs and that patent concerns do not limit which are chosen.
+The patent notes above therefore no longer decide whether an encoder may be a
+candidate. Licence compatibility with GPL-3.0 conveyance still does, and each
+encoder still gets its own row, notices, and source when it is integrated.
+Spike S8 chooses among the
+[candidates](plan/media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets).

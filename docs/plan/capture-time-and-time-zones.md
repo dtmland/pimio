@@ -235,9 +235,9 @@ This design does not prescribe the earlier home-zone ordering scheme.
   [Results](capture-time-evidence.md#3-from-a-place-to-a-zone).
 - **Metadata:** all reads and writes go through libumm. Its tested JPEG and
   PNG unknown-offset writes read back as UTC; partial dates and video fields
-  have additional limitations. The [proposed, unfiled requests U20–U25](libumm-upstream-requests.md#request-status)
+  have additional limitations. The [proposed, unfiled requests U21–U26](libumm-upstream-requests.md#request-status)
   and [format observations](capture-time-evidence.md#4-what-libumm-reads-and-writes)
-  distinguish measurements from requirements. GPS UTC access needs U23.
+  distinguish measurements from requirements. GPS UTC access needs U24.
 - **Confirmation and recovery:** a batch must show which items were accepted,
   skipped, failed or not attempted. File writes use read-back, explicit
   errors, cancellation, and the applicable Browser/Library recovery rules.

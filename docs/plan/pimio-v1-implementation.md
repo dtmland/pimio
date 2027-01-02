@@ -30,12 +30,15 @@ a design page:
 
 | Increments | Design |
 | --- | --- |
-| BL0–BL4 | [Browser and Library modes](browser-and-library-modes.md) |
-| BL5, BL6 | [Picasa-compatible editing](picasa-browser-editing.md) |
+| BL0–BL3 | [Browser and Library modes](browser-and-library-modes.md) |
+| BL4 | [Browsing folders](browser-folders.md) |
+| BL5, BL6 | [Picasa-compatible editing](picasa-browser-editing.md); [files and folders](browser-file-operations.md) |
 | BL7 | [Library storage and history](library-storage-and-history.md) |
 | BL8, BL10 | [Media capabilities and format conversion](media-capabilities-and-conversion.md) |
 | BL9 | [Picasa library import](picasa-library-import.md) |
 | UX0–UX5 | [Interface design](interface-design.md) |
+| BL1a, UX2, BL4, BL7b, Increment 9 | [Custom order](custom-order.md) (#123) |
+| All | [What pimio takes from Picasa](picasa-review.md), with the specification's reference and tag for each fact |
 
 Rules for the whole stream:
 
@@ -50,6 +53,13 @@ Rules for the whole stream:
   belongs to `pimio::picasa`, including stars (Q10).
 - A library never changes or deletes a source file, and an item's original
   always stays reachable.
+- Everything pimio keeps for itself is marked durable or disposable
+  ([where state lives](browser-and-library-modes.md#9-where-state-lives)).
+  Nothing the user made is in a cache, and Clear Caches removes only what
+  can be rebuilt.
+- A statement about how Picasa behaves cites the specification. Where the
+  specification marks a fact as inferred or unknown, pimio's rule is its own
+  and a test or a Field Note checks it.
 - New interface uses the theme, components, and command definitions from UX1.
   Each increment names its interface work.
 - New modules follow the [layout and naming conventions](../conventions.md). A
@@ -68,10 +78,12 @@ Rules for the whole stream:
   persistence and stars, amending 0007 and 0008). They record the
   [maintainer's answers](browser-and-library-modes.md#2-maintainer-decisions)
   and the answers to the
-  [open questions](browser-and-library-modes.md#14-open-questions-and-defaults).
+  [open questions](browser-and-library-modes.md#14-open-questions-and-defaults),
+  including Q20.
   Final component names.
-- U19 filed with libumm and its status kept in the
-  [upstream tracker](libumm-upstream-requests.md).
+- Track the proposed U19 metadata-transfer request and U20 classification
+  request in the [upstream request log](libumm-upstream-requests.md), including
+  filing and adoption status.
 - **S1, two libraries in one process.** Open two `LoreDurableStore`s, each with
   a projection and dispatcher. Commit to both at once and in turn, then close
   one while the other works. Outcome: go; or each library's store in its own
@@ -81,8 +93,17 @@ Rules for the whole stream:
   files. Listing a 10,000-file folder with path-and-stat keys. Capture-time
   reads through libumm batches while an interactive read waits. Record time to
   first tile, time to a complete sort, memory, and the interactive delay.
-  Outcome: batch size, whether `UmmWorker` needs a priority lane, and whether a
-  folder index cache is needed.
+  Also ([browsing folders](browser-folders.md#11-spike-s2-and-verification)):
+  - a root of 5,000 folders shown with Include Subfolders;
+  - the sidebar's list by date, with and without the folder index;
+  - the folder index: its size for 100,000 files, and what a second visit
+    saves;
+  - whether a cheap content key is worth computing, so that the index and
+    thumbnails survive a moved folder.
+
+  Outcome: batch size, whether `UmmWorker` needs a priority lane, the size
+  and form of the folder index, and whether the continuous view needs a
+  limit.
 - **S3, platform primitives on the pinned Qt**, on Linux (X11 and Wayland),
   Windows, and macOS:
   - several top-level windows from one QML engine;
@@ -99,8 +120,21 @@ Rules for the whole stream:
 - **S4, the Picasa INI round trip.** Run a throwaway line-model parser over the
   spec's examples and edge cases (ini §11, §12); no sample folders are needed.
   Where a Picasa 3.9 installation exists, also check the spec's unknowns that
-  affect pimio: Revert after a non-Picasa Save, and which crop key Picasa
-  honours.
+  affect pimio ([the list](picasa-review.md#20-unknowns-that-pimio-depends-on)):
+  - Revert after a Save that Picasa did not make, and whether Picasa offers
+    Revert for an original that another program kept;
+  - which crop key Picasa honours;
+  - the frame of a crop on a picture that is also rotated, and whether
+    `rotate=` turns the picture before or after its EXIF orientation
+    (orientations 3, 6, and 8);
+  - whether an edit removed from `.picasa.ini` comes back from Picasa's
+    database;
+  - whether a description written through libumm shows as Picasa's caption,
+    and the reverse;
+  - how Picasa's own drag looks when pictures are rearranged, for #123.
+
+  The crop and rotation results are a gate for BL5's authoring. The
+  removed-edit result is a gate for BL6b.
 - **S5, one commit per import** (Q8). Commit 10,000 records with their
   originals, several gigabytes in total, as one checkpoint. Measure time,
   memory, and peak disk use, then reopen and verify. If Lore has a practical
@@ -121,7 +155,8 @@ Rules for the whole stream:
 
 Spike S7 (the interface in a packaged build) belongs to UX0. Spike S8
 (encoders for conversion) is described under BL10. It should start during
-BL0, because Q18 and Increment 10's video export depend on its answer.
+BL0, because Increment 10's video export and conversion on import (Q17) both
+depend on its answer.
 
 **Automated acceptance**
 
@@ -147,6 +182,9 @@ Two reviewable steps, neither of which changes behaviour.
 - Move path-key normalization and `kindFromExtension` out of the scanner into
   shared code. Write the ordering contract down once, and test the projection's
   SQL and the in-memory sort against the same cases.
+- The contract includes **Browser-only Custom**: the folder source can be
+  arranged; the projection rejects arrangements and stays chronological
+  ([custom order](custom-order.md#8-the-tile-layer)). No interface for it yet.
 
 **BL1b, session split**
 
@@ -167,6 +205,9 @@ Two reviewable steps, neither of which changes behaviour.
   tests pass without changing what they check.
 - Two models sharing a provider do not evict each other's images. An eviction in
   one never turns a tile grey in the other. The total stays within the budget.
+- `tiles.custom_order`: Browser handles unarranged and removed items and
+  selected blocks; Library rejects Custom and file-based sorts. Shared
+  chronology tests cover stable ties and partial dates.
 - A runtime is created on the first lease and released on the last. Rename,
   move, backup, and restore with two leases suspend and resume both, and both
   views keep their sort and selection. A second process gets the writer-lock
@@ -191,9 +232,16 @@ Two reviewable steps, neither of which changes behaviour.
   marker. Closing a window or a library's last tab with unsaved edits asks
   first.
 - `workspace.json` records windows (with geometry and panel sizes, moved back
-  onto a visible screen if needed) and their tabs. Only each window's active
+  onto a visible screen if needed), their tabs, and the Browser roots. A
+  Browser tab's sort state can be Custom; Library stays chronological.
+  Only each window's active
   tab starts work on restore. A missing or locked library keeps its tab, with
   an explanation.
+- pimio's own files are written atomically. Quit asks only when work is
+  pending and never cuts a job short. After an exit that was not clean, or
+  with Shift held at start, journals are replayed and no tab starts work
+  until the user chooses it
+  ([windows and tabs](browser-and-library-modes.md#51-windows-and-tabs)).
 - Single instance: a second launch passes its paths to the running instance and
   exits. macOS file-open events are handled the same way.
 - Inactive tabs release their thumbnails.
@@ -205,6 +253,8 @@ Two reviewable steps, neither of which changes behaviour.
   other. Closing the last tab of a library releases its runtime.
 - A workspace round trip with a missing library, a locked library, an
   off-screen window, and an unknown field (kept).
+- Killing pimio while it writes the workspace leaves the previous workspace
+  readable. A start after that restores the tabs and starts none of them.
 - Routing between instances, tested through the router interface: a path from
   a second launch opens in the first; a stale socket is taken over.
 - Retained images across all windows stay within the budget.
@@ -243,21 +293,48 @@ opening pimio from each OS file manager while it is running.
 
 ## Increment BL4 — Browser mode, read-only
 
-**Deliverables**
+Two steps, following [Browsing folders](browser-folders.md). Neither writes
+anything into a user's folder.
 
-- `pimio::folders`: discovery (recursive, directory entries only, stops at the
-  BL3 boundaries, cancellable), listing (selected folders only, path-and-stat
-  identity, capture time read in the background), non-recursive watching, and
-  the folder tree model. Add the folder index cache if S2 calls for it.
+**BL4a, folders and listing**
+
+- `pimio::folders`:
+  - discovery: recursive, directory entries only, cancellable, expanded
+    folders first, with the written
+    [list of what it does not enter](browser-folders.md#51-what-discovery-does-not-enter);
+  - listing: the folders shown, path-and-stat identity, capture time read in
+    the background;
+  - watching without recursion: an event means list again and compare;
+    Refresh;
+  - the sidebar's tree model.
+- Roots that are remembered, Remove from Sidebar, and Skip This Folder.
+- The [folder index](browser-folders.md#7-the-folder-index): the folders
+  found, each file's size, dates, and kind, the files that could not be read,
+  and the versions of the components that read them. What it holds is shown
+  first and then checked.
 - **Interface:** the sidebar's folder tree with media counts; one group per
-  selected folder; the library card with Open Library and Open in New Window;
+  selected folder, with its header and the folder menu; Next Folder and
+  Previous Folder; the library card with Open Library and Open in New Window;
   the viewer and inspector from UX2, read-only; filtering of the folders
-  shown.
-- Start in Pictures on a first launch (Home if there is none). Open Directory…,
+  shown. Commands that write appear with BL5 and BL6.
+- Start in Pictures on a first launch (Home if there is none), with the
+  statement that nothing is moved, copied, or changed. Open Directory…,
   drops of folders and files, command-line paths, and OS open requests.
 - The ExifTool first-run prompt appears on the first metadata read in any mode.
 - A disposable, size-limited Browser thumbnail cache, with a Preferences action
   to clear it.
+
+**BL4b, the list by date, the continuous view, and custom order**
+
+- The sidebar's [list by date](browser-folders.md#32-a-tree-or-a-list-by-date),
+  under a heading for each year, with a folder's date taken from the index.
+- Include Subfolders: a folder and everything below it as one scroll, with
+  groups listed as they come near the view.
+- Search and filters over folders that are not yet listed, as a background
+  job.
+- [Custom order](custom-order.md) in Browser tabs: the arrangements of
+  folders in pimio's own data, Arrange By, Clear Arrangement, and the note at
+  first use. UX2 provides the dragging.
 
 **Automated acceptance**
 
@@ -265,20 +342,36 @@ opening pimio from each OS file manager while it is running.
   - files deleted and appearing;
   - permission errors;
   - symlinks and junctions, which are not followed;
+  - each kind of folder that discovery does not enter, and the same folder
+    opened directly, which is shown;
   - an `Originals` folder holding kept originals, which are hidden, and one
-    unmatched picture, which is shown;
+    unmatched picture, which is shown; the sidebar's count agrees with the
+    listing;
+  - a video's `.THM` companion and a Picasa project file, which are not
+    listed;
   - a 10,000-entry folder listed progressively.
-- `folders.never_writes`: browsing, thumbnails, and metadata reads leave the
-  tree byte-identical, with the same timestamps.
+- `folders.index`: a folder visited before sorts without reading metadata
+  first; a file whose size or time changed is read again at once; a file
+  changed with its times put back is caught by the background read; Clear
+  Caches removes the index and nothing else the user would miss.
+- `folders.never_writes`: browsing, thumbnails, metadata reads, the index,
+  the list by date, and arranging leave the tree byte-identical, with the
+  same timestamps.
+- `folders.arrangements`: an arrangement survives a restart and Clear Caches;
+  two tabs on one folder show the same order; a folder that disappears and
+  returns keeps its arrangement
+  ([the full list](custom-order.md#10-verification)).
 - Every open and drop case in the design has a defined result.
-- Both modes give the same order for every sort key, including ties in
-  descending order.
+- Both modes agree on shared chronological cases and stable ties. Browser
+  file-based sorts and Custom are absent from Library tabs.
 
 **Field Notes:**
 
 - dragging from Explorer, Finder, and a Linux file manager (X11 and Wayland);
 - opening Pictures on first launch, including OS permission prompts;
 - a 10,000-image folder;
+- a root with thousands of folders, in the list by date and with Include
+  Subfolders;
 - scrolling with several windows open.
 
 ## Increment BL5 — Picasa edit files and non-destructive edits
@@ -290,21 +383,37 @@ opening pimio from each OS file manager while it is running.
   - a byte-preserving line model, with both file names;
   - refusal to write files that are not UTF-8;
   - `backuphash` and `moddate`;
-  - finding the originals folder, and the Windows hidden attribute.
+  - finding the originals folder, and the Windows hidden attribute;
+  - the rules for a key that appears twice, and for names the file cannot
+    carry.
 - Translation between Picasa sections and `core::EditRecipe` in both
   directions, with normalized `Crop` parameters added to the core.
+- Picasa's own rules for reading a section
+  ([mapping](picasa-browser-editing.md#5-mapping-to-pimios-recipe-model)):
+  - only the last crop of a chain is applied, a new crop replaces a crop that
+    is the chain's last entry, and the `crop=` key always equals it;
+  - one test for [edits waiting](picasa-browser-editing.md#what-counts-as-an-edit),
+    by which `rotate(0)` is not an edit;
+  - the chain is read as strictly as Picasa reads it, and its text is kept.
 - Picasa stars read from `.picasa.ini` and shown read-only: a badge and a
   "Starred" filter, kept apart from the file's rating (B13).
+- Read and display Picasa folder information, hidden marks, and INI-only
+  captions, keywords, and geotags separately from file metadata (Q20).
+  Hidden items are badged and filterable, not omitted by default.
 - Thumbnails and previews that show recipes, cached by recipe digest, in both
   modes. Badges for Picasa edits pimio cannot show, using the rule for
   partially understood chains.
 - In Browser mode: rotate and crop are written to `.picasa.ini` when applied,
   with Undo and Redo through `filters`/`redo` (and in-session undo for
-  rotation), and Undo All Edits.
+  rotation), and Undo All Edits. Undo in the editor reaches entries from
+  earlier sessions and from Picasa.
 - **Interface:** the [editor](interface-design.md#7-viewer-and-editor) from
   UX3.
 - Watch `.picasa.ini` in each displayed folder and reload recipes when it changes.
-- Export a Resized Copy: a new file, with no change to the ini.
+- [Export a Copy](browser-file-operations.md#6-export-a-copy): new files at
+  a chosen size and quality, with no change to the folder or its ini. Names
+  can carry a number that preserves the order shown. A copy that is encoded
+  again carries no metadata until U19 arrives, and the dialog says so.
 - A folder pimio cannot write to is browsed normally, and edit commands there
   say why they are unavailable.
 - One write queue per folder, shared by every tab and window.
@@ -321,13 +430,29 @@ opening pimio from each OS file manager while it is running.
     containing spaces;
   - fuzzed input, with no crash and no write.
 - `picasa.recipes`: Picasa's geometry order, the 65535 `rect64` divisor, the
-  mirrored crop keys, and unknown tokens kept as they are.
+  mirrored crop keys, and unknown tokens kept as they are. Also:
+  - a chain with several crops renders the last one only;
+  - a second crop straight after a first leaves one entry, and undoing a
+    crop shows the one before it;
+  - `rotate(0)`, an empty `flipped`, and a text overlay that is switched off
+    are not edits;
+  - a chain with an entry Picasa would reject renders what Picasa renders,
+    and is written back unchanged;
+  - an active text overlay, or a `crop=` key that differs from the chain,
+    leaves the section not fully recognized.
 - `picasa.stars`: only exactly `yes` counts as starred, and stars survive
   every edit unchanged.
+- INI folder information and hidden marks appear as specified; INI-only
+  captions, keywords, and geotags remain separate from conflicting file
+  metadata. Reading them changes neither INI nor media, and hidden items
+  remain included by default.
 - `tiles.recipe_thumbnails`: editing in either mode changes the tile without
   touching the source file.
 - Applying, undoing, redoing, and Undo All Edits never change the photo's
   bytes or timestamps.
+- Export a Copy leaves the folder byte-identical; a copy of an unchanged
+  picture is byte-identical to its source; an existing destination loses
+  nothing.
 
 ## Increment BL6 — Browser writes: metadata, Save to Disk, and file operations
 
@@ -348,6 +473,8 @@ needs metadata transfer (U19).
   metadata goes into a sidecar, the sidecar as it was is what is kept, not a
   copy of the picture.
 - pimio asks about keeping originals once per folder, not once per file.
+- Where a picture's section has a `backuphash`, it is stamped again after a
+  write that changes the file, as Picasa does.
 
 **BL6b, Save to Disk, Undo Save, and Revert**
 
@@ -361,18 +488,35 @@ needs metadata transfer (U19).
 - A journal in pimio's data folder for Save to Disk, Undo Save, Revert, and
   (in BL6c) moves and renames. Recovery after a crash reads the journal and
   never infers an interrupted operation from a folder's contents.
-- The saved file keeps the source's colour profile.
-- JPEG only (Q11). Other formats stay editable as recipes and exportable, with
-  Save to Disk shown as unavailable and the reason given.
+- The saved file keeps the source's colour profile. Its embedded thumbnail
+  is replaced or removed, and no capture date is added that the source did
+  not have.
+- JPEG only (Q11), decided by the file's content. Other formats stay editable
+  as recipes and exportable, with Save to Disk shown as unavailable and the
+  reason given.
 - Save to Disk for a selection, and for a folder from its header, as one job
-  with progress and Cancel.
+  with progress and Cancel. Before it starts, it counts what it will leave
+  out and why.
+- Right after a save, Undo reads Undo Save to Disk. Revert says so when the
+  saved file has changed since. Reveal Original shows a kept original.
+- The route for saving a [rotate-only JPEG](picasa-browser-editing.md#rotate-only-jpegs)
+  without a round of compression is decided, with its dependency review if
+  it needs one.
 - Clear naming: **Save to Disk** in Browser mode, **Save** in Library mode.
 
-**BL6c, move, rename, and delete**
+**BL6c, files and folders**
 
-- Move to Trash, Rename, Move to Folder, and Copy to Folder, following the
-  [rules](picasa-browser-editing.md#8-moving-renaming-and-deleting): the
-  picture's `.picasa.ini` section and its kept original travel with it.
+Follows [Files and folders in Browser mode](browser-file-operations.md).
+
+- For pictures: Move to Trash, Rename, Move to Folder, Copy to Folder, Move
+  to New Folder, Split Folder Here, and Cut, Copy, and Paste. The picture's
+  `.picasa.ini` section and its kept original travel with it, and so do the
+  people and albums its section names, a video's `.THM` companion, and its
+  place in a hand-made order.
+- Rename for several pictures: one name and a number, in the order shown,
+  with every new name previewed.
+- For folders: New, Rename, Move, and Move to Trash. A folder moves as one
+  unit, and pimio brings its tabs, arrangement, and index into line.
 - Dragging a picture onto a folder in the sidebar.
 
 **Automated acceptance**
@@ -408,10 +552,23 @@ needs metadata transfer (U19).
     metadata change followed by a first Save, that state is the picture with
     its changed metadata, and the kept original is untouched;
   - canonical metadata and the colour profile survive Save to Disk;
-  - in a batch, one failing picture is reported and the rest are saved.
-- `editing.browser_file_operations` (BL6c):
+  - the saved file's embedded thumbnail shows the saved picture, and a file
+    with no capture date still has none;
+  - a `.png` file that holds JPEG data is treated as a JPEG;
+  - a picture with an active text overlay is not saved, and says why;
+  - in a batch, one failing picture is reported and the rest are saved, and
+    the count of pictures left out matches what was announced.
+- `editing.browser_file_operations` (BL6c;
+  [the full list](browser-file-operations.md#7-verification)):
   - after a rename or a move, the picture shows the same edits, and Revert to
     Original still restores its kept original;
+  - a move to another folder carries the contact and album definitions its
+    section names, and a video's `.THM` companion;
+  - Split Folder Here moves the pictures from the chosen one to the end of
+    the order shown, and Undo brings them all back;
+  - renaming several pictures numbers them in the order shown;
+  - a folder moved or renamed keeps its edits, originals, arrangement, and
+    tabs;
   - a picture restored from the trash shows its edits again;
   - stopping at each step of a move or rename, including a move across
     volumes, ends in a completed or undone operation after the next start,
@@ -421,7 +578,9 @@ needs metadata transfer (U19).
 - None of these test targets links `pimio::lore`.
 
 **Field Notes:** where a Picasa 3.9 installation exists, Picasa and pimio
-round trips (see [verification](picasa-browser-editing.md#11-verification)).
+round trips (see [verification](picasa-browser-editing.md#11-verification)),
+including that an edit pimio removed does not come back, and that a
+description written in one program shows as the caption in the other.
 
 **Follow-up (required, after BL6):** Save to Disk for other formats, each saved
 in its own format, in the order and under the conditions in
@@ -453,8 +612,16 @@ Three steps, following
   other files reported; libraries refused. Until BL9, a source with Picasa edit data is
   reported before anything is copied.
 - Free space is checked first. Sources are never changed or deleted.
-- If Q16 is accepted, `--library <folder>` and the watched-folder scan are
-  retired.
+- `--library <folder>` and the watched-folder scan are retired (Q16). A
+  library path on the command line opens that library in a Library tab. A
+  folder path opens a Browser tab once BL4a has shipped; before that it is
+  refused with a message, and never imported. The [README](../../README.md),
+  the [library model](../library-model.md), and the
+  [manual checklist](../manual-testing.md) describe the old option and change
+  with it.
+- The import plan, confirmation, and record have a place for the conversion
+  that follows an import (Q17). BL10 turns it on. Until then the summary
+  lists the files a later version would convert.
 - **Interface:** the import confirmation, the "Importing" group, and the
   summary, from UX4.
 
@@ -463,6 +630,11 @@ Three steps, following
 - Timeline navigation (years, months, days, Undated, jump to a date) with the
   partial-date rule, replacing the folder tree in Library tabs.
 - A date-range filter beside the search and filters UX2 delivered.
+- Strict chronological capture-datetime order, with stable equal-time ties.
+  No Custom or file-based sorting, including Undated and partly dated groups.
+  Use the proposed calendar-local policy recorded by BL0 in decision 0012.
+  [Time Travel](custom-order.md#52-library-mode-time-travel) follows in
+  Increment 9, using datetime edits rather than stored positions.
 
 **BL7c, item versions and history**
 
@@ -496,6 +668,9 @@ Three steps, following
 - Dropping files, folders, mixed items, and nested libraries.
 - `projection.timeline`: full, year-only, year-month, and missing dates; time
   zones near midnight; an empty library.
+- Library offers no Custom sort or arrangement field. Metadata datetime
+  changes move items chronologically into the appropriate day or partial-date
+  group, and that order survives reopen, backup/restore and move.
 - `lore.item_versions`: after metadata is written into an item, Export
   Original yields the imported bytes exactly and changes nothing in the
   library. Revert to Original with "discard metadata changes" makes those
@@ -534,6 +709,9 @@ Browser tab to a Library tab in another window.
   alters a capability is visible in review.
 - Fixture cases include a type libumm reads but cannot write, a type no
   renderer can decode, and a file whose content does not match its extension.
+  From Picasa-era folders: `.mpg` and `.asf` videos, a video's `.THM`
+  companion, a collage project (`.cxf`), and a movie project (`.mxf` holding
+  XML, which is not a video).
 - Library-only commands are absent from Browser tabs.
 - Disabled controls expose their reason to accessibility tools.
 
@@ -546,7 +724,8 @@ folders edited in pimio's Browser mode, which writes the same files.
 
 - Classification of each picture into the
   [states](picasa-library-import.md#3-classifying-each-picture) of the design,
-  using `pimio::picasa`.
+  using `pimio::picasa` and its one test for
+  [edits waiting](picasa-browser-editing.md#what-counts-as-an-edit).
 - Two checkpoints for a folder with Picasa edit data: originals, then Picasa's
   edits (Q14). All files for both are prepared before the first commit, and an
   interruption between them is completed on the next open.
@@ -576,6 +755,7 @@ folders edited in pimio's Browser mode, which writes the same files.
 - Revert to Original on a saved picture restores the true original.
 - Unsupported operations survive a pimio edit and a save unchanged and in
   place.
+- A picture whose only edit key is `rotate(0)` imports as untouched.
 - Stopping at every step, including between the two checkpoints, ends in a
   complete import or none after the next open.
 - The source tree is byte-identical before and after, with the same
@@ -592,10 +772,15 @@ folders edited in pimio's Browser mode, which writes the same files.
 Follows [conversion](media-capabilities-and-conversion.md#6-conversion), in two
 steps. Both are required before 1.0 (Q6).
 
-**S8, conversion spike.** The encoder routes on all three platforms; quality,
-speed, and size on fixture clips; metadata carried through libumm with the
-capture time unchanged. Its result completes decision 0014 and informs Q18.
-It starts during BL0.
+**S8, conversion spike.** Q18 decided that pimio uses the best codecs and
+that patent concerns do not limit the choice. S8 therefore compares the
+[candidate codecs](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets)
+on merit, through both encoder routes, on all three platforms: quality at a
+given size, where the result plays, and speed, on fixture clips; moving
+streams without re-encoding; metadata carried through libumm with the capture
+time unchanged; and how to ship HEIC/HEIF and AVIF still encoders on all three
+platforms. An encoder's licence must be compatible with GPL-3.0. Its result
+completes decision 0014. It starts during BL0.
 
 **BL10a, images, and the conversion machinery.** Waits for BL7c and BL8.
 
@@ -605,26 +790,39 @@ It starts during BL0.
 - **Convert a Copy…** in Browser mode: a new file beside the original. The
   picture's `.picasa.ini` section is copied to the new name, and the original
   and its data are left untouched.
-- Conversion targets chosen from the preferred formats, stored in the library.
-  An option, off by default, converts after each import as a separate
-  checkpoint (Q17).
-- The [conversion rules](media-capabilities-and-conversion.md#6-conversion):
-  geometry and timing kept, metadata carried, the result checked, preferred
-  formats left alone, and unsuitable files refused with a reason.
+- Conversion targets stored in the library: encodable Preferred formats, plus
+  HEIC/HEIF and AVIF even if their metadata support prevents Preferred status.
+- Ship HEIC/HEIF and AVIF decoding and encoding on all supported platforms.
+  Their Save to Disk support also needs libumm metadata transfer (U19), as
+  described in [Other formats](picasa-browser-editing.md#other-formats-q11).
+- [Conversion on import](media-capabilities-and-conversion.md#61-conversion-on-import-q17)
+  (Q17): after an import commits, its files that are not Preferred are
+  converted as a further history entry. The confirmation shows what will be
+  converted and offers Keep original formats (B20). A Preferred file is never
+  converted by an import.
+- Undo Conversion on the history entry.
+- The [conversion rules](media-capabilities-and-conversion.md#62-rules):
+  geometry and timing kept, metadata carried, the result checked, Preferred
+  files left alone, unsuitable files refused with a reason, and no more loss
+  than the change of format needs.
 - A conversion is prepared outside Lore's staging area, with progress, Cancel,
   and a space check. Before the commit, each item is checked against the state
   it was converted from.
 
-**BL10b, video.** Waits for BL10a, Increment 10's video export, and an encoder
-cleared by Q18.
+**BL10b, video.** Waits for BL10a, Increment 10's video export, and the
+encoder S8 chooses.
 
-- Video conversion through the same commands, with duration, frame rate, and
-  rotation kept.
-- If Q18 clears no encoder, the maintainer decides whether video conversion is
-  dropped. It is not left out silently.
+- Video conversion through the same commands and on import, with duration,
+  frame rate, and rotation kept.
+- If S8 finds no encoder that can be built and shipped on all three
+  platforms, the maintainer decides whether video conversion is dropped. It
+  is not left out silently.
 
 **Automated acceptance**
 
+- On Linux, Windows, and macOS, HEIC/HEIF and AVIF fixtures decode and encode;
+  conversion to each format produces a readable result with the conversion
+  rules and metadata-transfer checks applied.
 - After a conversion the item has the same id, and its capture time, frame
   size, orientation, and duration are unchanged.
 - Canonical metadata reads back equal.
@@ -638,6 +836,21 @@ cleared by Q18.
 - An interrupted conversion leaves the items and the history as they were.
 - Files that are Not viewable, RAW files, and animations are refused with a
   reason.
+- An import of Preferred and other files adds two entries. The first holds
+  every file exactly as found. The second changes only the files that were
+  not Preferred, and no Preferred file's bytes differ from its source.
+- With Keep original formats chosen, the import adds one entry and converts
+  nothing.
+- A non-Preferred HEIC or AVIF file already matching the selected image
+  target is imported unchanged and reported, not re-encoded.
+- Killing the process during the conversion that follows an import leaves the
+  import complete and nothing of the conversion committed. Continuing it
+  converts the remaining files and adds one entry.
+- Undo Conversion restores every item's earlier bytes exactly and asks about
+  items changed since.
+- A file whose metadata cannot be written only because ExifTool is missing is
+  not converted on that ground.
+- A lossless source converts to pixels equal to the original's.
 - Convert a Copy leaves the original file, its section, and its kept original
   unchanged, and the copy shows the same unsaved edits.
 
@@ -704,9 +917,18 @@ Follows BL2, because the viewer and inspector live inside the frame.
 
 - A selection model in `pimio::tiles`, with the
   [gestures and keys](interface-design.md#62-selection-mouse-and-keyboard) of
-  the design. A click selects; a double-click opens.
+  the design. A click selects; a double-click opens. The drawn picture is the
+  tile's handle, and the space around it starts the rubber band.
+- Restore Selection, the Selected Only filter, and the rule that a selection
+  covers what the filters show.
 - Context menus, tooltips, and dragging pictures out to other programs.
-- Group headers and badges.
+- [Arranging by hand](interface-design.md#66-arranging-by-hand): the drag,
+  the gap and its marker, scrolling at the edges, Escape, the offer to
+  switch in a sorted view, and the Arrange commands, against a source that
+  can be arranged.
+- Group headers, the folder menu, and badges. Next Folder and Previous
+  Folder on the scroll control. The selection's dates in the status bar. The
+  caption choices under tiles.
 - The viewer inside the tab: zoom, pan, filmstrip, and full screen. Photos
   that carry a colour profile are converted for display; stored and exported
   files keep their own.
@@ -718,7 +940,13 @@ Follows BL2, because the viewer and inspector live inside the frame.
 
 **Automated acceptance**
 
-- `tiles.selection`: every row of the gesture table, across groups.
+- `tiles.selection`: every row of the gesture table, across groups. A press
+  beside a fitted picture starts the band. Restore Selection brings back a
+  selection lost to one click. A selection change reads no file.
+- Studio: dragging a tile, and a selection, to a new place in Custom order;
+  Escape puts everything back; a drop in a sorted view changes nothing and
+  offers the switch; the Arrange commands reach every place and are
+  announced.
 - Studio: click, Ctrl+click, Shift+click, rubber band, keyboard, and context
   menu; zoom and pan; a metadata change applied to several items; mixed
   values.
@@ -735,10 +963,15 @@ Follows BL2, because the viewer and inspector live inside the frame.
 
 **Deliverables**
 
-- Rotate and crop tools. The crop overlay has handles, fixed proportions, and
-  a thirds guide, and works from the keyboard.
+- Rotate and crop tools. The crop overlay has handles,
+  [Picasa's list of proportions](interface-design.md#7-viewer-and-editor),
+  a thirds guide, a swap of portrait and landscape, a held preview, and
+  Reset, and works from the keyboard.
+- Crop is applied or cancelled: Enter applies, Escape cancels, and leaving
+  with a changed crop asks Apply Changes, Discard Changes, or Cancel.
 - Undo and Redo as buttons, menu items that name the step, and shortcuts. A
   library has one undo list shared by its tabs; a Browser tab has its own.
+  In a Browser tab's editor, Undo reaches steps from earlier sessions.
 - Compare with the unedited picture. The state line.
 - The Save to Disk, Revert, and Save confirmations, and Save to Disk from a
   group header.
@@ -748,6 +981,9 @@ Follows BL2, because the viewer and inspector live inside the frame.
 - Crop geometry: normalized rectangles, fixed proportions, and crop after
   rotation.
 - The undo list: each command, its name, and its inverse.
+- Leaving an open crop by paging, closing the tab, or quitting asks once and
+  honours each answer. With "don't ask" set, it applies, and Preferences can
+  bring the question back.
 - Studio: rotate, crop, undo, redo, and compare, with the picture file
   unchanged throughout.
 
@@ -821,8 +1057,9 @@ Rules for the whole increment:
 - Capture time is libumm's canonical `dateCreated`, read and written through
   the same cross-media accessor for photos and videos. pimio respects libumm's
   partial precision and its rule never to invent a UTC offset. It does no
-  date arithmetic on raw tags; shifts and offset changes use libumm's
-  `umm::shift` and `umm::withOffset` (U8).
+  date arithmetic on raw tags; batch shifts use libumm's `umm::shift` and
+  `umm::withOffset` (U8). Explain why year and year-month values permit only
+  zero shifts instead of silently widening their precision.
 - Retain original observations, known or inferred zone and source,
   identifiable rules and boundary datasets when known, uncertainty, evidence,
   accepted correction and last-reviewed reference per library item. Never
@@ -834,6 +1071,50 @@ Rules for the whole increment:
 - Durable record updates follow BL7c; Browser review is session-only until a
   transfer design is chosen. Explicit Browser file writes follow BL6a. Make
   unsupported writes, conflicts, partial failures and recovery visible.
+- **Apply Order to Capture Times** is ordered redistribution from a
+  [custom order](custom-order.md#61-apply-order-to-capture-times) (#123) in
+  Browser mode: Date taken order afterwards equals the arrangement, pictures
+  whose times already agreed are untouched, and every old and new time is
+  shown before anything is written. Library mode has no Custom arrangement.
+- **Time Travel** is an opt-in Library tile edit toggle. Single/batch
+  inter-day drags change the date; intra-day drags propose times between
+  neighbours. Selected items stay in relative order. Preview old/new values,
+  precision, offsets, estimated values and protected anchors; Confirm stages
+  one undoable datetime edit and Save commits it through libumm and Lore.
+  Cancel writes nothing. Manual editing and batch shifts remain available.
+  Follow the [estimation and safety rules](custom-order.md#52-library-mode-time-travel):
+  preserve reliable times where possible, prioritize day and sequence, never
+  invent an offset or move across midnight to create space, and require
+  explicit consent to widen partial-date precision or redistribute anchors.
+- **Media Metadata Classification**, via proposed libumm U20, provides
+  provisional Legacy / Modern / Unknown labels, confidence and evidence
+  ([design](media-capabilities-and-conversion.md#11-media-metadata-classification)).
+  It guides Groups of Interest (#122) and Time Travel review. Legacy media
+  needing repair is the focus; Modern times are protected by default and
+  Unknown does not authorize synthesis. No local classifier; explicit repair
+  can ship before upstream classification, without automatic guidance.
+- Preserve user-confirmed estimated-time provenance in durable edit history,
+  not new metadata tags. Recompute the disposable classification view after
+  metadata changes, but annotate known estimates separately so a Modern label
+  does not make them reliable capture evidence. Without U20, explicit reviewed
+  Time Travel remains available and Groups of Interest omit classification.
+- Share confirmed pending datetime values through the Library runtime overlay;
+  re-sort and re-group by effective datetime, never manual positions. Keyboard
+  Propose Earlier/Later and Propose Day… follow the drag confirmation path.
+  BL0 records the calendar-local grouping policy in decision 0012.
+- A batch shift keeps the two modes of Picasa's Adjust Date and Time, by an
+  amount or to one time (dialogs §6.1), beside the order mode. The command
+  is in the Picture menu and the tile's menu, not only under Tools.
+- A capture time in a file may not be the camera's. Picasa's saver fills a
+  missing capture date from the file's modification time
+  (metadata-interop §3.3). Suggestions treat a date in a file that Picasa
+  saved as uncertain.
+- Increment 9 works in both modes and follows BL6a and BL7c. In Browser mode,
+  writes follow BL6a's rules: keep originals, re-read before each write, and
+  show conflicts. In a library, a batch shows the space it will add before
+  it writes ([storage costs](library-storage-and-history.md#3-what-storage-costs)).
+  Group suggestions are Library-only (see the
+  [operations per mode](browser-and-library-modes.md#55-what-each-mode-can-do)).
 
 **Spikes and decisions**
 
@@ -845,7 +1126,7 @@ Rules for the whole increment:
   packaging in every relevant build context before adopting a dependency.
 - Decide dataset retention, Browser handoff, file publication, ordering and UX
   before committing to a storage or workflow implementation.
-- Requests U20–U25 are **proposed, not filed** in the
+- Requests U21–U26 are **proposed, not filed** in the
   [upstream tracker](libumm-upstream-requests.md); prioritize them against
   the confirmed scope.
 
@@ -863,19 +1144,16 @@ Rules for the whole increment:
   evidence, uncertainty, gap/fold decisions and per-item outcomes. Reindex
   accepted effective instants without silently publishing metadata.
 - A separate opt-in file publication uses libumm, capability checks,
-  read-back, and mode-specific recovery. Respect U20–U25 and the measured
+  read-back, and mode-specific recovery. Respect U21–U26 and the measured
   format limitations. Browser-only review does not promise durable provenance.
 
 **Other Increment 9 work**
 
-- Batch timestamp shifts and ordered redistribution; explain why year and
-  year-month values permit only a zero shift. U20 and U21 affect the tested
+- Batch timestamp shifts and ordered redistribution. U21 and U22 affect the tested
   unknown-offset and partial-date file writes.
 - Drag/drop reordering ([#123](https://github.com/dtmland/pimio/issues/123)).
 - Related-time/location group suggestions that never modify metadata silently
-  ([#122](https://github.com/dtmland/pimio/issues/122)). Group suggestions are
-  Library-only (see the
-  [operations per mode](browser-and-library-modes.md#55-what-each-mode-can-do)).
+  ([#122](https://github.com/dtmland/pimio/issues/122)).
 
 **Automated acceptance**
 
@@ -893,6 +1171,22 @@ Rules for the whole increment:
   explicitly published corrections; unsupported writes are not counted.
 - UI tests cover preview, confirmation, per-item status and accessible
   uncertainty; test Browser session-only disclosure.
+- Table-driven tests cover DST gaps/folds, leap days, missing zones, ambiguous
+  locations, mixed selections, undo-before-save, and reload-after-save.
+- Apply Order: the Date taken order afterwards equals the Browser folder
+  arrangement; pictures that already agreed are unchanged; a
+  year-only date is explained, not widened; undo restores every time.
+- QML interaction tests verify preview, confirmation, cancellation, and
+  accessibility of uncertainty messages.
+- Time Travel covers photo/video single and batch drags within and across
+  days; selected order, fixed anchors, equal times, insufficient precision,
+  midnight boundaries, partial dates, absent offsets and unavailable writers.
+  Failed or cancelled plans change nothing; confirmed edits update strict
+  chronology across tabs, survive Save/reopen and undo exactly.
+- Classification fixtures cover Legacy, Modern and Unknown, absent GPS in
+  otherwise rich captures, stripped/manual metadata, conflicts and missing
+  backends. Suggestions write nothing and do not silently synthesize Modern
+  or Unknown timestamps. Until U20 lands, no automatic label is inferred.
 
 **Field Notes:** the
 [interoperability matrix](capture-time-evidence.md#64-manual-interoperability-matrix),
@@ -905,8 +1199,8 @@ signed off where the programs are available.
 - Playback adapter with software fallback, video detail view, trim recipe, and
   export path.
 - Stream-copy eligibility reporting and optional scene suggestions.
-- The encoder for re-encoded export is the one that spike S8 and question Q18
-  settle. Video conversion
+- The encoder for re-encoded export is the one that spike S8 chooses under
+  Q18. Video conversion
   ([BL10b](#increment-bl10--format-conversion-121)) builds on this export
   path.
 - Video metadata (MP4/MOV) is read and written through libumm canonical
@@ -941,6 +1235,7 @@ signed off where the programs are available.
   suggestion for [capture-time review](capture-time-and-time-zones.md#4-review-workflow);
   it never silently applies a correction. Neither increment requires a map
   display to perform the other.
+- A **No location** filter, beside No capture date, in both modes.
 
 **Automated acceptance**
 
@@ -952,14 +1247,20 @@ signed off where the programs are available.
 
 **Deliverables**
 
-- Library-health UI for roots, watchers, jobs, conflicts, disk space, and cache.
+- Library-health UI for jobs, conflicts, disk space, and cache. Since Q16 a
+  library has no source roots or watchers. A folder that is missing,
+  unreadable, or no longer watched is reported in the Browser tab that shows
+  it.
 - Resource limits and measured large-library responsiveness.
 - Unsigned installable artifacts for each supported platform; signing and
   notarization are separate controlled release operations.
 - Complete the [dependency and legal review](../dependency-bom.md), including
   HEVC patents, GPL-3.0 distribution with corresponding source, pimio's
-  `LICENSE`, and bundled ExifTool. Confirm [platform policy](../supported-platforms.md)
-  and sign off the [manual checklist](../manual-testing.md) on each platform.
+  `LICENSE`, and bundled ExifTool. Q18 decided that patents do not limit
+  which codecs pimio ships, so for them the review records the position
+  taken; it does not reopen the choice. Confirm
+  [platform policy](../supported-platforms.md) and sign off the
+  [manual checklist](../manual-testing.md) on each platform.
 - Resolve interrupted first-push recovery or explicitly accept the risk for
   1.0. The [current acceptance](../decisions/0006-local-first-lore-topology.md)
   covers alpha only.
@@ -967,7 +1268,8 @@ signed off where the programs are available.
 **Automated acceptance**
 
 - Fault tests cover restart, cache deletion/corruption, low disk, unavailable
-  roots, event loss, unsupported media, failed jobs, and metadata conflicts.
+  folders and missed change events in Browser mode, unsupported media, failed
+  jobs, and metadata conflicts.
 - Performance tests publish results without hiding functional failures; agreed
   regressions become blocking only after stable baselines exist.
 - Clean-runner install/package smoke tests launch the packaged app and archive

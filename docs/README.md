@@ -9,7 +9,9 @@
 | --- | --- |
 | What works today, and what's next? | [Status and open release checks](plan/progress.md) |
 | How will Browser and Library modes, windows, and tabs work? | [Overview, decisions, and open questions](plan/browser-and-library-modes.md) |
-| How will each part of that work? | [Editing in Browser mode](plan/picasa-browser-editing.md); [library storage and history](plan/library-storage-and-history.md); [Picasa import](plan/picasa-library-import.md); [capabilities and conversion](plan/media-capabilities-and-conversion.md) |
+| How will each part of that work? | [Browsing folders](plan/browser-folders.md); [editing in Browser mode](plan/picasa-browser-editing.md); [files and folders](plan/browser-file-operations.md); [custom order](plan/custom-order.md); [library storage and history](plan/library-storage-and-history.md); [Picasa import](plan/picasa-library-import.md); [capabilities and conversion](plan/media-capabilities-and-conversion.md) |
+| What does pimio take from Picasa? | [Review of the Picasa specification](plan/picasa-review.md) |
+| How do manual ordering and timestamp repair differ? | [Browser Custom and Library Time Travel](plan/custom-order.md); [Media Metadata Classification](plan/media-capabilities-and-conversion.md#11-media-metadata-classification); [libumm U20 proposal](plan/libumm-upstream-requests.md#u20--metadata-evidence-classification) |
 | How should pimio look and behave? | [Interface design](plan/interface-design.md) |
 | How will capture-time provenance and corrections work? | [Capture-time provenance and reconciliation](plan/capture-time-and-time-zones.md), with its [evidence and test plan](plan/capture-time-evidence.md) |
 | What should 1.0 deliver? | [Release scope and acceptance criteria](plan/pimio-v1.md) |
