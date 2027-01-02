@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2027-01-02 05:30:09 UTC
+- Generated: 2027-01-02 07:01:22 UTC
 - Repository: pimio
-- Commit: ce955d8
+- Commit: 08a9d0a
 
 ## Summary
-- Included files: 311
-- Total lines: 54182
-- Code lines: 42846
-- Blank lines: 7832
-- Comment lines: 3504
+- Included files: 313
+- Total lines: 55082
+- Code lines: 43567
+- Blank lines: 7969
+- Comment lines: 3546
 
 ## By language
 
@@ -17,7 +17,7 @@
 | --- | ---: |
 | C++ | 113 |
 | C/C++ Header | 73 |
-| Markdown | 48 |
+| Markdown | 50 |
 | CMake | 34 |
 | QML | 10 |
 | Shell | 10 |
@@ -35,7 +35,7 @@
 | --- | ---: |
 | src | 135 |
 | tests | 85 |
-| docs | 43 |
+| docs | 45 |
 | tools | 28 |
 | packaging | 7 |
 | cmake | 5 |
@@ -50,7 +50,7 @@
 | Path | Total lines | Code lines | Blank lines | Comment lines |
 | --- | ---: | ---: | ---: | ---: |
 | src/app/src/library_session.cpp | 1285 | 1124 | 106 | 55 |
-| docs/plan/pimio-v1-implementation.md | 1200 | 1020 | 155 | 25 |
+| docs/plan/pimio-v1-implementation.md | 1276 | 1088 | 163 | 25 |
 | src/metadata/src/umm_metadata_writer.cpp | 955 | 904 | 51 | 0 |
 | docs/plan/interface-design.md | 733 | 569 | 126 | 38 |
 | docs/plan/browser-and-library-modes.md | 721 | 608 | 83 | 30 |

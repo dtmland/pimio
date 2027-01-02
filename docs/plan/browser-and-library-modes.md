@@ -717,5 +717,5 @@ Decision 0013 records the widened exception to decision 0008.
 | [#122](https://github.com/dtmland/pimio/issues/122) Groups of interest | Library-only (section 5.5). Uses libumm U20 [metadata classification](media-capabilities-and-conversion.md#11-media-metadata-classification) to prioritize review, never silently repair. Processing reads [working copies](media-capabilities-and-conversion.md#5-advanced-processing-does-not-force-conversion), not converted originals. |
 | [#124](https://github.com/dtmland/pimio/issues/124) Add-ons manager | Capabilities can later report "requires an add-on". |
 | [#125](https://github.com/dtmland/pimio/issues/125) Future server | Tabs refer to libraries by id; the registry keeps the `LibraryService` shape; the item model allows an item whose bytes are not local. |
-| [#126](https://github.com/dtmland/pimio/issues/126) Timezone reconstruction | Feeds Increment 9, which follows BL6a and BL7c. |
+| [#126](https://github.com/dtmland/pimio/issues/126) Timezone reconstruction | Proposed in [Capture-time provenance and reconciliation](capture-time-and-time-zones.md). Increment 9 uses durable library item records and BL7c, with explicit file writes following BL6a. |
 | [#115](https://github.com/dtmland/pimio/issues/115) MCP | Services must not depend on windows or tabs. MCP would address libraries and folders, not tabs. |

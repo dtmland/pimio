@@ -81,8 +81,9 @@ Rules for the whole stream:
   [open questions](browser-and-library-modes.md#14-open-questions-and-defaults),
   including Q20.
   Final component names.
-- U19 and proposed classification request U20 filed with libumm, with status in the
-  [upstream tracker](libumm-upstream-requests.md).
+- Track the proposed U19 metadata-transfer request and U20 classification
+  request in the [upstream request log](libumm-upstream-requests.md), including
+  filing and adoption status.
 - **S1, two libraries in one process.** Open two `LoreDurableStore`s, each with
   a projection and dispatcher. Commit to both at once and in turn, then close
   one while the other works. Outcome: go; or each library's store in its own
@@ -1045,20 +1046,34 @@ verifying the libumm transition:
 
 ## Increment 9 — Timestamp Repair and Organization Workflows
 
-**Deliverables**
+Follows the [capture time design](capture-time-and-time-zones.md)
+([#126](https://github.com/dtmland/pimio/issues/126)), which is proposed.
+Its [open decisions](capture-time-and-time-zones.md#9-open-decisions) include
+dataset retention, Browser handoff and publication. Its
+[evidence page](capture-time-evidence.md) holds test cases and measurements.
 
-- Batch timestamp shifts, ordered redistribution, Library Time Travel, and
-  confidence-bearing timezone suggestions.
+Rules for the whole increment:
+
 - Capture time is libumm's canonical `dateCreated`, read and written through
   the same cross-media accessor for photos and videos. pimio respects libumm's
   partial precision and its rule never to invent a UTC offset. It does no
   date arithmetic on raw tags; batch shifts use libumm's `umm::shift` and
   `umm::withOffset` (U8). Explain why year and year-month values permit only
   zero shifts instead of silently widening their precision.
-- Related-time/location group suggestions that never modify metadata silently.
-- **Apply Order to Capture Times** is the ordered redistribution. It works
-  from a [custom order](custom-order.md#61-apply-order-to-capture-times)
-  (#123) in Browser mode: afterwards Date taken order equals the arrangement, pictures
+- Retain original observations, known or inferred zone and source,
+  identifiable rules and boundary datasets when known, uncertainty, evidence,
+  accepted correction and last-reviewed reference per library item. Never
+  infer an exact source revision from a matching offset.
+- Store accepted corrections separately from the original metadata by
+  default. Compare updates and preview before explicit acceptance; no dataset
+  update silently changes a correction or file. Publishing to a file is a
+  separate explicit action through libumm.
+- Durable record updates follow BL7c; Browser review is session-only until a
+  transfer design is chosen. Explicit Browser file writes follow BL6a. Make
+  unsupported writes, conflicts, partial failures and recovery visible.
+- **Apply Order to Capture Times** is ordered redistribution from a
+  [custom order](custom-order.md#61-apply-order-to-capture-times) (#123) in
+  Browser mode: Date taken order afterwards equals the arrangement, pictures
   whose times already agreed are untouched, and every old and new time is
   shown before anything is written. Library mode has no Custom arrangement.
 - **Time Travel** is an opt-in Library tile edit toggle. Single/batch
@@ -1094,15 +1109,68 @@ verifying the libumm transition:
   missing capture date from the file's modification time
   (metadata-interop §3.3). Suggestions treat a date in a file that Picasa
   saved as uncertain.
-- Works in both modes, and follows BL6a and BL7c. In Browser mode, writes
-  follow BL6a's rules: keeping originals, re-reading before each write, and
-  showing conflicts. In a library, a batch shows the space it will add before
+- Increment 9 works in both modes and follows BL6a and BL7c. In Browser mode,
+  writes follow BL6a's rules: keep originals, re-read before each write, and
+  show conflicts. In a library, a batch shows the space it will add before
   it writes ([storage costs](library-storage-and-history.md#3-what-storage-costs)).
   Group suggestions are Library-only (see the
   [operations per mode](browser-and-library-modes.md#55-what-each-mode-can-do)).
 
+**Spikes and decisions**
+
+- **S9, rules and retention:** compare Qt and a bundled-rules candidate on
+  all supported platforms. Evaluate identifiable simultaneous datasets,
+  historical corrections, missing bundles, archival and backup cost.
+- **S10, coordinate lookup:** evaluate ZoneDetect and alternatives with
+  historical limitations, data licensing and known reference points. Resolve
+  packaging in every relevant build context before adopting a dependency.
+- Decide dataset retention, Browser handoff, file publication, ordering and UX
+  before committing to a storage or workflow implementation.
+- Requests U21–U26 are **proposed, not filed** in the
+  [upstream tracker](libumm-upstream-requests.md); prioritize them against
+  the confirmed scope.
+
+**Provenance and reconciliation**
+
+- Extend the durable library item model to retain observation, source and
+  reference dataset identities, zone and evidence, correction, and review
+  status. Commit these and the relevant history together; detect changed
+  inputs, and preserve the original observation across corrections.
+- Compare known source rules to a chosen reference, including historical
+  corrections. For unknown sources, report matches as evidence, never fact.
+  Missing rules or insufficient inputs remain unverified. Keep actual
+  datasets available as decided by S9, or report comparison unavailable.
+- Provide selected-item and batch review: original and candidate values,
+  evidence, uncertainty, gap/fold decisions and per-item outcomes. Reindex
+  accepted effective instants without silently publishing metadata.
+- A separate opt-in file publication uses libumm, capability checks,
+  read-back, and mode-specific recovery. Respect U21–U26 and the measured
+  format limitations. Browser-only review does not promise durable provenance.
+
+**Other Increment 9 work**
+
+- Batch timestamp shifts and ordered redistribution. U21 and U22 affect the tested
+  unknown-offset and partial-date file writes.
+- Drag/drop reordering ([#123](https://github.com/dtmland/pimio/issues/123)).
+- Related-time/location group suggestions that never modify metadata silently
+  ([#122](https://github.com/dtmland/pimio/issues/122)).
+
 **Automated acceptance**
 
+- Known-source R1/R2 and unknown-source cases, including the Alice, Bob and
+  Carol example, older historical corrections, R3 updates, unchanged rules,
+  missing datasets and non-equivalent dataset builds.
+- Save/reload, backup/restore, projection rebuild, input changes, undo and
+  interrupted commits preserve or invalidate the correct item provenance.
+  Dataset updates never modify original files or accepted corrections.
+- Gap, fold, manual offset, GPS uncertainty, unknown zone and mixed-batch
+  cases require appropriate review; cancellation and errors are visible.
+- Resolved items sort by the effective instant; unresolved claims are
+  deterministic and visibly uncertain. Test grouped and ungrouped views.
+- Independent metadata read-back and unrelated-metadata preservation for
+  explicitly published corrections; unsupported writes are not counted.
+- UI tests cover preview, confirmation, per-item status and accessible
+  uncertainty; test Browser session-only disclosure.
 - Table-driven tests cover DST gaps/folds, leap days, missing zones, ambiguous
   locations, mixed selections, undo-before-save, and reload-after-save.
 - Apply Order: the Date taken order afterwards equals the Browser folder
@@ -1119,6 +1187,10 @@ verifying the libumm transition:
   otherwise rich captures, stripped/manual metadata, conflicts and missing
   backends. Suggestions write nothing and do not silently synthesize Modern
   or Unknown timestamps. Until U20 lands, no automatic label is inferred.
+
+**Field Notes:** the
+[interoperability matrix](capture-time-evidence.md#64-manual-interoperability-matrix),
+signed off where the programs are available.
 
 ## Increment 10 — Video Playback, Trim, and Scene Suggestions
 
@@ -1159,6 +1231,10 @@ verifying the libumm transition:
   `locationShown`. Any GPS-track work uses libumm's `importTrack` and
   `matchTrack`, not a pimio parser.
 - Optional map-provider adapter with non-blocking offline/error behavior.
+- When a location is assigned or corrected, it can offer a labelled zone
+  suggestion for [capture-time review](capture-time-and-time-zones.md#4-review-workflow);
+  it never silently applies a correction. Neither increment requires a map
+  display to perform the other.
 - A **No location** filter, beside No capture date, in both modes.
 
 **Automated acceptance**

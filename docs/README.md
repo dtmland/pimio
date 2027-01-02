@@ -13,6 +13,7 @@
 | What does pimio take from Picasa? | [Review of the Picasa specification](plan/picasa-review.md) |
 | How do manual ordering and timestamp repair differ? | [Browser Custom and Library Time Travel](plan/custom-order.md); [Media Metadata Classification](plan/media-capabilities-and-conversion.md#11-media-metadata-classification); [libumm U20 proposal](plan/libumm-upstream-requests.md#u20--metadata-evidence-classification) |
 | How should pimio look and behave? | [Interface design](plan/interface-design.md) |
+| How will capture-time provenance and corrections work? | [Capture-time provenance and reconciliation](plan/capture-time-and-time-zones.md), with its [evidence and test plan](plan/capture-time-evidence.md) |
 | What should 1.0 deliver? | [Release scope and acceptance criteria](plan/pimio-v1.md) |
 | What does each remaining increment require? | [Implementation and test criteria](plan/pimio-v1-implementation.md) |
 | Where is pimio headed? | [Product vision](plan/pimio.md) and [roadmap beyond 1.0](plan/pimio-v2.md) |
