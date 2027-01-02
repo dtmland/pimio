@@ -260,7 +260,7 @@ Enter or a double-click goes from the grid to the viewer. Escape goes back.
 | Arrow keys | Move and select; with Shift, extend; with Ctrl, move without selecting |
 | Home, End, Page Up, Page Down | First, last, a page; with Shift, extend |
 | Ctrl+A | Selects everything in the tab. Select All in Folder selects one folder, as Picasa's Select All did. |
-| Drag selected tiles | Within their folder, in Custom order: rearranges them (section 6.6). To a folder in the sidebar: move or copy. To a Library tab: import. Out to another program: copy. |
+| Drag selected tiles | Browser: within their folder in Custom, rearranges them (section 6.6). Library Time Travel: previews datetime edits. To a folder in the sidebar: move or copy. External drop on a Library tab: import. Out to another program: copy. |
 
 **The picture is the tile's handle.** A press on the drawn picture selects,
 and can start a drag. A press beside it, in the gap between tiles or in the
@@ -334,7 +334,7 @@ folder until the user edits. Picasa's first run made the same promise
 
 ### 6.6 Arranging by hand
 
-In **Custom** order the user drags a tile, or the whole selection, to a new
+In **Browser-only Custom** order the user drags a tile, or the whole selection, to a new
 place ([custom order](custom-order.md#4-rearranging), for #123).
 
 - A translucent image of what is dragged follows the pointer, with a count
@@ -342,13 +342,32 @@ place ([custom order](custom-order.md#4-rearranging), for #123).
 - The tiles at the pointer move apart, and a marker in the gap shows where
   the drop will land.
 - The view scrolls at its top and bottom edges. Escape cancels.
-- In any other sort, a drop inside the grid changes nothing and offers
+- In any other Browser sort, a drop inside the grid changes nothing and offers
   **Switch to Custom**.
 - Move Earlier, Move Later, Move to Start, and Move to End do the same from
   the keyboard, and each move is announced.
 
 The specification does not describe how Picasa's own drag looked, so this
 follows #123. A Field Note compares the two where Picasa 3.9 is installed.
+
+**Library Time Travel** (Increment 9) reuses the drag ghost, insertion marker,
+edge scrolling and keyboard equivalents, but never enables Custom sorting.
+Its toggle makes a drag propose datetime edits. A day-group drop proposes a
+date change; an insertion within a day proposes times between neighbours.
+Multi-selection is one ordered block. The preview labels estimated values
+and shows every old/new timestamp; Confirm stages edits for Save, while
+Cancel leaves metadata unchanged. Leaving Time Travel with an unconfirmed
+proposal asks Apply or Discard; confirmed pending edits use normal Save/Undo.
+Outside Time Travel, a Library grid drag does not repair timestamps or offer
+Switch to Custom.
+
+The Library inspector shows the upstream metadata classification, confidence
+and reasons when available. Groups of Interest can highlight candidates for
+review, without auto-writing timestamps. Legacy repair is the focus; Modern
+timestamps are protected by default, and Unknown requires review
+([classification](media-capabilities-and-conversion.md#11-media-metadata-classification)).
+Accessible keyboard commands choose a day or an insertion position and open
+the same timestamp preview as a drag.
 
 ## 7. Viewer and editor
 
@@ -432,9 +451,9 @@ and Help (gui/menus §2.1). pimio keeps that shape, without Create:
 | --- | --- |
 | File | New Window, New Tab, Open Directory…, Open Library…, New Library…, Import ▸, Export a Copy…, Save or Save to Disk, Revert…, Close Tab, Quit |
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All, Select None, Invert Selection, Select Starred, Restore Selection, Find…, Preferences… |
-| View | Grid, Viewer, Editor; thumbnail size; Sort By ▸ (including Custom); Group By ▸; Thumbnail Caption ▸; Folder List ▸ (Tree, By Date); Include Subfolders; Refresh; Sidebar, Inspector, Filmstrip; Full Screen |
+| View | Grid, Viewer, Editor; thumbnail size; Browser-only Sort By ▸ (including Custom); Library-only Time Travel (Increment 9), with strict chronological order; Group By ▸; Thumbnail Caption ▸; Folder List ▸ (Tree, By Date); Include Subfolders; Refresh; Sidebar, Inspector, Filmstrip; Full Screen |
 | Folder (Browser tabs) or Library (Library tabs) | Browser: Select All in Folder, Arrange By ▸, Save Folder to Disk, New Folder…, Rename Folder…, Move Folder…, Move Folder to Trash, Reveal, Import into Library ▸, Create Library from This Folder, Remove from Sidebar. Library: Import ▸, Rename…, Move…, Back Up…, Restore…, Close Library. |
-| Picture | Open, Open in Default Program, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, Adjust Date and Time… (Increment 9), Arrange ▸, Rename…, Move to Folder…, Copy to Folder…, Move to New Folder…, Split Folder Here…, Convert…, Reveal in File Manager, Reveal Original, Copy Path, Move to Trash or Remove from Library, Information |
+| Picture | Open, Open in Default Program, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, Adjust Date and Time… (Increment 9), Browser-only Arrange ▸, Library Time Travel position/date commands (Increment 9), Rename…, Move to Folder…, Copy to Folder…, Move to New Folder…, Split Folder Here…, Convert…, Reveal in File Manager, Reveal Original, Copy Path, Move to Trash or Remove from Library, Information |
 | Tools | Metadata Setup, Clear Caches, Library Health, Activity |
 | Window (macOS) | The platform's window list |
 | Help | Keyboard Shortcuts, pimio Help, Report a Problem, About pimio |

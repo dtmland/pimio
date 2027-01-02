@@ -58,7 +58,7 @@ Each item links to the design that now carries it.
 
 | Change | Design |
 | --- | --- |
-| Custom order is a Sort By choice in both modes. Picasa kept its order in its database, so pimio keeping one in its own data follows Picasa and breaks no rule. | [Custom order](custom-order.md) |
+| Custom order is Browser-only and changes no metadata. Library stays chronological; Time Travel changes datetime through confirmed drags. Picasa kept its manual order in its database, so Browser arrangements in pimio's own data follow that model. | [Custom order and Time Travel](custom-order.md) |
 | The sidebar can list folders by date under year headings, as Picasa's default view did, as well as in a tree. | [Browsing folders §3.2](browser-folders.md#32-a-tree-or-a-list-by-date) |
 | A tab can show a folder with everything below it as one continuous scroll. | [Browsing folders §4.1](browser-folders.md#41-what-is-shown) |
 | Roots are remembered and can be removed. Discovery has a written list of what it does not enter. | [Browsing folders §3.1, §5.1](browser-folders.md#31-roots) |
@@ -148,6 +148,9 @@ Design: [Interface design §6](interface-design.md#6-the-grid).
 Picasa kept one hand-made order for each folder, in its database, and "Sort
 By" rewrote it once. The facts and pimio's design are in
 [Custom order](custom-order.md#2-what-picasa-did).
+This applies to Browser Custom only. Library order is strictly chronological:
+its Time Travel interaction proposes datetime edits, not Picasa-style manual
+positions. That new feature is pimio's design, not a claim about Picasa.
 
 ## 7. Viewer
 

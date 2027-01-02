@@ -356,6 +356,52 @@ conversion is the maintainer's decision, not a silent omission.
 | A conversion overwrites a change made while it was running | Each item is checked against the state it was converted from before the commit |
 | Conversion loses metadata the canonical set does not cover | The original stays reachable; the result is compared; the summary lists what was not carried |
 | A converted item moves on the timeline | Capture time is checked after every conversion; a mismatch fails that item |
+
+## 11. Media Metadata Classification
+
+**Proposed feature, not implemented.** Classification describes the evidence
+in a photo or video's metadata, not its format, age, quality, or capability
+label. It helps identify Library **Groups of Interest** (#122) and prioritize
+[Time Travel](custom-order.md#52-library-mode-time-travel) repair. It never
+changes metadata or automatically chooses timestamps.
+
+Keep the provisional vocabulary small:
+
+| Classification | Meaning | Repair guidance |
+| --- | --- | --- |
+| **Legacy** | Sparse, incomplete or uncertain capture-time/location evidence, often associated with scans, older cameras, stripped downloads or prior manual assignments | Candidate for review and, where needed, estimated day/sequence repair |
+| **Modern** | Rich, internally consistent capture metadata, especially a precise datetime with offset and supporting location/device evidence | Protect reliable timestamps; do not target for synthesis by default |
+| **Unknown** | Insufficient, conflicting or unavailable evidence to justify either label | Ask for review; do not treat uncertainty as permission to synthesize |
+
+These are working names, not proven provenance. Missing GPS alone does not
+make media Legacy: a modern camera may omit location or a user may remove it.
+Rich metadata does not prove camera authorship, and the presence of an editor
+tag does not prove a timestamp was manually set. Classify the metadata as a
+whole, with confidence and explainable evidence, not by extension, capture
+year, one missing field, or a guessed device. Backend failures must appear as
+unavailable evidence, not as sparse metadata.
+
+Request this behavior from libumm as
+[U20](libumm-upstream-requests.md#u20--metadata-evidence-classification):
+cross-media canonical datetime and location, precision/offset availability,
+technical capture context, and provenance where libumm can actually establish
+it. libumm owns the analysis; pimio displays its result and uses it as a
+ranking/filter input. Do not implement a local tag-based classifier while
+waiting. Until upstream delivers it, explicit Time Travel and timestamp tools
+remain usable with manual review, without automatic classification.
+
+The Library inspector shows the label, confidence and reasons. Groups of
+Interest combine that evidence with time/location gaps and sequence anomalies
+to suggest reviewable groups. A Legacy label is not itself a repair order;
+Modern exceptions remain repairable after explicit confirmation. Recompute
+classification after metadata changes; the projection is a disposable view,
+not the only record of user-confirmed estimated timestamps.
+
+**Acceptance:** representative photos and videos cover sparse scans, older
+cameras, rich smartphone captures, privacy-stripped location, manually edited
+dates, partial dates, conflicts and missing backends. Check explainability,
+uncertainty and cross-media consistency. Classification and group suggestions
+write nothing; Modern and Unknown items receive no automatic synthesis.
 | Platform codecs differ, so "viewable" differs between machines | Capability is computed where pimio runs and never stored in the library |
 | Labels are read as a quality judgement | Wording explains what the user can do, not what the file is worth |
 | Conversion grows the library | The confirmation shows the space needed ([storage](library-storage-and-history.md#3-what-storage-costs)) |

@@ -7,6 +7,10 @@ The design is complete enough to start the decisions and spikes. The maintainer
 has answered [Q1–Q20](browser-and-library-modes.md#2-maintainer-decisions).
 A [review of how Picasa worked](picasa-review.md) has since refined Browser
 mode.
+Custom sorting is Browser-only; Library mode stays strictly chronological.
+[Time Travel](custom-order.md#52-library-mode-time-travel) and
+[Media Metadata Classification](media-capabilities-and-conversion.md#11-media-metadata-classification)
+extend Increment 9, with classification proposed upstream as U20.
 All of BL0–BL10 ships before 1.0. Verifying the release archives (M7–M8)
 follows this stream: the libumm integration passed
 [three-platform CI](https://github.com/dtmland/pimio/actions/runs/47491359085),
@@ -16,10 +20,10 @@ but the packaged app still needs checking on Linux, Windows, and macOS.
 
 | Increment | Status | What's left |
 | --- | --- | --- |
-| [BL0–BL10 · Browser and Library modes](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) | Designed; not started | Windows and tabs; Browser mode with folders by tree or by date, Picasa-compatible edits, and file commands that carry them; a hand-made order ([#123](custom-order.md)); library import, timeline, and history; capability labels; Picasa import; conversion. Required for 1.0. Needs libumm request U19 and spikes S1–S8. See the [overview](browser-and-library-modes.md). |
+| [BL0–BL10 · Browser and Library modes](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) | Designed; not started | Windows and tabs; Browser mode with folders by tree or by date, Picasa-compatible edits, and file commands that carry them; Browser-only Custom order ([#123](custom-order.md)); library import, strictly chronological timeline, and history; capability labels; Picasa import; conversion. Required for 1.0. Needs libumm request U19 and spikes S1–S8. See the [overview](browser-and-library-modes.md). |
 | [UX0–UX5 · Interface](pimio-v1-implementation.md#interface-stream-ux0ux5) | Designed; not started | One visual system, a standard application frame, selection and commands, the editor, activity and history, and an accessibility pass. BL2 and BL4 build on UX1 and UX2. See the [interface design](interface-design.md). |
 | [M7–M8 · Metadata](pimio-v1-implementation.md#metadata-release-checks-m7-and-m8) | In progress | Verify bundled ExifTool, missing-backend behavior, notices, and source in release archives. Cleanup is done; M8 waits for M7. |
-| [9 · Time and organization](pimio-v1-implementation.md#increment-9--timestamp-repair-and-organization-workflows) | Not started | Batch shifts, redistribution, drag-and-drop ordering, timezone and group suggestions |
+| [9 · Time and organization](pimio-v1-implementation.md#increment-9--timestamp-repair-and-organization-workflows) | Not started | Batch shifts, Browser Apply Order, Library Time Travel with confirmed single/batch datetime edits, timezone and Groups of Interest suggestions; metadata classification awaits libumm U20, without blocking explicit repair |
 | [10 · Video](pimio-v1-implementation.md#increment-10--video-playback-trim-and-scene-suggestions) | Not started | Go beyond thumbnails to playback, trim, export, and scene suggestions |
 | [11 · Location](pimio-v1-implementation.md#increment-11--basic-location) | In progress | The metadata editor accepts coordinates. Add optional maps and verify precision, undo, and round trips. |
 | [12 · Release candidate](pimio-v1-implementation.md#increment-12--resilience-performance-packaging-and-release-candidate) | In progress | Library health, resource limits, performance results, legal review, platform sign-off, and promotion risk decision. Unsigned packaging is in place. |

@@ -40,6 +40,35 @@ a decision to withdraw it. See the [pin](../../cmake/PimioUmm.cmake) and
 | U17 | Resolve canonical conflicts across embedded metadata and sidecars | **Delivered in v0.3.2** ([dtmland/libumm#141](https://github.com/dtmland/libumm/issues/141), closed). | M6 stages a reported candidate; Save calls `resolveConflict` with durability and cancellation, reads back, and commits reported sidecar changes with the original. | Atomic per carrier, not across carriers; Save restores the committed checkout on failure. No new paired sidecar is created by resolution. Tests cover each candidate, unchanged selected values, and rollback/retry. |
 | U18 | Read Picasa `.picasa.ini` metadata keys | **Withdrawn, not filed** (2026-12-31). Proposed for [Browser mode](browser-and-library-modes.md) and [#119](https://github.com/dtmland/pimio/issues/119), then withdrawn when the maintainer decided (Q10) that `.picasa.ini` belongs to pimio, not libumm. | `pimio::picasa` reads stars and the additional read-only data approved in Q20; other keys are preserved ([Browser editing](picasa-browser-editing.md#7-metadata-edits-in-browser-mode)). | None. Recorded so the number is not reused. |
 | U19 | Transfer metadata to a re-rendered file | **Proposed, not filed** (2026-12-31, for Browser Save to Disk). Copy EXIF, IPTC, and XMP from a source file into a newly encoded output (JPEG first). Reset orientation in EXIF and XMP, set the new pixel size, regenerate or remove the embedded thumbnail (it must not show the picture as it was before the edit), add no capture date the source lacked, write durably, and report anything not carried over. ExifTool `-tagsFromFile` and Exiv2 both support copying. | Nothing yet. Today's `ImageRecipeRenderer::exportImage` writes with `QImageWriter` and carries no embedded metadata. | Blocks Save to Disk (BL6), which replaces the user's photo. It would also let Export a Copy and Library exports keep their metadata. Rendering and atomic replacement stay in pimio. |
+| U20 | Metadata evidence classification | **Proposed, not filed** (2027-01-02). Cross-media, explainable Legacy / Modern / Unknown assessment for datetime and location reliability, using metadata as a whole. | Library Groups of Interest and Time Travel repair prioritization; display upstream confidence and reasons. | No local classifier. Classification must not assert camera/manual authorship without evidence, or classify backend failures as Legacy. See the request below. |
+
+## U20 — Metadata evidence classification
+
+Use case: identify media that may need day and sequence repair—scans,
+stripped downloads and uncertain older captures—without encouraging changes
+to reliable modern capture times. The
+[classification design](media-capabilities-and-conversion.md#11-media-metadata-classification)
+defines the provisional labels and their use in Groups of Interest (#122)
+and Library Time Travel.
+
+Ask libumm for a read-only, photo/video-consistent assessment based on canonical
+datetime/location accessors and available technical/provenance evidence:
+
+- a small classification, confidence or uncertainty, and machine-readable
+  reasons with supporting source evidence;
+- explicit missing versus unavailable versus conflicting evidence;
+- datetime precision and offset status, valid location evidence, and capture
+  context where known; missing GPS alone must not imply Legacy;
+- no claim that metadata is camera-authored or manually assigned merely
+  because it is rich, sparse or has an editing-software tag;
+- documented deterministic behavior, versioned analysis semantics, and fixtures
+  covering both media types and the edge cases in the design.
+
+No issue has been filed and no API or delivery release is assumed. Adopt the
+upstream release before enabling automatic classification. Explicit timestamp
+editing can ship independently; missing classification must not become a
+pimio-side workaround. Classification must never write metadata, synthesize a
+time, or silently approve a repair.
 
 ## Backend constraints
 

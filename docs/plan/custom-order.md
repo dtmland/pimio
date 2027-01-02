@@ -13,16 +13,20 @@ each short name stands for, and explains the confidence tags V, S, I, and ?.
 
 ## 1. Summary
 
-- **Custom is a choice in Sort By**, beside Date taken, File name, File date,
-  File type, and File size. In Custom, the user drags a tile, or the whole
+- **Custom is exclusive to Browser mode**, a choice in Sort By beside Date
+  taken, File name, File date, File type, and File size. In Custom, the user drags a tile, or the whole
   selection, to where it belongs, and sees where it will land (#123).
-- **One arrangement for each folder** in Browser mode, and **for each day** in
-  a library. Every tab and window that shows it shows the same order.
+- **One arrangement for each Browser folder.** Every tab and window that
+  shows it shows the same order. Arranging never changes file metadata.
+- **Library mode is strictly chronological**, ordered by capture date and
+  time. It has no Custom sort or stored manual arrangement, even within a day.
+- **Time Travel is Library timestamp editing**, not another sort mode.
+  Dragging previews changes to datetime metadata; confirmation stages them
+  for Save. The chronological order then follows the changed timestamps.
 - **Choosing another sort does not lose it.** Returning to Custom brings the
   arrangement back. In Picasa, sorting overwrote it.
 - **The arrangement belongs to pimio, not to the folder.** Browser mode keeps
-  it in pimio's own data, as Picasa kept its own. A library keeps it in the
-  library, and saves it like any other change.
+  it in pimio's own data, as Picasa kept its own.
 - **Apply Order makes it last.** Writing the order into capture times, or into
   file names, makes it visible to every program. This is the chronological
   workflow #123 describes for scans that have neither dates nor useful names.
@@ -60,13 +64,14 @@ dates.
 
 ### 3.1 A sort choice
 
-Sort By offers Date taken, File name, File date, File type, File size, and
+Browser Sort By offers Date taken, File name, File date, File type, File size, and
 **Custom**. The first five can be ascending or descending. Custom has no
 direction; reversing an arrangement is a command (section 3.4).
 
 Like every sort choice, Custom belongs to the tab
 ([default B1](browser-and-library-modes.md#14-open-questions-and-defaults)).
-The arrangement it shows does not: it belongs to the folder or the day.
+The arrangement it shows does not: it belongs to the Browser folder.
+Library tabs offer no file-based sort or Custom choice.
 
 Pictures can be arranged by hand only in Custom. In any other sort the order
 is decided by the sort, and pimio does not change the sort by itself
@@ -77,9 +82,8 @@ is decided by the sort, and pimio does not change the sort by itself
 | Mode | Container | Why |
 | --- | --- | --- |
 | Browser | A folder | It is the unit Picasa arranged, and the unit a scanner fills. |
-| Library | A day of the timeline. Undated items, and each group of items dated only to a year or a month, form containers of their own. | A library is chronological. Across days the timeline's order stands, and moving a picture to another day is a change of date (section 6.1). |
 
-Two tabs that show the same folder, or the same day, show the same
+Two Browser tabs that show the same folder show the same
 arrangement, in any window.
 
 ### 3.3 How an arrangement starts and changes
@@ -145,14 +149,14 @@ One drag can mean several things. The place where it ends decides which.
 | A folder in the sidebar | Move on the same volume, copy across volumes |
 | A Library tab | Import, after confirmation |
 | Another program | Copy, in the order shown |
-| Another day, in a Library tab | Not a rearrangement: a change of date, which Increment 9 owns. It asks first and shows what will be written. |
+| A day or insertion gap in Library Time Travel | Timestamp-edit preview, not a Browser arrangement (section 5.2). Increment 9 owns it. |
 
 A selection can span folders. Only pictures of the container where the drag
 ends are rearranged; the others are treated as a move to that folder.
 
 ### 4.3 In a sorted view
 
-Outside Custom, no gap opens inside the grid. A drop there shows a short
+In Browser mode outside Custom, no gap opens inside the grid. A drop there shows a short
 message, "These pictures are sorted by date taken. To arrange them by hand,
 switch to Custom", with one action, **Switch to Custom**. pimio never
 switches by itself: #123 asks that users choose the mode explicitly.
@@ -168,8 +172,8 @@ screen reader hears the result, for example "Moved to position 5 of 48".
 ### 4.5 Undo
 
 Each move, each Arrange By command, and Clear Arrangement is one undo step,
-named in the Edit menu ("Undo Move in Order"). In a library, a rearrangement
-is an unsaved change like any other until Save.
+named in the Edit menu ("Undo Move in Order"). Library Time Travel has a
+separate timestamp-edit undo path (section 5.2).
 
 ## 5. Where the arrangement is kept
 
@@ -200,24 +204,50 @@ in order, in its application data folder.
 - **Arrangements whose folder is gone are kept**, since a missing folder may
   be on a drive that is not connected. Preferences can list and remove them.
 
-### 5.2 Library mode: in the library
+### 5.2 Library mode: Time Travel
 
-An arrangement in a library is organization data, so it is durable and
-belongs to the library, not only to the index.
+Library mode has **no arbitrary Custom sorting**. Its timeline always sorts
+by capture datetime, with a stable item-id tie-break for equal values. Undated
+and partly dated items remain explicit groups, not manually ordered lists.
+Time Travel is an opt-in toggle in the Library tile view, delivered in
+Increment 9. Turning it off restores ordinary selection and navigation.
 
-- A rearrangement is an unsaved change. **Save** commits it as one history
-  entry, "Arranged 14 items".
-- Each arranged item carries its place within its day in its record. Decision
-  0012 settles the form. The aim is that moving a few pictures rewrites only
-  their records, at the measured cost of a record-only checkpoint
-  ([storage costs](library-storage-and-history.md#3-what-storage-costs)).
-- Sorting stays in the projection, as
-  [decision 0003](../decisions/0003-settings-and-view-controls.md) requires:
-  Custom orders by day, then place, then the tab's last sorted order.
-- An item whose date changes leaves its day's arrangement and arrives in the
-  new day not arranged.
-- The arrangement travels with the library: through a move, a backup and
-  restore, and promotion.
+- **Inter-day dragging** sets the date portion to the destination day.
+  Preserve the time of day where it is known and fits the intended sequence;
+  otherwise propose a time appropriate to the insertion gap.
+- **Intra-day dragging** proposes times strictly between the new neighbours.
+  It changes time of day, not the assigned calendar day.
+- **Batch dragging** moves the selection as one ordered block, preserving its
+  relative order. Preserve known intervals where they fit; otherwise preview
+  the synthesized sequence. Unselected items are fixed anchors by default.
+- **Preview before mutation.** The gap, ghost tiles and edge scrolling mirror
+  Browser Custom. Label the proposed day and position. A drop opens the old/
+  new timestamp preview, including precision and offset, and writes nothing.
+  Confirm stages one undoable metadata edit; Cancel or Escape changes nothing.
+  Save writes canonical datetime through libumm and commits one history entry.
+  Other Library tabs share confirmed pending edits, not an unconfirmed drag.
+- **Good enough estimates** prioritize the correct day and sequence, not
+  invented accuracy. Mark proposed times as estimated in the preview and
+  retain that provenance in durable edit history, not new embedded tags.
+  Prefer Legacy media needing repair; Modern media requires an explicit
+  override. Unknown classification is not permission to synthesize.
+- **No invented timezone.** Use libumm's datetime helpers and partial precision
+  rules. Ask for a day before refining year/month-only or undated values,
+  and never invent a UTC offset. Resolve the target day in the timeline's
+  stated timezone policy; do not silently change an existing offset.
+- **No room means no silent collateral edits.** Equal neighbours, boundaries
+  at midnight, or insufficient representable precision can leave no gap.
+  Offer a separately confirmed batch redistribution within that day, or
+  refuse with a reason. Never move into another day to make room.
+- **Safe confirmation and undo.** Show every affected item and protected
+  timestamp. Missing writers, conflicts or changed anchors block or replan
+  the batch; never apply a partial sequence silently. Undo before Save
+  restores pending values; history restores exact prior values after Save.
+
+Manual datetime editing, batch shifts and ordered redistribution remain
+available alongside Time Travel. Classification and Groups of Interest guide
+repair, not determine chronology
+([metadata classification](media-capabilities-and-conversion.md#11-media-metadata-classification)).
 
 ## 6. Making the order last
 
@@ -251,14 +281,15 @@ defines it. This design sets what it must do:
 - **It can be undone:** in Browser mode with Undo during the session and
   with Revert afterwards; in a library before Save, and through the item's
   history afterwards.
-- **It works on a folder, a day, or a selection**, in either mode.
+- **It works on a Browser folder or selection.** Library timestamp ordering
+  uses Time Travel and explicit batch redistribution, never a stored Custom
+  arrangement.
 
 Afterwards pimio offers to switch the tab to Date taken and clear the
 arrangement, which is no longer needed.
 
-In a Library tab, dragging a picture to another day is the same kind of
-change for one picture: a new date. Increment 9 delivers it with the same
-preview and confirmation.
+In a Library tab, Time Travel provides the related timestamp-edit workflow
+(section 5.2), with no Custom arrangement to clear.
 
 ### 6.2 Number the file names
 
@@ -285,34 +316,33 @@ BL1a writes down one ordering contract for both sources
 
 - a source says whether it can be arranged, and takes "move these items
   before that one";
-- the folder source applies the arrangement in memory, and the projection
-  source orders by the stored place in SQL;
-- both are tested against the same cases, including items not arranged,
-  items removed, and a selection moved as a unit.
+- only the folder source accepts arrangement commands;
+- the projection source stays chronological and rejects arrangement commands;
+- Time Travel shares drag feedback, but sends a timestamp-edit proposal to
+  the Library editing service, not an arrangement command.
 
-A tab's stored sort state gains Custom, and remembers the last sorted order
-for the items that are not arranged.
+A Browser tab's stored sort state gains Custom, and remembers the last sorted
+order for the items that are not arranged.
 
 ## 9. Delivery
 
 | Step | Delivers |
 | --- | --- |
-| BL1a | Custom in the ordering contract; sources that can be arranged; the same tests for both |
-| BL2 | A tab's sort state includes Custom and is restored |
+| BL1a | Browser-only Custom capability; projection rejects manual arrangements |
+| BL2 | Browser sort state includes Custom and is restored; Library stays chronological |
 | UX2 | The interaction: the drag, the gap and marker, edge scrolling, Escape, the message in sorted views, the Arrange commands, and their announcements, tested against a source that can be arranged |
 | BL4 | Browser mode: the arrangement store in pimio's data, Custom in Browser tabs, Arrange By, Clear Arrangement, and the first-use note |
 | BL6c | Rename, Move, and the folder commands keep arrangements in step; Rename numbers in the order shown; Split Folder Here |
-| BL7b | Library mode: Custom within a day, stored in the library and saved as a history entry |
-| Increment 9 | Apply Order to Capture Times, and dragging to another day, in both modes |
+| BL7b | Strict chronological Library timeline, with explicit undated and partly dated groups |
+| Increment 9 | Browser Apply Order to Capture Times; Library Time Travel and batch datetime repair, with classification guidance |
 
 ## 10. Verification
 
-- **Contract:** the folder source and the projection source give the same
-  order for the same arrangement, with items not arranged, removed, and
-  added.
+- **Contract:** Browser Custom handles items not arranged, removed and added.
+  Library rejects Custom and stays chronological, including equal timestamps.
 - **Durability:** a Browser arrangement survives a restart and Clear Caches.
-  A library arrangement survives Save, reopen, a backup and restore, and a
-  move.
+  Confirmed Library datetime edits survive Save, reopen, backup/restore and
+  move; they are not separate arrangement records.
 - **Sharing:** two tabs on one folder show a move made in either. Switching
   to Date taken and back to Custom restores the arrangement exactly.
 - **Untouched folder:** arranging in Browser mode leaves the folder's tree
@@ -326,6 +356,11 @@ for the items that are not arranged.
 - **Apply Order (Increment 9):** afterwards Date taken order equals the
   arrangement; pictures that already agreed are unchanged; undo restores
   every time.
+- **Time Travel:** inter-day and intra-day single/batch drags preserve the
+  selected order, preview without writing, and update chronology only through
+  confirmed datetime edits. Cancel, missing writers, changed anchors, equal
+  times, midnight boundaries, partial dates and unknown offsets are covered.
+  Modern and Unknown classifications do not silently acquire estimates.
 - **Field Notes:** the feel of the drag on each platform, and, where Picasa
   3.9 exists, a comparison with its drag.
 
@@ -337,8 +372,9 @@ the others in the
 
 - **B22.** Browser mode keeps an arrangement in pimio's own data, not in the
   folder. It is durable, but it does not travel with the folder.
-- **B23.** In a library, Custom arranges pictures within a day. Moving a
-  picture to another day is a change of date.
+- **B23 (maintainer requirement).** Custom is Browser-only. Library mode is
+  strictly chronological; Time Travel changes datetime metadata, never a
+  manual ordering field.
 - **B24.** An arrangement starts with the first move and is seeded from the
   order shown. Files not arranged follow, in the tab's last sorted order.
 

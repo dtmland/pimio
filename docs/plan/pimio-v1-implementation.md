@@ -181,8 +181,8 @@ Two reviewable steps, neither of which changes behaviour.
 - Move path-key normalization and `kindFromExtension` out of the scanner into
   shared code. Write the ordering contract down once, and test the projection's
   SQL and the in-memory sort against the same cases.
-- The contract includes **Custom**: a source says whether it can be arranged
-  and takes "move these items before that one"
+- The contract includes **Browser-only Custom**: the folder source can be
+  arranged; the projection rejects arrangements and stays chronological
   ([custom order](custom-order.md#8-the-tile-layer)). No interface for it yet.
 
 **BL1b, session split**
@@ -204,9 +204,9 @@ Two reviewable steps, neither of which changes behaviour.
   tests pass without changing what they check.
 - Two models sharing a provider do not evict each other's images. An eviction in
   one never turns a tile grey in the other. The total stays within the budget.
-- `tiles.custom_order`: an in-memory source and the projection source give
-  the same order for the same arrangement, with items not arranged, items
-  removed, and a group of items moved as one.
+- `tiles.custom_order`: Browser handles unarranged and removed items and
+  selected blocks; Library rejects Custom and file-based sorts. Shared
+  chronology tests cover stable ties and partial dates.
 - A runtime is created on the first lease and released on the last. Rename,
   move, backup, and restore with two leases suspend and resume both, and both
   views keep their sort and selection. A second process gets the writer-lock
@@ -232,7 +232,8 @@ Two reviewable steps, neither of which changes behaviour.
   first.
 - `workspace.json` records windows (with geometry and panel sizes, moved back
   onto a visible screen if needed), their tabs, and the Browser roots. A
-  tab's sort state can be Custom. Only each window's active
+  Browser tab's sort state can be Custom; Library stays chronological.
+  Only each window's active
   tab starts work on restore. A missing or locked library keeps its tab, with
   an explanation.
 - pimio's own files are written atomically. Quit asks only when work is
@@ -360,8 +361,8 @@ anything into a user's folder.
   returns keeps its arrangement
   ([the full list](custom-order.md#10-verification)).
 - Every open and drop case in the design has a defined result.
-- Both modes give the same order for every sort key, including ties in
-  descending order.
+- Both modes agree on shared chronological cases and stable ties. Browser
+  file-based sorts and Custom are absent from Library tabs.
 
 **Field Notes:**
 
@@ -628,10 +629,10 @@ Three steps, following
 - Timeline navigation (years, months, days, Undated, jump to a date) with the
   partial-date rule, replacing the folder tree in Library tabs.
 - A date-range filter beside the search and filters UX2 delivered.
-- [Custom order](custom-order.md#52-library-mode-in-the-library) within a
-  day, and within Undated and each partly dated group. The arrangement is
-  stored in the library, is an unsaved change until Save, and is one history
-  entry.
+- Strict chronological capture-datetime order, with stable equal-time ties.
+  No Custom or file-based sorting, including Undated and partly dated groups.
+  [Time Travel](custom-order.md#52-library-mode-time-travel) follows in
+  Increment 9, using datetime edits rather than stored positions.
 
 **BL7c, item versions and history**
 
@@ -665,9 +666,9 @@ Three steps, following
 - Dropping files, folders, mixed items, and nested libraries.
 - `projection.timeline`: full, year-only, year-month, and missing dates; time
   zones near midnight; an empty library.
-- A library arrangement survives Save, reopening, a backup and restore, and
-  a move. An item whose date changes arrives in its new day not arranged.
-  The projection orders Custom as the in-memory source does.
+- Library offers no Custom sort or arrangement field. Metadata datetime
+  changes move items chronologically into the appropriate day or partial-date
+  group, and that order survives reopen, backup/restore and move.
 - `lore.item_versions`: after metadata is written into an item, Export
   Original yields the imported bytes exactly and changes nothing in the
   library. Revert to Original with "discard metadata changes" makes those
@@ -1045,7 +1046,7 @@ verifying the libumm transition:
 
 **Deliverables**
 
-- Batch timestamp shifts, ordered redistribution, drag/drop reordering, and
+- Batch timestamp shifts, ordered redistribution, Library Time Travel, and
   confidence-bearing timezone suggestions.
 - Capture time is libumm's canonical `dateCreated`, read and written through
   the same cross-media accessor for photos and videos. pimio respects libumm's
@@ -1056,10 +1057,29 @@ verifying the libumm transition:
 - Related-time/location group suggestions that never modify metadata silently.
 - **Apply Order to Capture Times** is the ordered redistribution. It works
   from a [custom order](custom-order.md#61-apply-order-to-capture-times)
-  (#123): afterwards the Date taken order equals the arrangement, pictures
+  (#123) in Browser mode: afterwards Date taken order equals the arrangement, pictures
   whose times already agreed are untouched, and every old and new time is
-  shown before anything is written. Dragging a picture to another day in a
-  Library tab is the same change for one picture.
+  shown before anything is written. Library mode has no Custom arrangement.
+- **Time Travel** is an opt-in Library tile edit toggle. Single/batch
+  inter-day drags change the date; intra-day drags propose times between
+  neighbours. Selected items stay in relative order. Preview old/new values,
+  precision, offsets, estimated values and protected anchors; Confirm stages
+  one undoable datetime edit and Save commits it through libumm and Lore.
+  Cancel writes nothing. Manual editing and batch shifts remain available.
+  Follow the [estimation and safety rules](custom-order.md#52-library-mode-time-travel):
+  preserve reliable times where possible, prioritize day and sequence, never
+  invent an offset or move across midnight to create space, and require
+  explicit consent to widen partial-date precision or redistribute anchors.
+- **Media Metadata Classification**, via proposed libumm U20, provides
+  provisional Legacy / Modern / Unknown labels, confidence and evidence
+  ([design](media-capabilities-and-conversion.md#11-media-metadata-classification)).
+  It guides Groups of Interest (#122) and Time Travel review. Legacy media
+  needing repair is the focus; Modern times are protected by default and
+  Unknown does not authorize synthesis. No local classifier; explicit repair
+  can ship before upstream classification, without automatic guidance.
+- Preserve user-confirmed estimated-time provenance in durable edit history,
+  not new metadata tags. Recompute the disposable classification view after
+  metadata changes.
 - A batch shift keeps the two modes of Picasa's Adjust Date and Time, by an
   amount or to one time (dialogs §6.1), beside the order mode. The command
   is in the Picture menu and the tile's menu, not only under Tools.
@@ -1078,11 +1098,20 @@ verifying the libumm transition:
 
 - Table-driven tests cover DST gaps/folds, leap days, missing zones, ambiguous
   locations, mixed selections, undo-before-save, and reload-after-save.
-- Apply Order: the Date taken order afterwards equals the arrangement, in a
-  folder and in a library day; pictures that already agreed are unchanged; a
+- Apply Order: the Date taken order afterwards equals the Browser folder
+  arrangement; pictures that already agreed are unchanged; a
   year-only date is explained, not widened; undo restores every time.
 - QML interaction tests verify preview, confirmation, cancellation, and
   accessibility of uncertainty messages.
+- Time Travel covers photo/video single and batch drags within and across
+  days; selected order, fixed anchors, equal times, insufficient precision,
+  midnight boundaries, partial dates, absent offsets and unavailable writers.
+  Failed or cancelled plans change nothing; confirmed edits update strict
+  chronology across tabs, survive Save/reopen and undo exactly.
+- Classification fixtures cover Legacy, Modern and Unknown, absent GPS in
+  otherwise rich captures, stripped/manual metadata, conflicts and missing
+  backends. Suggestions write nothing and do not silently synthesize Modern
+  or Unknown timestamps. Until U20 lands, no automatic label is inferred.
 
 ## Increment 10 — Video Playback, Trim, and Scene Suggestions
 

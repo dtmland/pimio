@@ -46,9 +46,15 @@ of BL0–BL10 ships before 1.0** (design question Q6).
 - [Folders are listed](browser-folders.md) as a tree or by date, and a folder
   can be shown with everything below it as one scroll, as in Picasa. A
   [review](picasa-review.md) records what pimio takes from Picasa.
-- Pictures can be put in a [hand-made order](custom-order.md), in a folder or
-  within a day of a library, and that order can be written into their
-  capture times.
+- Browser folders support metadata-independent [Custom order](custom-order.md).
+  Library mode is strictly chronological, with no Custom sorting. Time Travel
+  (Increment 9) stages datetime changes through single/batch tile drags within
+  or across days, after preview and confirmation. Explicit timestamp tools
+  remain available alongside it.
+- [Media Metadata Classification](media-capabilities-and-conversion.md#11-media-metadata-classification)
+  proposes small Legacy / Modern / Unknown labels via libumm U20. It guides
+  Groups of Interest and repair of uncertain dates, not automatic changes to
+  reliable modern metadata.
 - A pimio library is a folder named `<name>.pimio` and is a distinct object.
   Browser mode does not scan into it, offers to open it, and never edits files
   inside it.
@@ -303,8 +309,9 @@ platforms, regardless of patent concerns
    library adds one history entry and can be cancelled or interrupted without
    leaving a partial import. After an edit saved in Picasa is imported, or an
    item is converted, its original can still be restored and exported.
-   Pictures arranged by hand keep that order, and it can be written into
-   their capture times.
+   Browser pictures arranged by hand keep that order without metadata writes.
+   Library stays chronological; Time Travel changes order only through
+   confirmed datetime edits, with cancellation and exact undo.
 9. *(Proposed.)* The interface passes its checklist on each platform: it can
    be used from the keyboard alone, every control is named for screen readers,
    light and dark themes both work, and menus, shortcuts, and dialogs follow

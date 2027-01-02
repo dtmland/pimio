@@ -22,8 +22,9 @@ companion page for each related topic.
   well as in a tree, one continuous scroll through them, and commands that
   move a picture together with its edits. A [review](picasa-review.md) of how
   Picasa worked records what pimio adopts and what it leaves out.
-- **Pictures can be put in a hand-made order** in both modes, and that order
-  can be written into their capture times ([custom order](custom-order.md)).
+- **Browser Custom sorting** arranges files without changing metadata.
+  **Library mode stays strictly chronological**; opt-in Time Travel stages
+  confirmed datetime edits to change that order ([design](custom-order.md)).
 - **Library mode** is the managed, Lore-backed library pimio has today, plus
   what it lacks: import, a timeline, search, and a usable history.
 - Moving between modes is always explicit and opens or focuses a tab.
@@ -45,7 +46,7 @@ companion page for each related topic.
 | Folders in Browser mode | [Browsing folders](browser-folders.md) | [#117](https://github.com/dtmland/pimio/issues/117) | BL4 |
 | Editing in Browser mode | [Picasa-compatible editing](picasa-browser-editing.md) | [#118](https://github.com/dtmland/pimio/issues/118) | BL5, BL6 |
 | Moving, renaming, and copying in Browser mode | [Files and folders in Browser mode](browser-file-operations.md) | [#118](https://github.com/dtmland/pimio/issues/118) | BL5, BL6c |
-| A hand-made order | [Custom order](custom-order.md) | [#123](https://github.com/dtmland/pimio/issues/123) | BL1a, UX2, BL4, BL7b, Increment 9 |
+| Browser Custom and Library Time Travel | [Custom order](custom-order.md) | [#123](https://github.com/dtmland/pimio/issues/123) | BL1a, UX2, BL4, BL7b, Increment 9 |
 | Library storage, import, and history | [Library storage and history](library-storage-and-history.md) | [#120](https://github.com/dtmland/pimio/issues/120) | BL7 |
 | Importing Picasa folders | [Picasa library import](picasa-library-import.md) | [#119](https://github.com/dtmland/pimio/issues/119) | BL9 |
 | Capability labels and conversion | [Media capabilities and format conversion](media-capabilities-and-conversion.md) | [#121](https://github.com/dtmland/pimio/issues/121) | BL8, BL10 |
@@ -103,7 +104,7 @@ exactly one window and one library. The interface has its own
 | The tile model is tied to the library database. | `MediaLibraryModel::setDatabase` and `setDurableStore` (`media_library_model.h:65-66`). | Add a source interface so a folder can feed the same model. |
 | One image provider, keyed by media id. | The model owns eviction ([0004](../decisions/0004-progressive-scan-and-thumbnail-retention.md)). | Two models sharing it would evict each other's images. Give each model its own URL namespace and share one budget. |
 | Thumbnails ignore edit recipes. | Nothing in `src/thumbnail` or `src/browser` reads a recipe. `MediaRequest` has only an integer `recipeRevision`. | Rotated or cropped items show unedited tiles in both modes (BL5). |
-| Order is one of five sort keys, computed by the database. | `ProjectionDatabase::SortKey` (`projection_database.h:114`); [decision 0003](../decisions/0003-settings-and-view-controls.md#sort-keys). | A hand-made order needs a sixth choice and a source that can be arranged (BL1a; [custom order](custom-order.md#8-the-tile-layer)). |
+| Order is one of five sort keys, computed by the database. | `ProjectionDatabase::SortKey` (`projection_database.h:114`); [decision 0003](../decisions/0003-settings-and-view-controls.md#sort-keys). | Browser gains Custom; Library UI restricts ordering to capture datetime (BL1a; [tile contract](custom-order.md#8-the-tile-layer)). |
 | Export drops embedded metadata. | `ImageRecipeRenderer::exportImage` writes with `QImageWriter`. | Save to Disk needs libumm metadata transfer ([U19](libumm-upstream-requests.md#request-status)). |
 | One FIFO thread serves every libumm call. | `UmmWorker` (`umm_worker.h:40,53`). | Bulk Browser reads can delay an interactive read. Spike S2 measures it. |
 | Watching is recursive and goes through the durable job queue. | `watchRecursively` (`qt_directory_watch_adapter.h:64`); `WatchService` needs a `JobQueue`. | Browser mode needs a non-recursive watch with no jobs. |
@@ -121,7 +122,8 @@ exactly one window and one library. The interface has its own
 | Mode | Browser or Library. |
 | Browser root | A top-level folder in the sidebar: the start folder, or any folder the user has opened. Roots are remembered, and can be removed. |
 | Folder index | pimio's cache of what it found in folders: the folders under each root, and each file's size, dates, and kind. Disposable. |
-| Arrangement | The hand-made order of one folder, or of one day in a library ([custom order](custom-order.md)). |
+| Arrangement | The metadata-independent hand-made order of one Browser folder ([custom order](custom-order.md)). Never a Library ordering field. |
+| Time Travel | Library-only tile edit mode: drag to preview and confirm datetime changes, with strict chronology preserved. |
 | Library directory | A folder that the library probe recognizes as a pimio library (section 6.5). Shown as one object, never as an ordinary folder. |
 | Library runtime | Everything needed to work with one open library: store, projection, job queue, importer, thumbnails, unsaved edits. At most one per library per process. |
 | Item | One photo or video in a library, with a stable id. Its bytes may be replaced; its identity does not change. |
@@ -169,7 +171,7 @@ The folder side is detailed in [Browsing folders](browser-folders.md).
 - **Content.** The media in the selected folders. Several folders can be
   selected; each gets a header, which carries the folder's own menu. Include
   Subfolders adds every folder below them, for one continuous scroll. Sorting
-  uses the same keys as Library mode, and Custom shows the folder's
+  offers file-based keys and Date taken; Custom shows the folder's
   [hand-made order](custom-order.md). Capture-time order arrives once
   metadata has been read; until then the view stays in file-date order with a
   "sorting" indicator, and re-sorts once with the selected tile kept in view.
@@ -204,8 +206,15 @@ The folder side is detailed in [Browsing folders](browser-folders.md).
 - **Timeline** instead of a folder tree. Years, months, and days with counts;
   jump to a date; an "Undated" group. Dates known only to the year or month go
   in their own group at that level, never in an invented day.
-- **Custom order** arranges pictures by hand within a day, and is saved with
-  the library ([custom order](custom-order.md#52-library-mode-in-the-library)).
+- **Strict chronology.** Capture date and time alone determine Library order,
+  with a stable tie-break; there is no Custom sorting, even within a day.
+- **Time Travel** (Increment 9) changes datetime through confirmed tile drags,
+  within or across days, for one item or a selection
+  ([design](custom-order.md#52-library-mode-time-travel)).
+- **Metadata classification** guides Time Travel and Groups of Interest:
+  provisional Legacy, Modern and Unknown labels, provided by libumm U20,
+  with confidence and reasons, not automatic repairs
+  ([design](media-capabilities-and-conversion.md#11-media-metadata-classification)).
 - **Search** covers the whole library.
 - **History.** Each item lists its earlier states, with Revert to Original and
   Export Original. The library lists recent operations, with Undo Import.
@@ -260,7 +269,8 @@ operation applies to a particular file is decided by its
 | Move, rename, delete, split a folder; folder commands | yes, carrying the picture's Picasa data ([files and folders](browser-file-operations.md)) | Remove from Library |
 | Export a copy, at a chosen size | yes ([Export a Copy](browser-file-operations.md#6-export-a-copy)) | yes, recorded as a derivative |
 | Search and filter | the folders shown | the whole library |
-| Custom order (#123) | yes: one arrangement for each folder, kept by pimio | yes: within a day, kept in the library |
+| Custom order (#123) | yes: one arrangement for each folder, kept by pimio; metadata unchanged | no: strictly chronological |
+| Time Travel datetime editing | no: Apply Order is a separate timestamp command | yes: confirmed single/batch drags within or across days |
 | Timestamp repair (Increment 9), including Apply Order to Capture Times | yes, once BL6 is done | yes |
 | Location (Increment 11) | yes | yes |
 | Video trim (Increment 10) | as a recipe, once Picasa's trim unit is verified | as a recipe |
@@ -311,9 +321,10 @@ The names are proposals; BL0 settles them.
 ### 6.2 Tiles
 
 - `MediaListSource` gives the row count, the item at each row, the order, and
-  change signals. Both sources follow one ordering contract: the same keys,
-  case-insensitive names, and an ascending tie-break on descending sorts. Tests
-  check the projection's SQL and the in-memory sort against the same cases.
+  change signals. The contract declares mode-specific choices: Browser offers
+  file-based sorts and Custom; Library offers strict capture chronology with
+  a stable item-id tie-break. Tests check shared chronological cases in SQL
+  and memory, and reject Browser-only choices in Library mode.
 - Decision 0004's retention rule stays inside each model. A single process-wide
   budget caps all models together; inactive tabs release their images and
   re-request them when activated. With today's 512-image limit per model, the
@@ -322,8 +333,8 @@ The names are proposals; BL0 settles them.
   every open tab.
 - Edit-aware tiles: thumbnails render through the recipe renderer, and the cache
   key includes the recipe digest. This fixes stale tiles in Library mode too.
-- Custom order joins the same contract: a source says whether it can be
-  arranged, and takes "move these items before that one"
+- Browser Custom joins the contract: only a folder source can be arranged
+  and take "move these items before that one"; the projection rejects it
   ([custom order](custom-order.md#8-the-tile-layer)).
 - A tile does not wait blank when another size of its thumbnail is at hand.
   It shows that one, scaled, until the right size arrives. Picasa's four
@@ -452,7 +463,7 @@ summary:
 | The journal of Browser operations in progress, and the hashes of the files and sidecars pimio wrote | pimio's application data folder | Durable | Never in the user's folders. Used to finish or undo an interrupted Save to Disk, Revert, move, or rename; to let Revert remove a sidecar pimio created; and to know whether a saved file is still as pimio left it. |
 | Browser thumbnails and the folder index | Global cache folder, size-limited | Disposable | Removed by Clear Caches. An entry is checked when it is read, and dropped if it is damaged. |
 | Browser edits and originals | `.picasa.ini` and `.picasaoriginals` in the user's folders | The user's files | Written only when the user edits |
-| Library items, their bytes, import records, history, arrangements | Lore, inside `<name>.pimio` | Durable, with the library | [Layout](library-storage-and-history.md#2-what-a-library-is-on-disk) |
+| Library items, their bytes, import records, history, confirmed timestamp-estimation provenance | Lore, inside `<name>.pimio` | Durable, with the library | No manual arrangements. [Layout](library-storage-and-history.md#2-what-a-library-is-on-disk) |
 | A library's conversion targets | Lore, with the library | Durable, with the library | They travel with it |
 | A running import's or conversion's prepared files | `<name>.pimio/import/<id>/`, outside the Lore store | Temporary | Removed when the job ends, or by recovery |
 | Library projection, job queue, thumbnails, working copies for processing | Per library id, in the user's data and cache folders | Disposable | Rebuildable from the library |
@@ -491,7 +502,7 @@ steps.
 | BL6c | Files and folders in Browser mode: move, rename, delete, split, and the folder commands | BL5 |
 | UX3 | Editor | UX2; delivered with BL5 and BL6 |
 | BL7a | Library import | BL3, UX2, spike S5 |
-| BL7b | Timeline, and custom order within a day | BL7a |
+| BL7b | Strict chronological timeline, no Custom sort | BL7a |
 | BL7c | Item versions and history | BL7a, spike S6 |
 | UX4 | Activity, import, and history interface | UX2; delivered with BL7 |
 | BL8 | Capability labels and per-mode operations | BL4a, BL7a |
@@ -561,7 +572,7 @@ BL0–BL10 with no release assigned.
 | 0009 Windows, tabs, fixed modes, workspace state (revises 0003) | BL0 |
 | 0010 Browser mode: identity, roots, what discovery does not enter, the folder index, durable and disposable stores, write invariants | BL0 |
 | 0011 Library probe, directory boundary, and the `.pimio` suffix | BL3 |
-| 0012 Library storage and history: commit on import, one checkpoint per import, operations, the item model, how an arrangement is stored (revises 0004 for imports; builds on 0005) | BL0, after S5 and S6 |
+| 0012 Library storage and history: commit on import, one checkpoint per import, operations, the item model, datetime edits and estimation provenance (revises 0004 for imports; builds on 0005) | BL0, after S5 and S6 |
 | 0013 Picasa-compatible persistence, undo, and stars: what counts as an edit, crop entries, what blocks Save to Disk, the JPEG quality; amends 0007 (Q4, Q5, Q13) and 0008 (Q10) | BL0, before BL5 |
 | 0014 Capability labels, what makes a file Preferred and a format a target, the codecs chosen (Q18), and conversion, including on import (Q17) | BL8, BL10 |
 | 0015 Interface foundation: control style, theme, tokens, icons | UX0 |
@@ -676,8 +687,9 @@ Decision 0013 records the widened exception to decision 0008.
   not in the folder. It is durable, but it does not travel with the folder;
   Apply Order writes it into capture times or names
   ([custom order](custom-order.md#5-where-the-arrangement-is-kept)).
-- **B23.** In a library, Custom arranges pictures within a day. Moving a
-  picture to another day is a change of date, which Increment 9 owns.
+- **B23 (maintainer requirement).** Custom is Browser-only. Library mode is
+  strictly chronological; Time Travel changes datetime metadata, never
+  arbitrary order. Increment 9 owns its confirmation and timestamp writes.
 - **B24.** An arrangement starts with the first move, from the order then
   shown. Files not yet arranged follow, in the tab's last sorted order.
 - **B25.** The sidebar starts as a tree. The list by date, which was Picasa's
@@ -699,8 +711,8 @@ Decision 0013 records the widened exception to decision 0008.
 
 | Issue | Relationship |
 | --- | --- |
-| [#123](https://github.com/dtmland/pimio/issues/123) Custom tile ordering | Designed in [Custom order](custom-order.md), for both modes. `.picasa.ini` holds no manual order (ini §5.4, §8). Picasa kept it in its own database (pmp-tables §5.6), so a folder's order kept in pimio's own data follows Picasa. In a library the order is within a day and is saved with the library. Increment 9 writes an order into capture times. |
-| [#122](https://github.com/dtmland/pimio/issues/122) Groups of interest | Library-only (section 5.5). It reads [working copies](media-capabilities-and-conversion.md#5-advanced-processing-does-not-force-conversion), not converted originals. |
+| [#123](https://github.com/dtmland/pimio/issues/123) Custom tile ordering | Browser-only [Custom order](custom-order.md). `.picasa.ini` holds no manual order (ini §5.4, §8); Picasa used its database (pmp-tables §5.6). Library stays chronological; Increment 9 Time Travel changes timestamps through confirmed drags. |
+| [#122](https://github.com/dtmland/pimio/issues/122) Groups of interest | Library-only (section 5.5). Uses libumm U20 [metadata classification](media-capabilities-and-conversion.md#11-media-metadata-classification) to prioritize review, never silently repair. Processing reads [working copies](media-capabilities-and-conversion.md#5-advanced-processing-does-not-force-conversion), not converted originals. |
 | [#124](https://github.com/dtmland/pimio/issues/124) Add-ons manager | Capabilities can later report "requires an add-on". |
 | [#125](https://github.com/dtmland/pimio/issues/125) Future server | Tabs refer to libraries by id; the registry keeps the `LibraryService` shape; the item model allows an item whose bytes are not local. |
 | [#126](https://github.com/dtmland/pimio/issues/126) Timezone reconstruction | Feeds Increment 9, which follows BL6a and BL7c. |
