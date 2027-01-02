@@ -396,6 +396,13 @@ to suggest reviewable groups. A Legacy label is not itself a repair order;
 Modern exceptions remain repairable after explicit confirmation. Recompute
 classification after metadata changes; the projection is a disposable view,
 not the only record of user-confirmed estimated timestamps.
+The inspector and Groups of Interest separately annotate known pimio estimates
+from durable history. This is edit provenance, not a local reclassification:
+an upstream Modern label does not turn a known estimate into camera evidence.
+Time Travel consults both and never treats estimates as reliable fixed anchors
+solely because they are now precise. Before U20 is available, Groups of Interest
+can use existing time/location review signals but show classification as
+unavailable, not invent a Legacy label.
 
 **Acceptance:** representative photos and videos cover sparse scans, older
 cameras, rich smartphone captures, privacy-stripped location, manually edited

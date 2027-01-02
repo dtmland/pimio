@@ -69,6 +69,9 @@ upstream release before enabling automatic classification. Explicit timestamp
 editing can ship independently; missing classification must not become a
 pimio-side workaround. Classification must never write metadata, synthesize a
 time, or silently approve a repair.
+libumm cannot infer pimio's own estimate history from a precise timestamp.
+pimio displays that durable provenance separately and uses it to keep known
+estimates distinguishable from reliable capture evidence.
 
 ## Backend constraints
 

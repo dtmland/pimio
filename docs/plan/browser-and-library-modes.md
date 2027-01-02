@@ -208,6 +208,8 @@ The folder side is detailed in [Browsing folders](browser-folders.md).
   in their own group at that level, never in an invented day.
 - **Strict chronology.** Capture date and time alone determine Library order,
   with a stable tie-break; there is no Custom sorting, even within a day.
+  The proposed calendar-local default groups by the recorded date, not the
+  computer's timezone; BL0 settles it in decision 0012.
 - **Time Travel** (Increment 9) changes datetime through confirmed tile drags,
   within or across days, for one item or a selection
   ([design](custom-order.md#52-library-mode-time-travel)).

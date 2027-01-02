@@ -177,7 +177,7 @@ a test enforces that.
 | --- | --- | --- | --- |
 | Menu bar | Every command | In the window on Windows and Linux; the system menu bar on macOS, which Qt 6.8 provides natively | Native menu bar (gui/menus) |
 | Tab strip | One tab per view, with a mode icon | [Windows and tabs](browser-and-library-modes.md#51-windows-and-tabs) | A tab bar for collage and movie projects only (gui/library-window §2.1; gui/keyboard-shortcuts §4.4) |
-| Toolbar | Back and forward; where you are; search and filters; sort; thumbnail size; inspector switch | Fixed height. Commands for the selection are not here; they are in menus and the inspector. | Top bar, 35 px (gui/library-window §2.1) |
+| Toolbar | Back and forward; where you are; search and filters; Browser sort or Library Time Travel toggle; thumbnail size; inspector switch | Fixed height. Commands for the selection are not here; they are in menus and the inspector. | Top bar, 35 px (gui/library-window §2.1) |
 | Sidebar | Browser: folders, as a tree or as a list by date. Library: timeline. | Resizable, collapsible, remembered per window | Folder list, 240 px with a splitter, flat by default (gui/library-window §2.3, §5.5) |
 | Content | Grid, Viewer, or Editor | Fills the rest | Lightbox, and a separate edit view |
 | Inspector | About the selection: information, metadata, history | Resizable, collapsible; a shortcut shows and hides it | Right drawer: People, Places, Tags, Properties (gui/right-drawer) |
@@ -351,7 +351,7 @@ The specification does not describe how Picasa's own drag looked, so this
 follows #123. A Field Note compares the two where Picasa 3.9 is installed.
 
 **Library Time Travel** (Increment 9) reuses the drag ghost, insertion marker,
-edge scrolling and keyboard equivalents, but never enables Custom sorting.
+edge scrolling and accessibility feedback, but never enables Custom sorting.
 Its toggle makes a drag propose datetime edits. A day-group drop proposes a
 date change; an insertion within a day proposes times between neighbours.
 Multi-selection is one ordered block. The preview labels estimated values
@@ -366,8 +366,9 @@ and reasons when available. Groups of Interest can highlight candidates for
 review, without auto-writing timestamps. Legacy repair is the focus; Modern
 timestamps are protected by default, and Unknown requires review
 ([classification](media-capabilities-and-conversion.md#11-media-metadata-classification)).
-Accessible keyboard commands choose a day or an insertion position and open
-the same timestamp preview as a drag.
+Separate Propose Earlier/Later and Propose Day… keyboard commands choose a
+datetime gap or day and open the same timestamp preview as a drag. These are
+not Browser Arrange commands or stored positions.
 
 ## 7. Viewer and editor
 
@@ -453,7 +454,7 @@ and Help (gui/menus §2.1). pimio keeps that shape, without Create:
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All, Select None, Invert Selection, Select Starred, Restore Selection, Find…, Preferences… |
 | View | Grid, Viewer, Editor; thumbnail size; Browser-only Sort By ▸ (including Custom); Library-only Time Travel (Increment 9), with strict chronological order; Group By ▸; Thumbnail Caption ▸; Folder List ▸ (Tree, By Date); Include Subfolders; Refresh; Sidebar, Inspector, Filmstrip; Full Screen |
 | Folder (Browser tabs) or Library (Library tabs) | Browser: Select All in Folder, Arrange By ▸, Save Folder to Disk, New Folder…, Rename Folder…, Move Folder…, Move Folder to Trash, Reveal, Import into Library ▸, Create Library from This Folder, Remove from Sidebar. Library: Import ▸, Rename…, Move…, Back Up…, Restore…, Close Library. |
-| Picture | Open, Open in Default Program, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, Adjust Date and Time… (Increment 9), Browser-only Arrange ▸, Library Time Travel position/date commands (Increment 9), Rename…, Move to Folder…, Copy to Folder…, Move to New Folder…, Split Folder Here…, Convert…, Reveal in File Manager, Reveal Original, Copy Path, Move to Trash or Remove from Library, Information |
+| Picture | Open, Open in Default Program, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, Adjust Date and Time… (Increment 9), Browser-only Arrange ▸, Library Time Travel Propose Earlier/Later and Propose Day… (Increment 9), Rename…, Move to Folder…, Copy to Folder…, Move to New Folder…, Split Folder Here…, Convert…, Reveal in File Manager, Reveal Original, Copy Path, Move to Trash or Remove from Library, Information |
 | Tools | Metadata Setup, Clear Caches, Library Health, Activity |
 | Window (macOS) | The platform's window list |
 | Help | Keyboard Shortcuts, pimio Help, Report a Problem, About pimio |

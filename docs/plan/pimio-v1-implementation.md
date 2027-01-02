@@ -81,7 +81,7 @@ Rules for the whole stream:
   [open questions](browser-and-library-modes.md#14-open-questions-and-defaults),
   including Q20.
   Final component names.
-- U19 filed with libumm and its status kept in the
+- U19 and proposed classification request U20 filed with libumm, with status in the
   [upstream tracker](libumm-upstream-requests.md).
 - **S1, two libraries in one process.** Open two `LoreDurableStore`s, each with
   a projection and dispatcher. Commit to both at once and in turn, then close
@@ -631,6 +631,7 @@ Three steps, following
 - A date-range filter beside the search and filters UX2 delivered.
 - Strict chronological capture-datetime order, with stable equal-time ties.
   No Custom or file-based sorting, including Undated and partly dated groups.
+  Use the proposed calendar-local policy recorded by BL0 in decision 0012.
   [Time Travel](custom-order.md#52-library-mode-time-travel) follows in
   Increment 9, using datetime edits rather than stored positions.
 
@@ -1079,7 +1080,13 @@ verifying the libumm transition:
   can ship before upstream classification, without automatic guidance.
 - Preserve user-confirmed estimated-time provenance in durable edit history,
   not new metadata tags. Recompute the disposable classification view after
-  metadata changes.
+  metadata changes, but annotate known estimates separately so a Modern label
+  does not make them reliable capture evidence. Without U20, explicit reviewed
+  Time Travel remains available and Groups of Interest omit classification.
+- Share confirmed pending datetime values through the Library runtime overlay;
+  re-sort and re-group by effective datetime, never manual positions. Keyboard
+  Propose Earlier/Later and Propose Day… follow the drag confirmation path.
+  BL0 records the calendar-local grouping policy in decision 0012.
 - A batch shift keeps the two modes of Picasa's Adjust Date and Time, by an
   amount or to one time (dialogs §6.1), beside the order mode. The command
   is in the Picture menu and the tile's menu, not only under Tools.

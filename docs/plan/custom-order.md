@@ -229,12 +229,18 @@ Increment 9. Turning it off restores ordinary selection and navigation.
 - **Good enough estimates** prioritize the correct day and sequence, not
   invented accuracy. Mark proposed times as estimated in the preview and
   retain that provenance in durable edit history, not new embedded tags.
-  Prefer Legacy media needing repair; Modern media requires an explicit
-  override. Unknown classification is not permission to synthesize.
+  Prefer Legacy media needing repair. For Modern media, the same confirmation
+  explicitly warns that reliable-looking times will change. Unknown or
+  unavailable classification permits explicit repair after the user reviews
+  and confirms the estimates, but never automatic synthesis or selection.
+  Classification is not a prerequisite for this user-directed workflow.
 - **No invented timezone.** Use libumm's datetime helpers and partial precision
   rules. Ask for a day before refining year/month-only or undated values,
-  and never invent a UTC offset. Resolve the target day in the timeline's
-  stated timezone policy; do not silently change an existing offset.
+  and never invent a UTC offset. The proposed timeline default groups by the
+  calendar date recorded in capture datetime and orders by its local date/time,
+  not the computer's timezone or a UTC-converted day. Unknown offsets stay
+  unknown; existing offsets remain visible and unchanged. BL0 records this
+  calendar-local policy, including partial-date groups, in decision 0012.
 - **No room means no silent collateral edits.** Equal neighbours, boundaries
   at midnight, or insufficient representable precision can leave no gap.
   Offer a separately confirmed batch redistribution within that day, or
@@ -248,6 +254,16 @@ Manual datetime editing, batch shifts and ordered redistribution remain
 available alongside Time Travel. Classification and Groups of Interest guide
 repair, not determine chronology
 ([metadata classification](media-capabilities-and-conversion.md#11-media-metadata-classification)).
+Keyboard-only Time Travel uses separate **Propose Earlier/Later** and
+**Propose Day…** commands, not Browser Arrange commands. They choose a target
+gap or day and open the same old/new datetime preview and confirmation.
+
+Confirmed pending datetime edits are shared by the Library runtime. Its
+pending-value overlay merges with projection rows and re-sorts/re-groups by
+effective capture datetime, including day boundaries; there is no positional
+override. Undo removes the overlay values. Save replaces them with committed
+metadata/projection values without changing the order. Unconfirmed drag
+ghosts are local to the initiating tab and never alter another tab's order.
 
 ## 6. Making the order last
 
@@ -360,14 +376,17 @@ order for the items that are not arranged.
   selected order, preview without writing, and update chronology only through
   confirmed datetime edits. Cancel, missing writers, changed anchors, equal
   times, midnight boundaries, partial dates and unknown offsets are covered.
-  Modern and Unknown classifications do not silently acquire estimates.
+  Modern and Unknown classifications do not silently acquire estimates;
+  explicit reviewed repair also works when classification is unavailable.
+  Keyboard proposals follow the same confirmation path, and the pending
+  overlay and committed projection give identical chronology.
 - **Field Notes:** the feel of the drag on each platform, and, where Picasa
   3.9 exists, a comparison with its drag.
 
 ## 11. Defaults and unknowns
 
-These defaults are used unless the maintainer objects. They are listed with
-the others in the
+B22 and B24 are defaults used unless the maintainer objects; B23 is a strict
+maintainer requirement. They are listed with the others in the
 [overview](browser-and-library-modes.md#14-open-questions-and-defaults).
 
 - **B22.** Browser mode keeps an arrangement in pimio's own data, not in the
