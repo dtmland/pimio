@@ -135,7 +135,9 @@ processing and stay compatible.
 - **What is left alone.** Every Preferred file, whatever its age, size, or
   codec. Preferred does not mean newest: a JPEG is Preferred, and re-encoding
   a good file into a newer codec would lose quality to save space. Files that
-  rule 7 refuses are imported as they are and listed in the summary.
+  already match the selected target, including non-Preferred HEIC or AVIF,
+  are also left alone and listed in the summary. Files that rule 7 refuses
+  are imported as they are and listed in the summary.
 - **Originals first.** Every file is imported exactly as found and committed
   ([import design](library-storage-and-history.md#6-import)). Only then does
   the conversion replace the bytes of those items, as a second history entry:

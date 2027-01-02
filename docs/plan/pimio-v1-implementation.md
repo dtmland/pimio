@@ -838,6 +838,8 @@ encoder S8 chooses.
   not Preferred, and no Preferred file's bytes differ from its source.
 - With Keep original formats chosen, the import adds one entry and converts
   nothing.
+- A non-Preferred HEIC or AVIF file already matching the selected image
+  target is imported unchanged and reported, not re-encoded.
 - Killing the process during the conversion that follows an import leaves the
   import complete and nothing of the conversion committed. Continuing it
   converts the remaining files and adds one entry.
