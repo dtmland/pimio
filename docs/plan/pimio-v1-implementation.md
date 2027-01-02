@@ -871,7 +871,6 @@ Rules for the whole increment:
 - Batch timestamp shifts and ordered redistribution; explain why year and
   year-month values permit only a zero shift. U20 and U21 affect the tested
   unknown-offset and partial-date file writes.
-
 - Drag/drop reordering ([#123](https://github.com/dtmland/pimio/issues/123)).
 - Related-time/location group suggestions that never modify metadata silently
   ([#122](https://github.com/dtmland/pimio/issues/122)). Group suggestions are

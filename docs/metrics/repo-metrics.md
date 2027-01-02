@@ -1,15 +1,15 @@
 # pimio repository health metrics
 
-- Generated: 2027-01-01 19:23:40 UTC
+- Generated: 2027-01-02 03:13:25 UTC
 - Repository: pimio
-- Commit: 5d4f2f5
+- Commit: 743afb8
 
 ## Summary
 - Included files: 309
-- Total lines: 53055
-- Code lines: 41830
-- Blank lines: 7749
-- Comment lines: 3476
+- Total lines: 52660
+- Code lines: 41542
+- Blank lines: 7666
+- Comment lines: 3452
 
 ## By language
 
@@ -50,12 +50,11 @@
 | Path | Total lines | Code lines | Blank lines | Comment lines |
 | --- | ---: | ---: | ---: | ---: |
 | src/app/src/library_session.cpp | 1285 | 1124 | 106 | 55 |
-| docs/plan/pimio-v1-implementation.md | 1028 | 838 | 165 | 25 |
+| docs/plan/pimio-v1-implementation.md | 974 | 792 | 157 | 25 |
 | src/metadata/src/umm_metadata_writer.cpp | 955 | 904 | 51 | 0 |
 | .github/workflows/release.yml | 663 | 588 | 42 | 33 |
 | docs/archive/pimio-v1-implementation.md | 644 | 485 | 132 | 27 |
 | src/core/src/metadata.cpp | 642 | 566 | 76 | 0 |
-| docs/plan/capture-time-and-time-zones.md | 626 | 474 | 116 | 36 |
 | docs/plan/browser-and-library-modes.md | 614 | 504 | 80 | 30 |
 | docs/plan/interface-design.md | 566 | 422 | 107 | 37 |
 | src/metadata/src/umm_metadata_reader.cpp | 561 | 512 | 49 | 0 |
@@ -64,3 +63,4 @@
 | tests/app/tst_app_smoke.cpp | 532 | 437 | 74 | 21 |
 | src/app/qml/Main.qml | 527 | 422 | 57 | 48 |
 | docs/archive/libumm-feature-requests.md | 526 | 378 | 126 | 22 |
+| docs/plan/capture-time-evidence.md | 525 | 407 | 88 | 30 |

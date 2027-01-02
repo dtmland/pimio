@@ -11,7 +11,7 @@
 | How will Browser and Library modes, windows, and tabs work? | [Overview, decisions, and open questions](plan/browser-and-library-modes.md) |
 | How will each part of that work? | [Editing in Browser mode](plan/picasa-browser-editing.md); [library storage and history](plan/library-storage-and-history.md); [Picasa import](plan/picasa-library-import.md); [capabilities and conversion](plan/media-capabilities-and-conversion.md) |
 | How should pimio look and behave? | [Interface design](plan/interface-design.md) |
-| How will dates, times, and time zones be repaired? | [Capture time and time zones](plan/capture-time-and-time-zones.md), with its [evidence and test plan](plan/capture-time-evidence.md) |
+| How will capture-time provenance and corrections work? | [Capture-time provenance and reconciliation](plan/capture-time-and-time-zones.md), with its [evidence and test plan](plan/capture-time-evidence.md) |
 | What should 1.0 deliver? | [Release scope and acceptance criteria](plan/pimio-v1.md) |
 | What does each remaining increment require? | [Implementation and test criteria](plan/pimio-v1-implementation.md) |
 | Where is pimio headed? | [Product vision](plan/pimio.md) and [roadmap beyond 1.0](plan/pimio-v2.md) |
