@@ -11,6 +11,7 @@
 
 Format references ("ini §6", "non-destructive §4") point into the
 [picasa-legacy specification](https://github.com/dtmland/picasa-legacy/tree/main/docs/storage).
+The [Picasa review](picasa-review.md) gives the tag of each fact used here.
 
 ## 1. Summary
 
@@ -28,7 +29,7 @@ Browser mode writes the same files. Source folders are never changed.
 #119 proposes three passes: a baseline commit, a saved-edits commit, and
 uncommitted pending edits. This design keeps the first two as two checkpoints
 and replaces the third: pending edits are imported as edit recipes and
-committed. Sections 5 and 6 explain why. Both points are open questions
+committed. Sections 5 and 6 explain why. The maintainer accepted both
 (Q14 and Q15).
 
 ## 2. What the importer reads
@@ -55,7 +56,11 @@ the edits already written into the picture but still listed as waiting.
 ## 3. Classifying each picture
 
 #119 lists four states. The specification shows more, and each needs a rule.
-"Edit keys" are `filters`, `crop`, `rotate`, `flipped`, and `text`. The
+"Edit keys" are `filters`, `crop`, `rotate`, `flipped`, and `text`, and they
+count only when they hold an edit that is waiting, by the
+[one test](picasa-browser-editing.md#what-counts-as-an-edit) Browser mode
+uses. A `rotate(0)` left behind by Picasa, an empty `flipped`, and a text
+overlay that is switched off are not edits. The
 `retouch` and `redeye` entries of a chain are markers for pixels Picasa has
 already written, not edits waiting to be applied (non-destructive §4).
 
@@ -70,7 +75,7 @@ already written, not edits waiting to be applied (non-destructive §4).
 | 7 | Kept original in a legacy `Originals` folder with no ini | A picture of the same name beside the folder; no record of the edits | As 3, with the applied edits unknown |
 | 8 | An original with no picture beside it | A file only in `.picasaoriginals`, or only in an `Originals` folder whose own ini describes it | Not imported by default. Listed, with "Import these too". It may be a picture the user deleted. |
 | 9 | A section with no file | An ini section only | Ignored and counted |
-| 10 | Content that does not match the extension | For example a `.png` holding JPEG data, which Picasa's Save produces for non-JPEG files (non-destructive §3.1) | Imported as it is. The record notes the real format, and exports use the matching extension. |
+| 10 | Content that does not match the extension | For example a `.png` holding JPEG data. Picasa's Save writes JPEG data under the file's own name (non-destructive §3.1, §3.2), and one catalogue the specification examined holds 33 such files (supported-file-types §2.3). | Imported as it is. The record notes the real format, and exports use the matching extension. |
 
 A file changed by another program after Picasa saved it cannot be told apart
 from state 3. It is imported as state 3.
@@ -118,9 +123,10 @@ the first commit. If pimio stops between the two, the next open completes the
 second from the prepared files, so a library is never left showing unedited
 originals where the user had saved edits.
 
-**Alternative.** One checkpoint, with each true original kept as a separate
-file in the library. That keeps Q8 without exception but costs a second
-working copy for every saved picture, permanently. This is Q14.
+**Alternative, not taken.** One checkpoint, with each true original kept as a
+separate file in the library. That keeps Q8 without exception but costs a
+second working copy for every saved picture, permanently. The maintainer chose
+two entries (Q14).
 
 ## 6. Edits that Picasa had not saved
 
@@ -140,8 +146,8 @@ uncommitted until the user saves. This design does neither.
   the edit can be changed or removed at any time.
 
 So the third commit in #119, "explicit user commit of active modifications",
-is simply the next time the user changes one of these recipes and saves. This
-is Q15.
+is simply the next time the user changes one of these recipes and saves. The
+maintainer accepted this (Q15).
 
 ## 7. Nothing is silently lost
 
@@ -157,6 +163,13 @@ is Q15.
 
 The import summary counts each state, each unsupported operation, the
 originals with no picture, and everything skipped.
+
+**"Nothing" means nothing that is in the folders.** Picasa kept some things
+only in its own database, and an import of folders cannot bring them: faces
+that were never named, its suggestions for names, the hand-made order of
+pictures ([custom order](custom-order.md#2-what-picasa-did)), and the
+password of its Hidden Folders (profile-directory §8). pimio does not read
+Picasa's database.
 
 Mapping Picasa's captions, keywords, or geotags onto pimio's canonical
 metadata would write into the files. That is a separate, explicit command for
@@ -191,12 +204,27 @@ files.
 
 ## 10. Conversion
 
-Import never converts ([Q17](browser-and-library-modes.md#14-open-questions-and-defaults)).
-Originals and Picasa's saved states enter history first, exactly as found.
-A [conversion](media-capabilities-and-conversion.md#6-conversion) is a later
-operation on the item's current bytes, and the origin stays reachable. This
-answers #119's question about which file becomes the working copy: the saved
-file, until the user converts or reverts.
+Conversion comes last. An import converts only files that are not in a
+Preferred format
+([Q17](media-capabilities-and-conversion.md#61-conversion-on-import-q17)), and
+only after the originals and Picasa's saved states are in history, exactly as
+found. A Picasa folder can therefore import as three entries: originals,
+Picasa's edits, and the conversion.
+
+- The conversion works on the item's **current bytes**: the saved file, where
+  Picasa saved one. This answers #119's question about which file becomes the
+  working copy: the saved file, converted if it is not Preferred, until the
+  user reverts.
+- The origin stays the true original. Revert to Original and Export Original
+  still reach the file from the originals folder, and Restore reaches the
+  state saved in Picasa.
+- Few saved pictures will need converting. Picasa's Save always writes JPEG
+  data, whatever the file is called (non-destructive §3.2), and a JPEG is
+  Preferred. A Picasa folder's conversion step mostly holds media that Picasa
+  never rewrote, such as old video.
+- A recipe made from edits Picasa had not saved stays on the item.
+  [Conversion keeps geometry](media-capabilities-and-conversion.md#62-rules),
+  so the recipe still applies.
 
 ## 11. Verification
 
@@ -216,6 +244,9 @@ file, until the user converts or reverts.
   imports the matched ones as originals and the unmatched one as a picture.
 - An import that overlaps a Save to Disk in the same folder never yields a
   saved picture with its saved edits still listed as waiting.
+- A folder that holds Picasa edits and a file that is not Preferred imports as
+  three entries in order. An item that has both a kept original and a
+  conversion still reverts to the file from the originals folder.
 
 Decision 0017 records the states, the two checkpoints, the treatment of
 unsaved edits, and what is kept, before BL9 starts.
@@ -227,6 +258,6 @@ unsaved edits, and what is kept, before BL9 starts.
 | Whether a file in an originals folder with no picture was deleted on purpose | Do not import by default; list it (state 8) |
 | A picture changed by another program after Picasa saved it | Import as saved (state 3) |
 | An originals-folder section whose file is missing | Ignore the section; classify by what exists |
-| Which crop key Picasa honours (non-destructive §10.7) | Use the chain's entry, and report a mismatch |
+| Which crop key Picasa honours (non-destructive §10.7) | Use the chain's last `crop64` when the `crop=` key agrees with it. Where they differ, or the key is missing, keep both as raw tokens and show the badge: the one measurement points to the key (filters §2.4). |
 | The unit of video trim points (ini §14.4) | Keep raw |
 | How large a two-checkpoint import can be | Spike S5 |

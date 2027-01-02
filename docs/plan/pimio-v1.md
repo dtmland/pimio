@@ -40,15 +40,30 @@ of BL0–BL10 ships before 1.0** (design question Q6).
   recipes in the folder's `.picasa.ini` until Save to Disk, which keeps the
   original in `.picasaoriginals`, with Undo Save and Revert. Folders stay
   usable in Picasa. Save to Disk starts with JPEG; other formats follow, each
-  saved in its own format. Moving, renaming, and deleting a picture carry its
-  edits with it.
+  saved in its own format. [Moving and renaming](browser-file-operations.md)
+  a picture carry its edits and its original with it, and a folder moves as
+  one unit.
+- [Folders are listed](browser-folders.md) as a tree or by date, and a folder
+  can be shown with everything below it as one scroll, as in Picasa. A
+  [review](picasa-review.md) records what pimio takes from Picasa.
+- Browser folders support metadata-independent [Custom order](custom-order.md).
+  Library mode is strictly chronological, with no Custom sorting. Time Travel
+  (Increment 9) stages datetime changes through single/batch tile drags within
+  or across days, after preview and confirmation. Explicit timestamp tools
+  remain available alongside it.
+- [Media Metadata Classification](media-capabilities-and-conversion.md#11-media-metadata-classification)
+  proposes small Legacy / Modern / Unknown labels via libumm U20. It guides
+  Groups of Interest and repair of uncertain dates, not automatic changes to
+  reliable modern metadata.
 - A pimio library is a folder named `<name>.pimio` and is a distinct object.
   Browser mode does not scan into it, offers to open it, and never edits files
   inside it.
 - **Library mode** is the managed library below, with import by menu or drop,
   timeline navigation instead of folders, and search.
   [An import](library-storage-and-history.md#6-import) is one history entry,
-  never changes its source, and ends as complete or as not started.
+  never changes its source, and ends as complete or as not started. A library
+  imports only when asked and does not watch the folders it imported from
+  (design question Q16).
 - [An item keeps its identity](library-storage-and-history.md#4-items-versions-and-relationships)
   while its bytes are replaced by a metadata change, an edit saved in Picasa,
   or a conversion. Its original stays reachable, with Revert to Original and
@@ -57,8 +72,11 @@ of BL0–BL10 ships before 1.0** (design question Q6).
   originals, saved edits, and unsaved edits intact.
 - [Each file is labelled](media-capabilities-and-conversion.md#3-labels) by
   what pimio can do with it, and every unavailable command says why.
-  Conversion to another format is always the user's choice and never part of
-  import.
+- [An import converts](media-capabilities-and-conversion.md#61-conversion-on-import-q17)
+  the files that are not in a Preferred format, after their originals are in
+  history, and never re-encodes a file that is already Preferred (design
+  question Q17). Elsewhere conversion is the user's choice. pimio uses the
+  best codecs (Q18).
 - [The interface](interface-design.md) uses one visual system and a standard
   application frame: menus, tabs, a sidebar, an inspector, a status bar,
   selection, context menus, shortcuts, and undo.
@@ -73,26 +91,31 @@ of BL0–BL10 ships before 1.0** (design question Q6).
   Version 1 stores originals in LORE. Increment 7.8c accepts the measured
   storage amplification so moving, backing up, restoring, or promoting the
   repository carries the current original media.
-- Configure one or more local import roots per library. Imported originals are
-  copied into the repository; the source roots are not durable dependencies.
-- Scan images and videos incrementally, preserving a stable file identity and
-  content fingerprint to recognize moves and renames.
+- Import files and folders into a library when the user asks, by menu or by
+  dropping them. Imported originals are copied into the repository. The
+  sources are never changed, are not watched, and are not durable
+  dependencies.
+- Give every imported image and video a stable identity and a content
+  fingerprint, so a file offered again is recognized whatever its name or
+  folder.
 - Store derived state in a SQLite cache with migrations, transactions,
   write-ahead logging, and a persistent job queue.
 - Treat LORE as the ground-truth storage layer for durable state and history.
   Treat the SQLite index and generated cache as rebuildable: a corrupted or
   deleted index is reconstructed from the repository, never the reverse.
   Preserve portable metadata and edit recipes with the original media.
-- Watch configured folders, coalesce filesystem events into durable jobs, and
-  run low-priority reconciliation scans for watcher overflows, network volumes,
-  or missed events.
-- Show library health: unavailable roots, watcher problems, failed jobs, cache
-  size, low-space conditions, and sidecar conflicts.
+- Browser mode watches the folders it shows and refreshes them when they
+  change, and reads a folder again when events may have been missed. A library
+  has no watched folders.
+- Show library health: failed jobs, cache size, low-space conditions, and
+  sidecar conflicts. A folder that is missing or cannot be read is reported in
+  the Browser tab that shows it.
 
-The modes design proposes replacing import roots and watched folders with
-explicit import, because Browser mode becomes the live view of folders. That
-would change the second and sixth bullets above. It is
-[open question Q16](browser-and-library-modes.md#14-open-questions-and-defaults).
+The second, third, sixth, and seventh bullets replace import roots and watched
+folders with explicit import, because Browser mode is the live view of
+folders. The maintainer decided this in
+[Q16](browser-and-library-modes.md#2-maintainer-decisions). A watched folder
+that imports automatically could return later as its own feature.
 
 ### Metadata and Chronological Organization
 
@@ -250,7 +273,13 @@ For video, FFmpeg's license depends on its selected configuration. Under
 GPL-3.0 conveyance a GPL FFmpeg build is permissible, but it still needs
 review. HEVC/HEIC support can also carry
 patent licensing considerations. These decisions require legal review before a
-release.
+release. The maintainer decided
+([Q18](browser-and-library-modes.md#2-maintainer-decisions)) that pimio uses
+the best codecs and that patent concerns do not limit which are chosen. An
+encoder's own licence must still be compatible with GPL-3.0.
+HEIC/HEIF and AVIF handling and encoding are required on all supported
+platforms, regardless of patent concerns
+([conversion plan](media-capabilities-and-conversion.md#8-preferred-formats-and-conversion-targets)).
 
 ## Release Acceptance
 
@@ -280,6 +309,9 @@ release.
    library adds one history entry and can be cancelled or interrupted without
    leaving a partial import. After an edit saved in Picasa is imported, or an
    item is converted, its original can still be restored and exported.
+   Browser pictures arranged by hand keep that order without metadata writes.
+   Library stays chronological; Time Travel changes order only through
+   confirmed datetime edits, with cancellation and exact undo.
 9. *(Proposed.)* The interface passes its checklist on each platform: it can
    be used from the keyboard alone, every control is named for screen readers,
    light and dark themes both work, and menus, shortcuts, and dialogs follow

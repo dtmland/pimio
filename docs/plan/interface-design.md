@@ -10,7 +10,10 @@ The [vision](pimio.md#vision) asks for an interface that feels "fluid and
 simple, similar in spirit to Google Picasa". The reference for Picasa's own
 interface is the
 [picasa-legacy GUI specification](https://github.com/dtmland/picasa-legacy/tree/main/docs/gui);
-"gui/…" below points into it.
+"gui/…" below points into it. Other pages of the specification are cited
+by the short names that the
+[Picasa review](picasa-review.md#how-to-read-this-page) lists. The review
+records, for the whole of Picasa, what pimio adopts, changes, and leaves out.
 
 ## 1. Summary
 
@@ -102,9 +105,9 @@ platforms.
 ### 4.2 Theme
 
 - **Neutral greys, no tint.** A coloured frame changes how a photo's colours
-  look. Picasa used light greys for the same reason (gui/design-tokens §2).
-- **Light and dark, both designed.** By default pimio follows the system
-  setting, and Preferences can force either. This is Q19.
+  look. Picasa's frame was light grey too (gui/design-tokens §2).
+- **Light and dark, both designed.** By default pimio follows the system's
+  light or dark setting, and Preferences can force either (Q19).
 - **The viewer and editor always use a dark surround**, in both schemes, so a
   photo is judged the same way whatever the theme.
 - **Contrast** meets WCAG 2.1 AA: 4.5:1 for text, 3:1 for controls and focus
@@ -173,17 +176,19 @@ a test enforces that.
 | Region | Contents | Behaviour | In Picasa |
 | --- | --- | --- | --- |
 | Menu bar | Every command | In the window on Windows and Linux; the system menu bar on macOS, which Qt 6.8 provides natively | Native menu bar (gui/menus) |
-| Tab strip | One tab per view, with a mode icon | [Windows and tabs](browser-and-library-modes.md#51-windows-and-tabs) | None |
-| Toolbar | Back and forward; where you are; search and filters; sort; thumbnail size; inspector switch | Fixed height. Commands for the selection are not here; they are in menus and the inspector. | Top bar, 35 px (gui/library-window §2.1) |
-| Sidebar | Browser: folder tree. Library: timeline. | Resizable, collapsible, remembered per window | Folder list, 240 px with a splitter (gui/library-window §2.3) |
+| Tab strip | One tab per view, with a mode icon | [Windows and tabs](browser-and-library-modes.md#51-windows-and-tabs) | A tab bar for collage and movie projects only (gui/library-window §2.1; gui/keyboard-shortcuts §4.4) |
+| Toolbar | Back and forward; where you are; search and filters; Browser sort or Library Time Travel toggle; thumbnail size; inspector switch | Fixed height. Commands for the selection are not here; they are in menus and the inspector. | Top bar, 35 px (gui/library-window §2.1) |
+| Sidebar | Browser: folders, as a tree or as a list by date. Library: timeline. | Resizable, collapsible, remembered per window | Folder list, 240 px with a splitter, flat by default (gui/library-window §2.3, §5.5) |
 | Content | Grid, Viewer, or Editor | Fills the rest | Lightbox, and a separate edit view |
 | Inspector | About the selection: information, metadata, history | Resizable, collapsible; a shortcut shows and hides it | Right drawer: People, Places, Tags, Properties (gui/right-drawer) |
-| Status bar | Item and selection counts; background work; brief messages | Clicking the activity summary opens the activity panel | Info strip in the bottom bar |
+| Status bar | Item and selection counts, with the selection's size and its first and last date; background work; brief messages | Clicking the activity summary opens the activity panel | Info strip in the bottom bar, which shows the same for a selection (gui/library-window §9.1) |
 
 Picasa's bottom bar also held the photo tray and output buttons. The tray
-collected pictures because a Picasa selection could not span folders
-(gui/mouse-and-selection §5.1). pimio's selection can (section 6.2), so this
-stream has no tray.
+was a place to gather pictures and hold them while moving between folders
+(gui/photo-tray §1). A Picasa selection could not do that: it never spanned
+folders (gui/mouse-and-selection §5.1). pimio's selection can (section 6.2),
+so this stream has no tray. What the tray protected, a set gathered with
+some effort, is protected in other ways (section 6.2).
 
 ### 5.2 Three views in every tab
 
@@ -200,7 +205,7 @@ Enter or a double-click goes from the grid to the viewer. Escape goes back.
 
 | Mode | Shows | Notes |
 | --- | --- | --- |
-| Browser | Roots and their folders, each with a media count. Libraries appear as single entries with their own icon. | Several folders can be selected. |
+| Browser | Roots and their folders, each with a media count, as a tree or as one list by date under a heading for each year ([browsing folders](browser-folders.md#3-the-sidebar)). Libraries appear as single entries with their own icon. | Several folders can be selected. A row that will receive a drop looks clearly different from a selected row and from the row under the pointer. |
 | Library | The timeline: years, months, days, and Undated, with counts. Below it, recent imports. | Selecting a period scrolls the grid to it. |
 
 ## 6. The grid
@@ -209,13 +214,23 @@ Enter or a double-click goes from the grid to the viewer. Escape goes back.
 
 - **Groups.** Browser tabs show one group per selected folder. Library tabs
   group by day or month. A group header shows the name, the count, and the date
-  range, and stays in view while its items scroll. Headers carry the actions
-  that apply to the whole group, as Picasa's folder headers do
-  (gui/library-window §6.4): for example **Save to Disk** for a folder's
-  edited pictures.
+  range, and stays in view while its items scroll. A header carries the
+  actions for its whole group, as Picasa's folder header carries its own
+  (gui/library-window §6.4). pimio's are Select All in Folder, and **Save
+  Folder to Disk** for a folder's edited pictures.
+- **One folder menu** opens from the header, from the folder's row in the
+  sidebar, and from the empty space of the group, as in Picasa
+  (gui/context-menus §6; [its contents](browser-folders.md#42-folder-headers)).
 - **Tiles** show the whole picture inside a square cell by default; cropping
-  to fill the cell is an option. A caption line under the tile (file name,
-  date, or none) is a View setting, as in Picasa.
+  to fill the cell is an option.
+- **A caption line under the tile** is a View setting, as in Picasa, which
+  offered the file name, the caption, the tags, or the pixel size
+  (gui/menus §5.2). pimio offers none, the file name, the date taken, the
+  description, the keywords, or the dimensions. The date is there because
+  checking an order is the work pimio is for.
+- **A selected tile** has a ring in the accent colour with a contrasting ring
+  inside it, so that it shows on any photo. Nothing changes under the pointer
+  that could pass for selection. Picasa did both (gui/library-window §6.4).
 - **Badges** mark only what the user needs to notice:
 
   | Badge | Meaning |
@@ -237,26 +252,57 @@ Enter or a double-click goes from the grid to the viewer. Escape goes back.
 | Click a tile | Selects it alone |
 | Ctrl+click (Cmd on macOS) | Adds it to the selection or removes it |
 | Shift+click | Selects from the last clicked tile to this one, across groups |
-| Drag from empty space | A rubber band; with Ctrl or Shift it adds |
+| Press one of several selected tiles | Keeps the selection, ready to drag. A release without a drag selects that tile alone. |
+| Drag from empty space | A rubber band; with Ctrl or Shift it adds. The view scrolls when the band reaches its edge. |
 | Click empty space, or Escape | Clears the selection |
 | Double-click, Enter, or Space | Opens the viewer |
 | Right-click | Selects the tile if it was not selected, then opens its menu |
 | Arrow keys | Move and select; with Shift, extend; with Ctrl, move without selecting |
 | Home, End, Page Up, Page Down | First, last, a page; with Shift, extend |
-| Ctrl+A | Selects everything in the tab |
-| Drag selected tiles | To a folder in the sidebar (move or copy), to a Library tab (import), or out to another program (copy) |
+| Ctrl+A | Selects everything in the tab. Select All in Folder selects one folder, as Picasa's Select All did. |
+| Drag selected tiles | Browser: within their folder in Custom, rearranges them (section 6.6). Library Time Travel: previews datetime edits. To a folder in the sidebar: move or copy. External drop on a Library tab: import. Out to another program: copy. |
 
-Two deliberate differences from Picasa: a selection can span folders, and
-right-click behaviour is defined. The specification marks several of Picasa's
-own rules as unknown (gui/mouse-and-selection §4–§6).
+**The picture is the tile's handle.** A press on the drawn picture selects,
+and can start a drag. A press beside it, in the gap between tiles or in the
+empty part of its own cell, starts the rubber band. Picasa drew the same line
+(gui/mouse-and-selection §4, §7.2). A drag starts after the platform's drag
+distance; Picasa started one on the first movement (§7.1), which pimio does
+not copy.
+
+**Where pimio differs from Picasa, on purpose:**
+
+- a selection can span folders, and Select All covers the tab;
+- the arrow keys move across folders, Home and End reach the ends of the
+  tab, and the Page keys select as well as scroll;
+- a right-click, a click on empty space, and a press on a selected tile are
+  all defined. The specification marks Picasa's own rules for them as
+  unknown (gui/mouse-and-selection §4–§6).
+
+**Keeping a selection.** Picasa's tray kept a gathered set safe while the
+user moved on. pimio has no tray, and one stray click would discard a
+selection gathered across many folders. So:
+
+- **Restore Selection** brings back the last selection of more than one
+  item;
+- a **Selected Only** filter shows just the selection, to check it before
+  acting;
+- the selection is part of the tab's state and comes back with the tab.
+
+**A selection covers what is shown.** Select All, a range, and the rubber
+band take only the tiles the filters show. When a filter hides selected
+items, the status bar says how many, and commands act on the visible ones.
+Picasa never selected a picture it was hiding (gui/mouse-and-selection §5.4).
 
 With several items selected, the viewer steps through the selection only.
 
 ### 6.3 Scrolling and size
 
 - Wheel, touchpad, and keyboard scrolling keep today's behaviour and settings.
-- The Picasa-style scroll control stays. A position marker is added beside
-  it, and while it is dragged a label names the folder or date in view.
+- The Picasa-style scroll control stays, with its position marker. It gains
+  **Next Folder** and **Previous Folder** (next and previous day in a
+  library), which Picasa's control had (gui/library-window §6.3). Each has a
+  shortcut. While the control is dragged, a label names the folder or date in
+  view.
 - Thumbnail size changes with the slider, Ctrl+wheel, and Ctrl+plus or minus.
 
 ### 6.4 Search and filters
@@ -264,10 +310,16 @@ With several items selected, the viewer steps through the selection only.
 The [1.0 plan](pimio-v1.md#metadata-and-chronological-organization) promises
 search and filtering, and no remaining increment owned their interface. The
 toolbar gets a search field and filter buttons: type (photo, video), rating,
-starred, edited, and date range. Filters combine, as Picasa's do. A Library
+starred, edited, date range, and no capture date. Filters combine: all of
+them must hold, as with Picasa's (search-and-filtering §3). A Library
 tab searches the whole library through the projection, which already has the
 queries (`searchText`, `idsWithKind`, `idsWithMinimumRating`), so UX2 can
-deliver it. A Browser tab filters the folders it shows, from BL4.
+deliver it. A Browser tab searches and filters what it shows, from BL4
+([scope](browser-folders.md#45-search-and-filters)).
+
+A search is a state of the tab with one way out: clearing the field, or
+Escape. What was shown before comes back as it was. Picasa's search worked
+the same way (search-and-filtering §1).
 
 ### 6.5 Empty and unusual states
 
@@ -275,13 +327,60 @@ Each has a designed message with one clear action: first launch; an empty
 folder; no search results; a folder pimio may not read; a missing or locked
 library; an empty library ("Import Files…", "Import Folder…", or drop here).
 
+The first launch also says, once and without a dialog, that pimio shows
+pictures where they are, never moves or copies them, and changes nothing in a
+folder until the user edits. Picasa's first run made the same promise
+(startup-and-shutdown §5.2).
+
+### 6.6 Arranging by hand
+
+In **Browser-only Custom** order the user drags a tile, or the whole selection, to a new
+place ([custom order](custom-order.md#4-rearranging), for #123).
+
+- A translucent image of what is dragged follows the pointer, with a count
+  for several.
+- The tiles at the pointer move apart, and a marker in the gap shows where
+  the drop will land.
+- The view scrolls at its top and bottom edges. Escape cancels.
+- In any other Browser sort, a drop inside the grid changes nothing and offers
+  **Switch to Custom**.
+- Move Earlier, Move Later, Move to Start, and Move to End do the same from
+  the keyboard, and each move is announced.
+
+The specification does not describe how Picasa's own drag looked, so this
+follows #123. A Field Note compares the two where Picasa 3.9 is installed.
+
+**Library Time Travel** (Increment 9) reuses the drag ghost, insertion marker,
+edge scrolling and accessibility feedback, but never enables Custom sorting.
+Its toggle makes a drag propose datetime edits. A day-group drop proposes a
+date change; an insertion within a day proposes times between neighbours.
+Multi-selection is one ordered block. The preview labels estimated values
+and shows every old/new timestamp; Confirm stages edits for Save, while
+Cancel leaves metadata unchanged. Leaving Time Travel with an unconfirmed
+proposal asks Apply or Discard; confirmed pending edits use normal Save/Undo.
+Outside Time Travel, a Library grid drag does not repair timestamps or offer
+Switch to Custom.
+
+The Library inspector shows the upstream metadata classification, confidence
+and reasons when available. Groups of Interest can highlight candidates for
+review, without auto-writing timestamps. Legacy repair is the focus; Modern
+timestamps are protected by default, and Unknown requires review
+([classification](media-capabilities-and-conversion.md#11-media-metadata-classification)).
+Separate Propose Earlier/Later and Propose Day… keyboard commands choose a
+datetime gap or day and open the same timestamp preview as a drag. These are
+not Browser Arrange commands or stored positions.
+
 ## 7. Viewer and editor
 
 **Viewer**
 
 - Fit, fill, 100%, and free zoom; zoom follows the pointer; drag to pan;
   double-click switches between fit and 100%.
-- Previous and next by arrow keys and on-screen buttons. An optional filmstrip.
+- Zoom never goes below fit, stops at exactly 100% on the way past, and ends
+  at 400%. Picasa's zoom has the same three rules (editing-tools §10).
+- Previous and next by arrow keys and on-screen buttons. An optional
+  filmstrip, in which the current picture stays in the middle, as in
+  Picasa's (editing-tools §2.1).
 - The picture appears at once from its thumbnail and sharpens when decoded.
 - Video: play and pause, a scrub bar, volume, and frame steps
   ([Increment 10](pimio-v1-implementation.md#increment-10--video-playback-trim-and-scene-suggestions)).
@@ -289,11 +388,27 @@ library; an empty library ("Import Files…", "Import Folder…", or drop here).
 
 **Editor**
 
-- Tools: rotate left and right, crop (handles, fixed proportions, a thirds
-  guide), and later straighten and tone. Each applies at once.
-- **Undo and Redo** as buttons and as Ctrl+Z and Ctrl+Shift+Z. Picasa has
-  neither shortcut nor menu item for undo (gui/keyboard-shortcuts §5,
-  gui/menus §4), and that is one thing not to copy.
+- Tools: rotate left and right, crop, and later straighten and tone.
+- **Rotate applies at once.**
+- **Crop is opened, adjusted, then applied or cancelled.** Enter applies and
+  Escape cancels. While it is open, the picture cannot be changed in any
+  other way. Leaving with a changed crop asks: Apply Changes, Discard
+  Changes, or Cancel, which is Picasa's question (gui/dialogs §4.6).
+  Preferences can stop it asking, and can start it asking again.
+- **Crop offers Picasa's choices** (editing-tools §6.1): free, with the size
+  in pixels shown as it changes; the picture's own proportions; Square, 4:3,
+  16:10, 16:9, and 5:3; common print sizes for the user's region; and
+  proportions the user names. A button swaps portrait and landscape, a held
+  button previews the result, and Reset removes the crop. pimio adds a
+  thirds guide and handles that work from the keyboard.
+- **Undo and Redo** as buttons that name the step ("Undo Crop"), as menu
+  items, and as Ctrl+Z and Ctrl+Shift+Z. Picasa's undo is only the pair of
+  named buttons: it has no menu item, and Ctrl+Z does nothing
+  (gui/keyboard-shortcuts §5, gui/menus §4). pimio keeps the buttons and adds
+  the rest. In Browser mode, Undo can take back a step from an earlier
+  session, because the picture's edit chain is its history, and right after
+  a Save to Disk it reads Undo Save to Disk
+  ([commands](picasa-browser-editing.md#commands)).
 - **Compare:** hold a key to see the picture without its edits.
 - A state line says where the picture stands: "Edited, not saved to disk",
   "Saved; original kept", or "Unsaved changes".
@@ -331,20 +446,31 @@ test checks that every command has a name and that no two share a shortcut.
 ### 9.2 Menu bar
 
 Picasa's menus are File, Edit, View, Folder or Album, Picture, Create, Tools,
-and Help (gui/menus §2). pimio keeps that shape:
+and Help (gui/menus §2.1). pimio keeps that shape, without Create:
 
 | Menu | Holds |
 | --- | --- |
-| File | New Window, New Tab, Open Directory…, Open Library…, New Library…, Import ▸, Export…, Save or Save to Disk, Revert…, Close Tab, Quit |
-| Edit | Undo, Redo, Select All, Select None, Invert Selection, Find…, Preferences… |
-| View | Grid, Viewer, Editor; thumbnail size; Sort By ▸; Group By ▸; Thumbnail Caption ▸; Sidebar, Inspector, Filmstrip; Full Screen |
-| Folder (Browser tabs) or Library (Library tabs) | Browser: Reveal, Save Folder to Disk, Import into Library ▸, Create Library from This Folder. Library: Import ▸, Rename…, Move…, Back Up…, Restore…, Close Library. |
-| Picture | Open, Open in Default Program, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, Convert…, Reveal in File Manager, Copy Path, Move to Trash or Remove from Library, Information |
+| File | New Window, New Tab, Open Directory…, Open Library…, New Library…, Import ▸, Export a Copy…, Save or Save to Disk, Revert…, Close Tab, Quit |
+| Edit | Undo, Redo, Cut, Copy, Paste, Select All, Select None, Invert Selection, Select Starred, Restore Selection, Find…, Preferences… |
+| View | Grid, Viewer, Editor; thumbnail size; Browser-only Sort By ▸ (including Custom); Library-only Time Travel (Increment 9), with strict chronological order; Group By ▸; Thumbnail Caption ▸; Folder List ▸ (Tree, By Date); Include Subfolders; Refresh; Sidebar, Inspector, Filmstrip; Full Screen |
+| Folder (Browser tabs) or Library (Library tabs) | Browser: Select All in Folder, Arrange By ▸, Save Folder to Disk, New Folder…, Rename Folder…, Move Folder…, Move Folder to Trash, Reveal, Import into Library ▸, Create Library from This Folder, Remove from Sidebar. Library: Import ▸, Rename…, Move…, Back Up…, Restore…, Close Library. |
+| Picture | Open, Open in Default Program, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, Adjust Date and Time… (Increment 9), Browser-only Arrange ▸, Library Time Travel Propose Earlier/Later and Propose Day… (Increment 9), Rename…, Move to Folder…, Copy to Folder…, Move to New Folder…, Split Folder Here…, Convert…, Reveal in File Manager, Reveal Original, Copy Path, Move to Trash or Remove from Library, Information |
 | Tools | Metadata Setup, Clear Caches, Library Health, Activity |
 | Window (macOS) | The platform's window list |
 | Help | Keyboard Shortcuts, pimio Help, Report a Problem, About pimio |
 
 UX0 settles the name of the Picture menu, which also covers videos.
+
+**Context menus** follow Picasa's rules (gui/context-menus §1). A command
+that can never apply to the thing clicked is left out. One that does not
+apply at the moment is greyed, with its reason. The default action is marked,
+and the labels do not change with the number of items selected. The tile's
+menu includes Rename, which Picasa's lacks.
+
+**Dates are not hidden.** Picasa's Adjust Date and Time is in the Tools menu
+only, with no shortcut and no place in a context menu (gui/dialogs §6.1).
+Putting dates right is what pimio is for, so the command is in the Picture
+menu and the tile's menu.
 
 ### 9.3 Shortcuts
 
@@ -357,6 +483,9 @@ it is harmless. On macOS, Cmd replaces Ctrl.
 | Save or Save to Disk | Ctrl+S |
 | Find | Ctrl+F |
 | New Tab, Close Tab, New Window | Ctrl+T, Ctrl+W, Ctrl+N |
+| Next tab, previous tab | Ctrl+Tab, Ctrl+Shift+Tab (Picasa's) |
+| Cut, Copy, Paste | Ctrl+X, Ctrl+C, Ctrl+V |
+| Refresh | F5 |
 | Open Directory, Open Library | Ctrl+O, Ctrl+Shift+O |
 | Rotate Right, Rotate Left | Ctrl+R, Ctrl+Shift+R (Picasa's) |
 | Rating 0 to 5 | 0 to 5 |
@@ -367,6 +496,16 @@ it is harmless. On macOS, Cmd replaces Ctrl.
 | Full Screen | F11; Ctrl+Cmd+F on macOS |
 | Next region | F6 |
 | Preferences | Ctrl+comma |
+
+Where the platform has a standard, it wins over Picasa: Ctrl+I is
+Information, not Picasa's Invert Selection, and Ctrl+T is New Tab, not Tags.
+Decision 0016 chooses the keys for Next Folder, Previous Folder, and the
+Arrange commands.
+
+**Escape does one thing at a time**, the nearest first: it cancels a drag,
+then an open tool, then leaves a text field, then clears a search, then steps
+back from the editor or the viewer, then clears the selection. It never
+quits. Picasa's Escape steps back in the same way (startup-and-shutdown §7).
 
 **Shortcuts depend on where the focus is.** Keys without a modifier (digits,
 Delete, arrows, Space, Enter) act on pictures only while the grid or viewer
@@ -388,7 +527,7 @@ Rotate").
 
 | Undone with Ctrl+Z | Reached another way |
 | --- | --- |
-| Browser: rotate, crop, Undo All Edits; a metadata change made in this session; rename and move | Save to Disk has Undo Save and Revert. The system trash restores deleted files. |
+| Browser: rotate, crop, Undo All Edits; a metadata change made in this session; rename, move, and the folder commands; a move in Custom order; a Save to Disk, right after it | Later, Undo Save is in the picture's menu until the tab closes, and Revert is there at any time. The system trash restores deleted files. |
 | Library: any change not yet saved | After Save: the item's history, Revert to Original, Undo Import |
 
 ## 10. Telling the user what is happening
@@ -406,12 +545,23 @@ Rotate").
   (the first Save to Disk, Revert, Remove); and an error that stops work.
   - Buttons are verbs ("Move to Trash", "Cancel"), in the platform's order.
   - The safe choice is the default for destructive actions.
-  - "Don't ask again" appears where it helps, and Preferences can bring the
-    questions back, which Picasa cannot do (gui/dialogs §4.1).
+  - "Don't ask again" appears where it helps, and Preferences can bring every
+    question back. Picasa offers that for only two of its questions
+    (gui/dialogs §4.1; gui/options-dialog §4.1).
+  - Where a deletion cannot be undone, the question gives the number of
+    files, says "This cannot be undone", and names the action on its button,
+    as Picasa's does (gui/dialogs §4.3).
 - **Files and folders** are chosen with the system's dialogs, never typed.
 - **Errors** say what happened, to which items, why, and what to do next. The
   technical message is under Details and can be copied.
 - **Closing** a window or tab with unsaved changes asks first.
+- **Quitting** asks only when work is pending, and never cuts a job short
+  ([windows and tabs](browser-and-library-modes.md#51-windows-and-tabs)).
+  Escape steps back one view and never quits, as in Picasa
+  (startup-and-shutdown §7).
+- **Other programs see the file on disk.** Open in Default Program, and a
+  drag to another program, say so for a picture whose edits are not yet saved
+  to disk, and offer Export a Copy.
 
 **Words.** The interface uses the user's terms. It never says repository,
 commit, checkpoint, staging, or Lore, and it shows no internal ids outside a
@@ -426,10 +576,10 @@ at once:
 | --- | --- |
 | General | What opens at startup; where new libraries go; bring back confirmations |
 | Appearance | Theme; thumbnail shape; caption |
-| Browsing | Scroll speed, scroll acceleration, key-hold acceleration |
+| Browsing | Scroll speed, scroll acceleration, key-hold acceleration; the folders left out of the sidebar |
 | Editing | JPEG quality for Save to Disk |
 | Metadata | ExifTool status, and its location chosen with a file dialog |
-| Advanced | Cache size and Clear Caches; diagnostics |
+| Advanced | Cache size and Clear Caches, which removes only what can be rebuilt; hand-made orders whose folders are gone; diagnostics |
 
 The scan batch size leaves Preferences, because imports no longer commit in
 batches (Q8).
@@ -438,7 +588,10 @@ batches (Q8).
 are File commands with folder dialogs and a list of recent libraries. Rename,
 Move, Back Up, and Restore are commands in the Library menu, each a short
 guided step with its own progress. A library's name, location, size, and item
-count are in Library ▸ Information, with its id under Details.
+count are in Library ▸ Information, together with its conversion targets and
+whether its imports convert
+([Q17](media-capabilities-and-conversion.md#61-conversion-on-import-q17)),
+and with its id under Details.
 
 ## 12. Accessibility
 
@@ -532,8 +685,8 @@ Using the tiers in the [testing guide](../testing.md):
 | --- | --- | --- |
 | UX0 | Decisions 0015 and 0016, and a prototype of the frame, grid, viewer, and inspector with sample data on all three platforms | With BL0 |
 | UX1 | `Pimio.Ui`, command definitions, the gallery, the rule tests, the application icon; today's screens restyled with no change in behaviour | After BL1, before BL2 |
-| UX2 | Selection, context menus, shortcuts, tooltips, drag out; group headers and badges; the new viewer with colour-correct display; the inspector; library search and filters | After BL2, before BL4 and BL7 |
-| UX3 | The editor: rotate, crop, undo and redo, compare, state line, Save to Disk and Revert | With BL5 and BL6 |
+| UX2 | Selection, context menus, shortcuts, tooltips, drag out; arranging by hand; group headers, the folder menu, and badges; the new viewer with colour-correct display; the inspector; library search and filters | After BL2, before BL4 and BL7 |
+| UX3 | The editor: rotate, the crop tool and its question on leaving, undo and redo, compare, state line, Save to Disk and Revert | With BL5 and BL6 |
 | UX4 | Activity panel and notifications; the import steps; the timeline sidebar; item history; library commands | With BL7 |
 | UX5 | The accessibility pass, translation readiness, platform review, and the fluidity measurements | Before Increment 12 |
 
@@ -554,13 +707,27 @@ so that leaving them out is a decision:
 - matching each monitor's own colour profile;
 - touch gestures.
 
+Picasa also had the following, which the [review](picasa-review.md) marks
+as "Later":
+
+- collage, movie maker, poster, web page export, and uploads (its Create
+  menu and more);
+- a magnifier over the grid, and a histogram in the editor;
+- a row of quick keyword buttons;
+- a filter that shows duplicate files;
+- a cover picture on each folder in the sidebar;
+- one folder for each day when importing from a camera;
+- showing and naming faces.
+
 ## 20. Decisions, questions, and defaults
 
 - **Decision 0015, interface foundation:** the control style, theme, tokens,
   icon set, and how icons are drawn.
 - **Decision 0016, interaction:** the selection rules, command definitions,
   shortcuts, the undo list, and the rules for dialogs and messages.
-- **Open:** [Q19](browser-and-library-modes.md#14-open-questions-and-defaults),
-  the default theme.
+- **Decided:** [Q19](browser-and-library-modes.md#2-maintainer-decisions). The
+  theme follows the system's light or dark setting unless Preferences say
+  otherwise.
 - **Defaults**, used unless the maintainer objects: tiles show the whole
-  picture; a selection can span folders; no tray; English only for 1.0.
+  picture; a selection can span folders; no tray; the sidebar starts as a
+  tree; English only for 1.0.
