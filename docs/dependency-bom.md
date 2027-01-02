@@ -139,7 +139,7 @@ integration.
 | x264 / x265 | H.264 / HEVC encode | GPL (compatible with GPL-3.0 conveyance), plus H.264/HEVC patent considerations. |
 | MapLibre GL (Qt plugin) | Map rendering | BSD. Tile-provider terms are separate. |
 | OpenCV | Optional analysis | Apache-2.0. |
-| IANA time zone database | Clock rules for capture times ([design](plan/capture-time-and-time-zones.md#8-data-and-components)) | Public domain. Shipped as compiled data, so record the release, the build options, and a checksum. |
+| IANA time zone database | Clock rules for capture times ([design](plan/capture-time-and-time-zones.md#7-supporting-research-and-constraints)) | Public domain. A compiled data bundle would need its release, build options and checksum recorded. |
 | CCTZ | Reads the time zone database | Apache-2.0, which is compatible with GPL-3.0 conveyance. |
 | ZoneDetect | Looks up a time zone from coordinates | BSD-3-Clause. No releases, so it would be pinned by commit. |
 | Timezone Boundary Builder data | The database behind that lookup | ODbL 1.0: attribution, the same license on the database built from it, and an offer of that database or of the method used to build it. Needs legal review before it ships. |

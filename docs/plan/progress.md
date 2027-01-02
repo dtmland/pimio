@@ -18,7 +18,7 @@ but the packaged app still needs checking on Linux, Windows, and macOS.
 | [BL0–BL10 · Browser and Library modes](pimio-v1-implementation.md#browser-and-library-modes-bl0bl10) | Designed; not started | Windows and tabs; Browser mode with Picasa-compatible edits; library import, timeline, and history; capability labels; Picasa import; conversion. Required for 1.0. Needs answers to Q14–Q19, libumm request U19, and spikes S1–S8. See the [overview](browser-and-library-modes.md). |
 | [UX0–UX5 · Interface](pimio-v1-implementation.md#interface-stream-ux0ux5) | Designed; not started | One visual system, a standard application frame, selection and commands, the editor, activity and history, and an accessibility pass. BL2 and BL4 build on UX1 and UX2. See the [interface design](interface-design.md). |
 | [M7–M8 · Metadata](pimio-v1-implementation.md#metadata-release-checks-m7-and-m8) | In progress | Verify bundled ExifTool, missing-backend behavior, notices, and source in release archives. Cleanup is done; M8 waits for M7. |
-| [9 · Time and organization](pimio-v1-implementation.md#increment-9--timestamp-repair-and-organization-workflows) | Proposed; not started | Adjust Date and Time (time zone, shift, set), order by instant, suggestions, drag-and-drop ordering, group suggestions. Needs answers to T1–T5, libumm requests U20–U23, and spikes S9 and S10. See the [capture time design](capture-time-and-time-zones.md). |
+| [9 · Time and organization](pimio-v1-implementation.md#increment-9--timestamp-repair-and-organization-workflows) | Proposed; not started | Capture-time provenance, reviewed reconciliation and publication, timestamp repair, reordering and group suggestions. Dataset retention, Browser handoff and ordering remain open; see the [design](capture-time-and-time-zones.md). |
 | [10 · Video](pimio-v1-implementation.md#increment-10--video-playback-trim-and-scene-suggestions) | Not started | Go beyond thumbnails to playback, trim, export, and scene suggestions |
 | [11 · Location](pimio-v1-implementation.md#increment-11--basic-location) | In progress | The metadata editor accepts coordinates. Add optional maps and verify precision, undo, and round trips. |
 | [12 · Release candidate](pimio-v1-implementation.md#increment-12--resilience-performance-packaging-and-release-candidate) | In progress | Library health, resource limits, performance results, legal review, platform sign-off, and promotion risk decision. Unsigned packaging is in place. |
@@ -40,8 +40,8 @@ but the packaged app still needs checking on Linux, Windows, and macOS.
 - **Capture time:** testing the pinned libumm showed that a time saved without
   an offset in the JPEG and PNG cases tested reads back as UTC, and that
   dates without a time of day are written inconsistently
-  ([U20, U21](libumm-upstream-requests.md#request-status)). Batch shifts and
-  date setting wait for both. Windows and macOS time zone behaviour is
+  ([U20, U21](libumm-upstream-requests.md#request-status)). Affected file
+  writes need upstream fixes. Windows and macOS time zone behaviour is
   predicted, not measured: a
   [probe run](capture-time-evidence.md#1-what-was-verified) awaits approval,
   and spike S9 measures it properly.

@@ -386,41 +386,49 @@ Increment 9 turns this section into tests. Tiers are those of the
 
 | Test | Tier | Checks |
 | --- | --- | --- |
-| `timezone.rules` | Darkroom, on all three platforms | Every row of section 2.1 against the shipped data, with identical expected values everywhere. A second, default-built data set gives row 31's other answer. |
+| `timezone.rules` | Darkroom, on all three platforms | Every row of section 2.1 against the selected data, with identical expected values everywhere. A second, default-built data set gives row 31's other answer. |
 | `timezone.platform_rules` (spike S9) | Darkroom | The same rows through Qt's `QTimeZone`. It reports and never fails, as the BL0 spikes do. |
 | `timezone.lookup` (spike S10) | Darkroom | The places of section 3.3, and agreement with a stored list of reference results |
-| `core.capture_placement` | Darkroom | The ordering cases of section 6.2 |
-| `editing.time_adjust_plan` | Darkroom, with fakes | The status of every item in a mixed selection, for each job |
+| `core.capture_placement` | Darkroom | Effective instants, recorded claims and unresolved placement in section 6.2 |
+| `editing.time_review_plan` | Darkroom, with fakes | Known and unknown provenance, comparison results, mixed selection and decisions |
 | `metadata.capture_time_write` | Darkroom, needs ExifTool | Sections 4.1 to 4.4 as assertions. The cases that fail today are expected failures tied to the pinned libumm version, so an upstream fix shows up as an unexpected pass. |
-| `studio.adjust_date_time` | Studio | Preview, a choice between two candidates, Apply, Cancel, and the accessible text of a warning |
+| `studio.capture_time_review` | Studio | Evidence, preview, gap/fold decisions, Apply, Cancel, and accessible uncertainty |
 
 ### 6.2 The cases #126 asks for
 
 | Case | Input | Expected |
 | --- | --- | --- |
-| Winter and summer | Rows 1 and 2, "taken in" New York | One candidate each. After Apply the file reads 12:00 `−05:00` and 12:00 `−04:00`. |
-| Repeated hour | Row 3 | Status "Needs your choice", with both instants shown. Apply without a choice leaves the file byte-identical. Choosing the second writes `−05:00`. |
-| Missing hour | Row 4 | Status "Needs your choice", with both offsets and their meanings (07:30 UTC, 06:30 UTC). The clock time stays 02:30 whichever is chosen. |
-| pimio's own fixtures | `jpeg-exif-dst-fold.jpg` and `jpeg-exif-dst-gap.jpg`, "taken in" London | The same two outcomes: 2019-10-27 01:30 happened twice, at `+01:00` and then `+00:00`; 2019-03-31 01:30 never happened. |
-| Offset that is not a whole hour | Rows 6, 9, 11, 12 | One candidate each; written and read back exactly |
-| Older date | Rows 15 and 17 | `−05:00` and `+01:00`, with no warning |
+| Winter and summer | Rows 1 and 2, "taken in" New York | One rules candidate each. Accepting records 12:00 `−05:00` and 12:00 `−04:00` separately; the original file stays unchanged. |
+| Repeated hour | Row 3 | Status "Needs your choice", with both instants shown. No correction is accepted without a choice. |
+| Missing hour | Row 4 | No valid instant under the selected rules; do not silently normalize or treat either adjacent offset as a valid conversion. Leave unresolved or explicitly review a different clock interpretation. |
+| pimio's own fixtures | `jpeg-exif-dst-fold.jpg` and `jpeg-exif-dst-gap.jpg`, "taken in" London | 2019-10-27 01:30 happened twice, at `+01:00` and then `+00:00`; 2019-03-31 01:30 never happened. Neither is silently resolved. |
+| Offset that is not a whole hour | Rows 6, 9, 11, 12 | One candidate each; if explicitly published, written and read back exactly |
+| Older date | Rows 15 and 17 | `−05:00` and `+01:00` under the selected rules; expose the dataset and any known uncertainty. |
 | Before 1970 | Row 31 | `+02:00`, with the "before 1970" warning |
-| Before standard time | Row 33 | No suggestion, with the reason |
+| Offset with seconds | Row 33 | Report the precision limitation if the chosen representation cannot preserve the historical offset; never silently round it. |
 | A place with two zones | Urumqi coordinates, any date | Two candidates, none filled in |
 | Two zones that agree | Abyei, June 2023 | One candidate, `+02:00`. In June 2019: two. |
 | At sea; at a pole; no coordinates; no lookup data | — | No suggestion from the place; the picker still works; the reason is given |
-| Missing input | No date; a year only; a date only | The time zone job is unavailable for the item, with the reason. Set remains available. |
-| Recorded offset disagrees with the place | A JPEG with Paris coordinates and `+09:00` | Skipped by a time zone batch. Listed by "does not match location". When included, both values are shown. |
-| Recorded offset agrees | `jpeg-exif-offset.jpg` (Paris, `+02:00`) | "No change" |
+| Missing input | No date; a year only; a date only | A unique instant cannot be derived; explain what is missing. |
+| Recorded offset disagrees with the place | A JPEG with Paris coordinates and `+09:00` | Flag the discrepancy for review; show both values and protect the recorded offset. |
+| Recorded offset agrees | `jpeg-exif-offset.jpg` (Paris, `+02:00`) | Consistent with the selected reference, not proof of the source revision or historical truth. |
 | A metadata conflict | `jpeg-exif-offset.jpg` with its conflicting sidecar | The conflict is settled first |
-| Mixed batch | Items with an offset, without one, with a year only, a BMP, a read-only file, and row 3 | Each has its own status. Apply changes exactly the eligible ones, reports the counts, and leaves the rest byte-identical. |
-| Data update after confirmation | Row 31 applied with the pre-1970 data, then the data replaced by the default build | The item still reads `+02:00` and keeps its place. Nothing changes without Apply. With Oslo coordinates, the "does not match location" filter now lists it. |
-| Assumed placement at a transition | New York 2023-11-05 01:30 and 2023-03-12 02:30, both without offsets, with New York as home | Mark each ambiguous. Use the earlier instant calculated from the two offsets only as a deterministic sort key; write no offset. A gap has no valid local-time conversion. |
-| Change home zone or rules data | Items without offsets, then change the accepted zone or update the bundled rules | Rebuild their placement keys and show the assumption; no file is modified. Known-offset items keep their instants. |
-| Order across zones | Tokyo 2023-07-15 09:00 `+09:00`; London 2023-07-15 01:15 `+01:00`; New York 2023-07-14 21:30 `−04:00`; and 2023-07-15 02:30 with no offset, home zone Europe/Paris | In a view with no groups: Tokyo (00:00 UTC), London (00:15), the assumed item (00:30), New York (01:30). Grouped by day: 14 July holds New York; 15 July holds Tokyo, London, and the assumed item, in that order. With no home zone accepted: New York, London, the fourth item, Tokyo. |
+| Mixed batch | Items with known and unknown sources, a year only, a BMP, a read-only file, and row 3 | Show each item's review and publication status. A record-only acceptance leaves files byte-identical; explicit file publication reports success, failure and cancellation per item. |
+| Known and unknown revisions | Alice, Bob and Carol from the [design](capture-time-and-time-zones.md#2-the-problem-in-three-photos), with R1 and R2 available | R1/R2 comparison proposes Alice's `−05:00` / 17:30, Bob stays 17:00. Carol's R1 match is only a lead; a simultaneous GPS fix corroborates 17:15 without making R1 her known source. After explicit acceptance the effective order is Bob, Carol, Alice; original observations and files remain intact. |
+| Historical correction | A photo predates both dataset releases; old and new builds disagree at its local date | Flag it for review despite the capture date preceding both releases; no correction changes automatically. |
+| Subsequent update | Previously reviewed R2 items, reference R3; include an unchanged case and a changed case | Compare against each last-reviewed reference, record R3 comparison for unchanged cases, flag changed cases, and keep unresolved items in the review set. Preserve each original source revision and accepted correction. |
+| Data update after confirmation | Row 31 accepted with the pre-1970 data, then compare with the default build | Original and effective values stay `+02:00`, file unchanged; comparison reports a difference for review, not an automatic correction. |
+| Missing or non-equivalent dataset | Known release label but missing old bundle; same release with different build options | Report comparison unavailable or differing build identities; do not equate release labels or claim changed intervals were checked. Compare saved observations with the reference where possible and label the limitation. |
+| Unknown source, zone or manual offset | Offset matches an older bundle; no zone; or user entered it manually | Matching is not proof of revision; no zone remains unverified; manual offset is protected and reviewed rather than overwritten. |
+| Unchanged tested releases | Unknown source and zone known; all *available, identified* rules agree | Report consistency only across checked datasets, not absence of all stale-rule risk or proof of historical truth. |
+| Changed inputs | Accept a correction, then externally replace the file or change its capture time or location before applying or reopening | Detect the change, retain original observation, mark dependent review stale or conflicted, and require renewed review; do not attach prior validation silently. |
+| Order across zones | Tokyo 2023-07-15 09:00 `+09:00`; London 2023-07-15 01:15 `+01:00`; New York 2023-07-14 21:30 `−04:00`; one item without an offset | Ungrouped resolved order is Tokyo (00:00 UTC), London (00:15), New York (01:30); the unresolved item has deterministic, visibly uncertain placement. Grouped by local day, New York belongs to 14 July and the other resolved items to 15 July. |
 | Equal and missing | Two items at one instant; an item with no capture date | Ties by clock time, then id, ascending in both directions. The undated item sits at its file date, marked, wherever the computer is. |
-| Save and reload | Apply, Save, close, reopen | The record and the file read the same values. A projection rebuilt from the store gives the same order. |
-| Unsupported write | A type libumm cannot write; ExifTool missing for a HEIC or a video; the 72-byte HEIC of section 4.5 | "Cannot be written", with libumm's reason, or a failure found by the read-back. Never counted as changed. |
+| Save and reload | Accept a record-only correction, save, reopen, rebuild projection, back up and restore | The record retains original, correction, evidence and dataset identities; file bytes remain unchanged and effective order is restored. |
+| Interrupted save and recovery | Interrupt a record-only acceptance during commit, retry, and reopen | No success is acknowledged before durable completion; correction and provenance agree after recovery or a visible repair is required. |
+| Publish and revert | Explicitly publish an accepted correction, then restore the earlier state | Read back through libumm and independently; prior file bytes and provenance remain recoverable, and a restored state does not silently retain incompatible validation. |
+| Browser persistence | Review in Browser mode, close and reopen without a library transfer | Show that review provenance was session-only; do not claim it was retained or silently recreate it. |
+| Unsupported write | Explicit publication to a type libumm cannot write; ExifTool missing for a HEIC or a video; the 72-byte HEIC of section 4.5 | "Cannot be written", with libumm's reason, or a failure found by the read-back. Never counted as published. |
 | Cancel | Cancel after some of a Browser batch | The files already written are listed, and the rest are byte-identical. In a library, Cancel discards every unsaved change. |
 | Unrelated metadata | A fixture with keywords, a rating, GPS, and maker notes | Every other canonical property and every non-canonical entry reads the same afterwards, and `umm::payloadDigest` is unchanged. |
 
@@ -441,9 +449,9 @@ container time as UTC. `exiv2 -pa`, `ffprobe -show_entries format_tags`, and
 
 ### 6.4 Manual interoperability matrix
 
-Proposed Field Notes, to be added to the
-[manual checklist](../manual-testing.md) with step 9b. For each file, record
-what the program shows. No particular behaviour is promised.
+Proposed Field Notes for explicit file publication, to be added to the
+[manual checklist](../manual-testing.md). For each file, record what the
+program shows. No particular behaviour is promised.
 
 **Files**, each written by pimio from a source with no offset: a JPEG, a HEIC,
 a PNG, a DNG, an MP4, and a MOV, at 2023-07-15 12:00 `+09:00`; and the same

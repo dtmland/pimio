@@ -339,7 +339,7 @@ and Help (gui/menus §2). pimio keeps that shape:
 | Edit | Undo, Redo, Select All, Select None, Invert Selection, Find…, Preferences… |
 | View | Grid, Viewer, Editor; thumbnail size; Sort By ▸; Group By ▸; Thumbnail Caption ▸; Sidebar, Inspector, Filmstrip; Full Screen |
 | Folder (Browser tabs) or Library (Library tabs) | Browser: Reveal, Save Folder to Disk, Import into Library ▸, Create Library from This Folder. Library: Import ▸, Rename…, Move…, Back Up…, Restore…, Close Library. |
-| Picture | Open, Open in Default Program, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, [Adjust Date and Time…](capture-time-and-time-zones.md#5-adjust-date-and-time), Convert…, Reveal in File Manager, Copy Path, Move to Trash or Remove from Library, Information |
+| Picture | Open, Open in Default Program, Rotate Left, Rotate Right, Crop, Undo All Edits, Rating ▸, Convert…, Reveal in File Manager, Copy Path, Move to Trash or Remove from Library, Information |
 | Tools | Metadata Setup, Clear Caches, Library Health, Activity |
 | Window (macOS) | The platform's window list |
 | Help | Keyboard Shortcuts, pimio Help, Report a Problem, About pimio |

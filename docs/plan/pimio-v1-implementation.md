@@ -811,12 +811,10 @@ verifying the libumm transition:
 ## Increment 9 — Timestamp Repair and Organization Workflows
 
 Follows the [capture time design](capture-time-and-time-zones.md)
-([#126](https://github.com/dtmland/pimio/issues/126)), which is proposed and
-has [open decisions](capture-time-and-time-zones.md#14-open-decisions-and-defaults)
-T1–T5. Its [evidence page](capture-time-evidence.md) holds the test dates and
-expected results. The increment is delivered in steps. Start with 9a and
-9b's verified known-offset cases; other formats and recovery need testing.
-9c and 9e wait for upstream requests.
+([#126](https://github.com/dtmland/pimio/issues/126)), which is proposed.
+Its [open decisions](capture-time-and-time-zones.md#9-open-decisions) include
+dataset retention, Browser handoff and publication. Its
+[evidence page](capture-time-evidence.md) holds test cases and measurements.
 
 Rules for the whole increment:
 
@@ -825,97 +823,54 @@ Rules for the whole increment:
   partial precision and its rule never to invent a UTC offset. It does no
   date arithmetic on raw tags; shifts and offset changes use libumm's
   `umm::shift` and `umm::withOffset` (U8).
-- pimio saves a clock time and a numeric offset, never a zone name. It never
-  uses the computer's time zone unless the user has accepted it as the home
-  time zone, never writes an assumed offset, and never chooses between two
-  candidates for a write. Ambiguous timeline placement uses the marked,
-  deterministic convention in the design.
-- Nothing is written without a preview and the user's Apply. A change that
-  cannot be written is shown with libumm's reason, and is never counted as
-  done.
-- Works in both modes, and follows BL6a and BL7c. In Browser mode, writes
-  follow BL6a's rules: keeping originals, re-reading before each write, and
-  showing conflicts. In a library, a batch shows the space it will add before
-  it writes ([storage costs](library-storage-and-history.md#3-what-storage-costs)).
+- Retain original observations, known or inferred zone and source,
+  identifiable rules and boundary datasets when known, uncertainty, evidence,
+  accepted correction and last-reviewed reference per library item. Never
+  infer an exact source revision from a matching offset.
+- Store accepted corrections separately from the original metadata by
+  default. Compare updates and preview before explicit acceptance; no dataset
+  update silently changes a correction or file. Publishing to a file is a
+  separate explicit action through libumm.
+- Durable record updates follow BL7c; Browser review is session-only until a
+  transfer design is chosen. Explicit Browser file writes follow BL6a. Make
+  unsupported writes, conflicts, partial failures and recovery visible.
 
 **Spikes and decisions**
 
-- **S9, clock rules in every build context.** Build CCTZ and a bundle of the
-  IANA database in CI, Release, the Linux container, and the Windows harness.
-  Run the test dates on all three platforms, beside Qt's own `QTimeZone`.
-  Outcome: decision T2, with measured Windows and macOS results. Committed as
-  `timezone.rules` and `timezone.platform_rules`; the second reports and never
-  fails.
-- **S10, the lookup from coordinates.** Build ZoneDetect with each compiler,
-  load a database pimio built from the boundary data, and compare a fixed list
-  of places and a random sample with stored reference results. Outcome:
-  decision T3.
-- Decisions 0018, the capture time model and order (T1), and 0019, time zone
-  data and components (T2 and T4), before 9a. S10's result adds the lookup
-  (T3) to 0019 before 9d.
-- Requests U20–U25 filed with libumm and tracked in the
-  [upstream tracker](libumm-upstream-requests.md) (T5).
+- **S9, rules and retention:** compare Qt and a bundled-rules candidate on
+  all supported platforms. Evaluate identifiable simultaneous datasets,
+  historical corrections, missing bundles, archival and backup cost.
+- **S10, coordinate lookup:** evaluate ZoneDetect and alternatives with
+  historical limitations, data licensing and known reference points. Resolve
+  packaging in every relevant build context before adopting a dependency.
+- Decide dataset retention, Browser handoff, file publication, ordering and UX
+  before committing to a storage or workflow implementation.
+- Requests U20–U25 are **proposed, not filed** in the
+  [upstream tracker](libumm-upstream-requests.md); prioritize them against
+  the confirmed scope.
 
-**9a, time model, rules, and order** (needs S9)
+**Provenance and reconciliation**
 
-- The rules engine and its data, behind `core::TimeZoneRules`. It never reads
-  the computer's time zone.
-- `CaptureTime` carries its precision. An item's place on the timeline is its
-  instant when the offset is known, and its clock time read in the home time
-  zone when it is not, marked as assumed. Until a home time zone is accepted,
-  order stays by clock time, as today.
-- The home time zone: one per library, stored with it, and one in Preferences
-  for Browser tabs. pimio proposes the computer's zone and uses it only once
-  accepted.
-- "No time zone" and "No capture date" filters. The file-date fallback no
-  longer depends on the computer's time zone.
-- The cases join BL1a's ordering contract, and BL7b's timeline uses them.
+- Extend the durable library item model to retain observation, source and
+  reference dataset identities, zone and evidence, correction, and review
+  status. Commit these and the relevant history together; detect changed
+  inputs, and preserve the original observation across corrections.
+- Compare known source rules to a chosen reference, including historical
+  corrections. For unknown sources, report matches as evidence, never fact.
+  Missing rules or insufficient inputs remain unverified. Keep actual
+  datasets available as decided by S9, or report comparison unavailable.
+- Provide selected-item and batch review: original and candidate values,
+  evidence, uncertainty, gap/fold decisions and per-item outcomes. Reindex
+  accepted effective instants without silently publishing metadata.
+- A separate opt-in file publication uses libumm, capability checks,
+  read-back, and mode-specific recovery. Respect U20–U25 and the measured
+  format limitations. Browser-only review does not promise durable provenance.
 
-**9b, the command and the time zone job**
+**Other Increment 9 work**
 
-- **Adjust Date and Time…** for the selection: a plan with each item's time
-  now, its time after, the resulting instant, and a status; then Apply.
-- The time zone job: where the items were taken and what the camera's clock
-  was set to. The first adds an offset and leaves the clock time alone. When
-  the two differ, the clock time moves by the difference between the zones on
-  that date.
-- A searchable city and zone picker, with an offset as a last resort.
-- Offer the accepted home zone as a weak, labelled suggestion.
-- A clock time that happened twice, or never, gives two candidates and no
-  choice by pimio. Items that already record an offset are skipped unless the
-  user includes them.
-- In a library, the Save records the job, its inputs, the choices made, and
-  the data versions in the checkpoint's operation.
-- **Interface:** the dialog, and the inspector's date control from UX2 showing
-  precision, offset, and "time zone not recorded". Changing a clock time keeps
-  the recorded offset in view and says when it no longer fits.
-
-**9c, shift and set** (needs U20 and U21)
-
-- Shift: by an amount, or by correcting one item so that the rest follow.
-  Explain why year and year-month values permit only a zero shift instead of
-  silently widening their precision.
-- Set: one date for the selection at the precision known, optionally spaced
-  to keep the order on screen (ordered redistribution).
-
-**9d, suggestions** (the lookup needs S10)
-
-- Suggestions from coordinates in the file and from neighbouring items that
-  have an offset, alongside the home-zone suggestion in 9b. Each names its
-  evidence and carries its warnings in words: near a border, before 1970,
-  newer than the data.
-- No suggestion at sea, where no zone is found, or before a place had
-  standard time. The lookup is optional at run time, and says why when it is
-  unavailable.
-- A "Time zone does not match location" filter.
-
-**9e, videos and GPS time** (needs U22 and U23)
-
-- A date held only in a video's container is read, shown with its two
-  readings (UTC, or the camera's clock), and written back.
-- GPS time as a cross-check on the clock time.
-
-**9f, reordering and group suggestions**
+- Batch timestamp shifts and ordered redistribution; explain why year and
+  year-month values permit only a zero shift. U20 and U21 affect the tested
+  unknown-offset and partial-date file writes.
 
 - Drag/drop reordering ([#123](https://github.com/dtmland/pimio/issues/123)).
 - Related-time/location group suggestions that never modify metadata silently
@@ -925,28 +880,20 @@ Rules for the whole increment:
 
 **Automated acceptance**
 
-- `timezone.rules`, on all three platforms with the shipped data: every row of
-  the [test dates](capture-time-evidence.md#21-test-dates-and-expected-results)
-  with the same expected values everywhere, covering DST gaps and folds, leap
-  days, offsets that are not whole hours, old dates, and unknown zone names.
-- `core.capture_placement`: order by instant with a home time zone and by
-  clock time without one; assumed items reported as assumed; ties; a
-  file-date fallback that does not change with the computer's zone. The
-  projection's SQL and the in-memory sort give the same results.
-- `editing.time_adjust_plan`: the status of every item in a mixed selection
-  for each job. Nothing with two candidates is applied without a choice.
-- `metadata.capture_time_write`: for each file type the value reads back
-  equal through libumm, ExifTool finds it in the tags the design lists, and
-  all other metadata and the payload digest are unchanged. Cases that wait
-  for U20–U22 are expected failures tied to the pinned libumm version.
-- Undo before Save and reload after Save in a library. In a Browser tab the
-  original is kept before the first write, and a cancelled batch reports what
-  it wrote and leaves the rest byte-identical.
-- A saved value does not change when the rules data is replaced.
-- `timezone.lookup` (9d): places with one zone, two zones, and none, and the
-  unavailable state.
-- QML interaction tests verify preview, a choice between two candidates,
-  confirmation, cancellation, and accessibility of uncertainty messages.
+- Known-source R1/R2 and unknown-source cases, including the Alice, Bob and
+  Carol example, older historical corrections, R3 updates, unchanged rules,
+  missing datasets and non-equivalent dataset builds.
+- Save/reload, backup/restore, projection rebuild, input changes, undo and
+  interrupted commits preserve or invalidate the correct item provenance.
+  Dataset updates never modify original files or accepted corrections.
+- Gap, fold, manual offset, GPS uncertainty, unknown zone and mixed-batch
+  cases require appropriate review; cancellation and errors are visible.
+- Resolved items sort by the effective instant; unresolved claims are
+  deterministic and visibly uncertain. Test grouped and ungrouped views.
+- Independent metadata read-back and unrelated-metadata preservation for
+  explicitly published corrections; unsupported writes are not counted.
+- UI tests cover preview, confirmation, per-item status and accessible
+  uncertainty; test Browser session-only disclosure.
 
 **Field Notes:** the
 [interoperability matrix](capture-time-evidence.md#64-manual-interoperability-matrix),
@@ -991,10 +938,10 @@ signed off where the programs are available.
   `locationShown`. Any GPS-track work uses libumm's `importTrack` and
   `matchTrack`, not a pimio parser.
 - Optional map-provider adapter with non-blocking offline/error behavior.
-- When a location is assigned or corrected on an item that has a time of day,
-  pimio offers the matching time zone as a suggestion
-  ([Increment 9d](#increment-9--timestamp-repair-and-organization-workflows))
-  and never applies it. Neither increment waits for the other.
+- When a location is assigned or corrected, it can offer a labelled zone
+  suggestion for [capture-time review](capture-time-and-time-zones.md#4-review-workflow);
+  it never silently applies a correction. Neither increment requires a map
+  display to perform the other.
 
 **Automated acceptance**
 
